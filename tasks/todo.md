@@ -18,4 +18,6 @@ Keine Implementierung oder Benchmarks bisher bestätigt. Hauptbranch initialisie
 - [x] ChatGPT: GDD-Review mit Anforderungsregister, D-013, S0-Gate und Standalone-Topologie eingearbeitet.
 - [ ] S0: echte Steam Frame, nativer Export und Messung (PR #4).
 - [ ] S1: Rendering, LOD und Foveation messen (PR #5).
-- [ ] S7: lokale Simulation messen; Standalone-Host entscheiden.
+- [ ] S7: lokale Backup-Simulation messen; Dedicated Server als Primärhost bestätigt.
+
+- [ ] Claude: Server-Entscheidung nummeriert in DECISIONS und Architektur übernehmen.
