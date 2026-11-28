@@ -28,6 +28,12 @@ public sealed class NpcRecord
     public List<(int X, int Z)>? Path { get; set; }
     public int PathIndex { get; set; }
 
-    /// <summary>Only set while active: where the NPC is heading. Kept when a path is invalidated, so it replans to the same goal.</summary>
+    /// <summary>
+    /// Durable travel target (an errand, a job site). Part of the record: survives demotion and
+    /// promotion. Cleared only on arrival. Abstract NPCs do not travel yet (not in S4).
+    /// </summary>
+    public (int X, int Z)? Destination { get; set; }
+
+    /// <summary>Only set while active: the current target (Destination or an idle walk). Transient like Path.</summary>
     public (int X, int Z)? Goal { get; set; }
 }

@@ -2,7 +2,7 @@ namespace NpcSim;
 
 /// <summary>
 /// Both simulation tiers over one list of NPC records.
-/// Abstract: coarse economic tick (work, eat, trade) without positions or paths.
+/// Economy runs for all NPCs alike. Abstract NPCs stand still and perceive nothing.
 /// Active: per-tick movement along A* paths on the nav grid, perception of nearby events.
 /// The tier manager promotes NPCs near players and demotes them with hysteresis.
 /// </summary>
@@ -28,44 +28,64 @@ public sealed class Simulation
 
     public int ActiveCount => Npcs.Count(n => n.Tier == Tier.Active);
 
-    /// <summary>Upper bound for active NPCs (CPU budget). The nearest candidates win.</summary>
+    /// <summary>Upper bound for active NPCs (CPU budget).</summary>
     public int MaxActive { get; init; } = 100;
     /// <summary>A candidate replaces the farthest active NPC only if it is this much closer (no swap flapping).</summary>
     public int SwapMargin { get; init; } = 16;
 
+    private int _searchCursor;
+
     /// <summary>
     /// Promotes/demotes by distance to the nearest player, capped at <see cref="MaxActive"/>.
+    /// Fair share: each player is guaranteed up to MaxActive / players active NPCs around them
+    /// (if that many are in range); capacity left over goes to the nearest candidates overall.
     /// Returns (promoted, demoted).
     /// </summary>
     public (int Promoted, int Demoted) UpdateTiers()
     {
         int promoted = 0, demoted = 0;
-        var candidates = new List<(int D, NpcRecord Npc)>();
-        var active = new List<(int D, NpcRecord Npc)>();
+        var players = Math.Max(1, Players.Count);
+        var quota = Math.Max(1, MaxActive / players);
+        var perPlayer = new int[players];
+        var candidates = new List<(int D, int P, NpcRecord Npc)>();
+        var active = new List<(int D, int P, NpcRecord Npc)>();
         foreach (var npc in Npcs)
         {
-            var d = NearestPlayerDistance(npc.X, npc.Z);
+            var (d, p) = NearestPlayer(npc.X, npc.Z);
             if (npc.Tier == Tier.Active)
             {
                 if (d > DemoteRadius) { Demote(npc); demoted++; }
-                else active.Add((d, npc));
+                else { active.Add((d, p, npc)); perPlayer[p]++; }
             }
-            else if (d <= PromoteRadius) candidates.Add((d, npc));
+            else if (d <= PromoteRadius) candidates.Add((d, p, npc));
         }
-
         candidates.Sort((a, b) => a.D.CompareTo(b.D));
         active.Sort((a, b) => b.D.CompareTo(a.D)); // farthest first
-        var evict = 0;
-        foreach (var (d, npc) in candidates)
+        var total = active.Count;
+
+        void Promote((int D, int P, NpcRecord Npc) c) { c.Npc.Tier = Tier.Active; perPlayer[c.P]++; total++; promoted++; }
+        bool TryEvict(Func<(int D, int P, NpcRecord Npc), bool> allowed)
         {
-            if (active.Count - evict + promoted >= MaxActive)
-            {
-                if (evict >= active.Count || active[evict].D <= d + SwapMargin) break;
-                Demote(active[evict++].Npc);
-                demoted++;
-            }
-            npc.Tier = Tier.Active; // path is built lazily by the active tick
-            promoted++;
+            var i = active.FindIndex(a => a.Npc.Tier == Tier.Active && allowed(a));
+            if (i < 0) return false;
+            Demote(active[i].Npc); perPlayer[active[i].P]--; total--; demoted++;
+            return true;
+        }
+
+        // Pass 1: fair share per player. A player under quota may take a slot from a player over quota.
+        var rest = new List<(int D, int P, NpcRecord Npc)>();
+        foreach (var c in candidates)
+        {
+            if (perPlayer[c.P] >= quota) { rest.Add(c); continue; }
+            if (total < MaxActive || TryEvict(a => perPlayer[a.P] > quota)) Promote(c);
+            else rest.Add(c);
+        }
+        // Pass 2: leftover capacity by distance; swap only with a clear distance gain.
+        foreach (var c in rest)
+        {
+            if (total < MaxActive) { Promote(c); continue; }
+            if (!TryEvict(a => a.D > c.D + SwapMargin && (a.P == c.P || perPlayer[a.P] > quota))) break;
+            Promote(c);
         }
         return (promoted, demoted);
     }
@@ -73,43 +93,54 @@ public sealed class Simulation
     private static void Demote(NpcRecord npc)
     {
         npc.Tier = Tier.Abstract;
-        npc.Path = null; // transient state only; record data stays untouched
+        npc.Path = null; // transient state only; Destination and all other record data stay
         npc.PathIndex = 0;
         npc.Goal = null;
     }
 
-    /// <summary>Coarse tick for abstract NPCs: produce, consume, trade within the home settlement.</summary>
-    public void AbstractTick()
+    /// <summary>
+    /// Economy for every NPC regardless of tier: produce, consume, trade within the settlement.
+    /// Tiers differ in movement and perception, not in economic time.
+    /// </summary>
+    public void EconomyTick()
     {
         foreach (var npc in Npcs)
         {
-            if (npc.Tier != Tier.Abstract) continue;
             npc.Goods += npc.Job == Job.Trader ? 0 : 1;
             if (npc.Food > 0) npc.Food--; else npc.Goods = Math.Max(0, npc.Goods - 1);
             if (npc.Goods >= 3) { npc.Goods -= 3; npc.Food += 3; } // simplified barter, no money created
         }
     }
 
-    /// <summary>Movement tick for active NPCs. Returns the number of path searches started.</summary>
+    /// <summary>
+    /// Movement tick for active NPCs. Path searches are limited per tick and handed out round-robin,
+    /// so NPCs with unreachable goals cannot starve the others. Returns the number of searches.
+    /// </summary>
     public int ActiveTick(int maxSearches = int.MaxValue)
     {
         var searches = 0;
-        foreach (var npc in Npcs)
+        var n = Npcs.Count;
+        var start = n == 0 ? 0 : _searchCursor % n;
+        var lastSearched = -1;
+        for (var k = 0; k < n; k++)
         {
+            var index = (start + k) % n;
+            var npc = Npcs[index];
             if (npc.Tier != Tier.Active) continue;
             if (npc.Path != null && npc.PathIndex >= npc.Path.Count)
             {
-                npc.Path = null; // arrived
+                npc.Path = null;
                 npc.Goal = null;
             }
             if (npc.Path == null)
             {
                 if (searches >= maxSearches) continue;
-                npc.Goal ??= RandomWalkable(npc.X, npc.Z, 40);
+                npc.Goal ??= npc.Destination ?? RandomWalkable(npc.X, npc.Z, 40);
                 npc.Path = npc.Goal is { } g ? Pathfinder.Find(Grid, (npc.X, npc.Z), g) : null;
                 npc.PathIndex = npc.Path is { Count: > 0 } && npc.Path[0] == (npc.X, npc.Z) ? 1 : 0;
-                if (npc.Path == null) npc.Goal = null; // unreachable: pick another goal next time
+                if (npc.Path == null) npc.Goal = null; // unreachable now: retry later (Destination stays)
                 searches++;
+                lastSearched = index;
                 continue;
             }
 
@@ -121,7 +152,9 @@ public sealed class Simulation
             }
             (npc.X, npc.Z) = next;
             npc.PathIndex++;
+            if (npc.Destination == next) npc.Destination = null; // errand done
         }
+        if (lastSearched >= 0) _searchCursor = lastSearched + 1; // next tick starts after the last NPC served
         Tick++;
         return searches;
     }
@@ -150,7 +183,10 @@ public sealed class Simulation
         return invalidated;
     }
 
-    /// <summary>Active NPCs within perception radius remember the event. Abstract NPCs hear about it later (not in S4).</summary>
+    /// <summary>
+    /// Active NPCs within perception radius remember the event. Spike simplification: a radius, no
+    /// line of sight; memories are unbounded and not persisted. Abstract NPCs hear about it later (not in S4).
+    /// </summary>
     public int Witness(string kind, int x, int z, int subjectId, int importance)
     {
         var witnesses = 0;
@@ -164,11 +200,15 @@ public sealed class Simulation
         return witnesses;
     }
 
-    private int NearestPlayerDistance(int x, int z)
+    private (int Distance, int Player) NearestPlayer(int x, int z)
     {
-        var best = int.MaxValue;
-        foreach (var (px, pz) in Players) best = Math.Min(best, Math.Max(Math.Abs(px - x), Math.Abs(pz - z)));
-        return best;
+        int best = int.MaxValue, player = 0;
+        for (var i = 0; i < Players.Count; i++)
+        {
+            var d = Math.Max(Math.Abs(Players[i].X - x), Math.Abs(Players[i].Z - z));
+            if (d < best) { best = d; player = i; }
+        }
+        return (best, player);
     }
 
     private (int X, int Z)? RandomWalkable(int x, int z, int radius)
