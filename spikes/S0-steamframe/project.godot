@@ -1,0 +1,27 @@
+; Spike S0: Godot C# auf der Steam Frame. Wegwerf-Projekt, nicht Teil von client/.
+
+config_version=5
+
+[application]
+
+config/name="S0 Steam Frame Toolchain"
+config/features=PackedStringArray("4.7", "C#", "Mobile")
+run/main_scene="res://main.tscn"
+
+[dotnet]
+
+project/assembly_name="S0SteamFrame"
+
+[physics]
+
+common/physics_ticks_per_second=90
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+
+[xr]
+
+openxr/enabled=true
+shaders/enabled=true
