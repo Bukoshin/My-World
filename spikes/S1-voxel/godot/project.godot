@@ -1,0 +1,18 @@
+; Spike S1: Voxel-Pipeline. Wegwerf-Projekt, nicht Teil von client/.
+
+config_version=5
+
+[application]
+
+config/name="S1 Voxel Pipeline"
+config/features=PackedStringArray("4.7", "C#", "Mobile")
+run/main_scene="res://main.tscn"
+
+[dotnet]
+
+project/assembly_name="S1Viewer"
+
+[rendering]
+
+; Same renderer as the Steam Frame target (see docs/PERFORMANCE_BUDGET.md).
+renderer/rendering_method="mobile"
