@@ -13,20 +13,31 @@ public sealed class SqliteWorldStore : IDisposable
 {
     private readonly SqliteConnection _db;
 
-    public SqliteWorldStore(string path)
+    /// <param name="durability">
+    /// Normal: WAL with synchronous=NORMAL. Atomic on a process crash; a power loss can drop the
+    /// last committed transactions (never corrupt them). Full: synchronous=FULL, also durable on
+    /// power loss if the disk honours flushes. S2 tests only process crashes.
+    /// </param>
+    /// <param name="busyTimeoutSeconds">How long a second process waits for the lock before failing.</param>
+    public SqliteWorldStore(string path, Durability durability = Durability.Normal, int busyTimeoutSeconds = 5)
     {
-        _db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        _db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false, DefaultTimeout = busyTimeoutSeconds }.ToString());
         _db.Open();
+        // Single writer: the host process keeps an exclusive lock for its lifetime. A second
+        // server or tool on the same file fails here instead of interleaving writes.
+        Exec("PRAGMA locking_mode=EXCLUSIVE;");
         Exec("PRAGMA journal_mode=WAL;");
-        // NORMAL in WAL mode keeps commits atomic on a process crash. Only a power loss can drop
-        // the last transactions, which S2 cannot test in a container.
-        Exec("PRAGMA synchronous=NORMAL;");
+        Exec(durability == Durability.Full ? "PRAGMA synchronous=FULL;" : "PRAGMA synchronous=NORMAL;");
+        Exec("BEGIN IMMEDIATE; COMMIT;"); // take the lock now, not at the first commit
         Exec("""
             CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS chunks(
                 cx INTEGER NOT NULL, cy INTEGER NOT NULL, cz INTEGER NOT NULL,
                 format INTEGER NOT NULL, data BLOB NOT NULL,
                 PRIMARY KEY (cx, cy, cz)) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS commands(
+                player INTEGER NOT NULL, id INTEGER NOT NULL, applied INTEGER NOT NULL,
+                PRIMARY KEY (player, id)) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS inventory(
                 player INTEGER NOT NULL, block INTEGER NOT NULL, count INTEGER NOT NULL CHECK (count >= 0),
                 PRIMARY KEY (player, block)) WITHOUT ROWID;
@@ -51,9 +62,12 @@ public sealed class SqliteWorldStore : IDisposable
                 throw new InvalidOperationException("World was created with another generator version.");
         }
 
+        // All reads in one transaction: one consistent snapshot of chunks, inventories, commands and tick.
+        using var read = _db.BeginTransaction(deferred: true);
         var saved = new Dictionary<ChunkPos, Chunk>();
         using (var cmd = _db.CreateCommand())
         {
+            cmd.Transaction = read;
             cmd.CommandText = "SELECT cx, cy, cz, format, data FROM chunks";
             using var r = cmd.ExecuteReader();
             while (r.Read())
@@ -72,6 +86,7 @@ public sealed class SqliteWorldStore : IDisposable
         var inventories = new Dictionary<int, Dictionary<ushort, int>>();
         using (var cmd = _db.CreateCommand())
         {
+            cmd.Transaction = read;
             cmd.CommandText = "SELECT player, block, count FROM inventory";
             using var r = cmd.ExecuteReader();
             while (r.Read())
@@ -82,45 +97,86 @@ public sealed class SqliteWorldStore : IDisposable
             }
         }
 
-        return new GameState(seed, world, inventories, ReadMeta("tick") ?? 0);
-    }
-
-    /// <summary>Writes all dirty chunks and inventories plus the tick in one transaction.</summary>
-    /// <param name="splitForNegativeTest">
-    /// Only for the crash-test negative control: commits chunks and inventories in two
-    /// transactions, to prove the test detects the resulting loss or duplication.
-    /// </param>
-    public void Commit(GameState state, bool splitForNegativeTest = false)
-    {
-        var tx = _db.BeginTransaction();
-
+        var commands = new Dictionary<int, SortedDictionary<int, CommandResult>>();
         using (var cmd = _db.CreateCommand())
         {
-            cmd.Transaction = tx;
-            cmd.CommandText = "INSERT INTO chunks(cx, cy, cz, format, data) VALUES ($x, $y, $z, $f, $d) " +
-                              "ON CONFLICT(cx, cy, cz) DO UPDATE SET format = excluded.format, data = excluded.data";
-            var px = cmd.Parameters.Add("$x", SqliteType.Integer);
-            var py = cmd.Parameters.Add("$y", SqliteType.Integer);
-            var pz = cmd.Parameters.Add("$z", SqliteType.Integer);
-            cmd.Parameters.AddWithValue("$f", ChunkCodec.FormatVersion);
-            var pd = cmd.Parameters.Add("$d", SqliteType.Blob);
-            foreach (var pos in state.DirtyChunks)
+            cmd.Transaction = read;
+            cmd.CommandText = "SELECT player, id, applied FROM commands";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
             {
-                px.Value = pos.X; py.Value = pos.Y; pz.Value = pos.Z;
-                pd.Value = ChunkCodec.Encode(state.World.GetChunk(pos)!);
-                cmd.ExecuteNonQuery();
+                var player = r.GetInt32(0);
+                if (!commands.TryGetValue(player, out var log)) commands[player] = log = new();
+                log[r.GetInt32(1)] = new CommandResult(r.GetInt32(2) != 0, false);
             }
         }
 
+        var tick = ReadMeta("tick", read) ?? 0;
+        read.Commit();
+        return new GameState(seed, world, inventories, tick, commands);
+    }
+
+    /// <summary>Test hook: runs inside the commit transaction after the chunks are written.</summary>
+    public Action<SqliteConnection, SqliteTransaction>? FaultInjection { get; set; }
+
+    /// <summary>
+    /// Writes dirty chunks, inventories, processed commands and the tick in one transaction.
+    /// On any exception the transaction is rolled back, the state stays dirty, and the same
+    /// store can simply commit again. Returns the commands whose acks may now be sent.
+    /// </summary>
+    /// <param name="splitForNegativeTest">
+    /// Only for the crash-test negative control: commits chunks and the rest in two
+    /// transactions, to prove the test detects the resulting loss or duplication.
+    /// </param>
+    public IReadOnlyList<CommandRecord> Commit(GameState state, bool splitForNegativeTest = false)
+    {
         if (splitForNegativeTest)
         {
-            tx.Commit();
-            tx.Dispose();
-            // Models a second store (e.g. separate region files) written after the first.
-            Thread.Sleep(2);
-            tx = _db.BeginTransaction();
+            using (var first = _db.BeginTransaction()) { WriteChunks(state, first); first.Commit(); }
+            Thread.Sleep(2); // models a second store (e.g. separate region files) written after the first
+            using var second = _db.BeginTransaction();
+            WriteRest(state, second);
+            second.Commit();
+            return state.ClearDirty();
         }
 
+        using var tx = _db.BeginTransaction();
+        try
+        {
+            WriteChunks(state, tx);
+            FaultInjection?.Invoke(_db, tx);
+            WriteRest(state, tx);
+            tx.Commit();
+        }
+        catch
+        {
+            tx.Rollback();
+            throw; // nothing persisted, nothing cleared, no ack released
+        }
+        return state.ClearDirty();
+    }
+
+    private void WriteChunks(GameState state, SqliteTransaction tx)
+    {
+        using var cmd = _db.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "INSERT INTO chunks(cx, cy, cz, format, data) VALUES ($x, $y, $z, $f, $d) " +
+                          "ON CONFLICT(cx, cy, cz) DO UPDATE SET format = excluded.format, data = excluded.data";
+        var px = cmd.Parameters.Add("$x", SqliteType.Integer);
+        var py = cmd.Parameters.Add("$y", SqliteType.Integer);
+        var pz = cmd.Parameters.Add("$z", SqliteType.Integer);
+        cmd.Parameters.AddWithValue("$f", ChunkCodec.FormatVersion);
+        var pd = cmd.Parameters.Add("$d", SqliteType.Blob);
+        foreach (var pos in state.DirtyChunks)
+        {
+            px.Value = pos.X; py.Value = pos.Y; pz.Value = pos.Z;
+            pd.Value = ChunkCodec.Encode(state.World.GetChunk(pos)!);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private void WriteRest(GameState state, SqliteTransaction tx)
+    {
         using (var cmd = _db.CreateCommand())
         {
             cmd.Transaction = tx;
@@ -137,10 +193,35 @@ public sealed class SqliteWorldStore : IDisposable
             }
         }
 
+        using (var cmd = _db.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = "INSERT INTO commands(player, id, applied) VALUES ($p, $i, $a)";
+            var pp = cmd.Parameters.Add("$p", SqliteType.Integer);
+            var pi = cmd.Parameters.Add("$i", SqliteType.Integer);
+            var pa = cmd.Parameters.Add("$a", SqliteType.Integer);
+            foreach (var c in state.NewCommands)
+            {
+                pp.Value = c.Player; pi.Value = c.Id; pa.Value = c.Result.Applied ? 1 : 0;
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        using (var cmd = _db.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM commands WHERE player = $p AND id <= $max - $w";
+            var pp = cmd.Parameters.Add("$p", SqliteType.Integer);
+            var pm = cmd.Parameters.Add("$max", SqliteType.Integer);
+            cmd.Parameters.AddWithValue("$w", GameState.CommandLogWindow);
+            foreach (var player in state.NewCommands.Select(c => c.Player).Distinct())
+            {
+                pp.Value = player; pm.Value = state.LastCommandId(player);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
         WriteMeta("tick", state.Tick, tx);
-        tx.Commit();
-        tx.Dispose();
-        state.ClearDirty();
     }
 
     public string IntegrityCheck()
@@ -168,9 +249,10 @@ public sealed class SqliteWorldStore : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private long? ReadMeta(string key)
+    private long? ReadMeta(string key, SqliteTransaction? tx = null)
     {
         using var cmd = _db.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = "SELECT value FROM meta WHERE key = $k";
         cmd.Parameters.AddWithValue("$k", key);
         return cmd.ExecuteScalar() is long v ? v : null;
@@ -193,3 +275,5 @@ public sealed class SqliteWorldStore : IDisposable
         cmd.ExecuteNonQuery();
     }
 }
+
+public enum Durability { Normal, Full }
