@@ -28,7 +28,7 @@ public sealed partial class LlmClient(HttpClient http, string baseUrl)
     [GeneratedRegex("\"say\"\\s*:\\s*\"[^\"]")]
     private static partial Regex SayStarted();
 
-    public async Task<LlmResult> CompleteAsync(DialogRequest request, CancellationToken ct = default, Action? onFirstToken = null)
+    public async Task<LlmResult> CompleteAsync(DialogRequest request, CancellationToken ct = default, Action? onSayStarted = null)
     {
         var body = new JsonObject
         {
@@ -72,8 +72,8 @@ public sealed partial class LlmClient(HttpClient http, string baseUrl)
             {
                 chunks++;
                 text.Append(delta);
-                if (firstToken < 0) { firstToken = clock.Elapsed.TotalMilliseconds; onFirstToken?.Invoke(); }
-                if (firstSay < 0 && SayStarted().IsMatch(text.ToString())) firstSay = clock.Elapsed.TotalMilliseconds;
+                if (firstToken < 0) firstToken = clock.Elapsed.TotalMilliseconds;
+                if (firstSay < 0 && SayStarted().IsMatch(text.ToString())) { firstSay = clock.Elapsed.TotalMilliseconds; onSayStarted?.Invoke(); }
             }
             if (node?["timings"] is JsonObject t)
             {
@@ -86,11 +86,13 @@ public sealed partial class LlmClient(HttpClient http, string baseUrl)
     }
 }
 
-public enum DialogSource { Llm, FallbackTimeout, FallbackInvalid, FallbackUnavailable }
+public enum DialogSource { Llm, FallbackTimeout, FallbackInvalid, FallbackUngrounded, FallbackUnavailable }
 
 /// <summary>
-/// What the game calls. Uses the LLM if it starts answering within the deadline and returns valid
-/// JSON; otherwise the template fallback. The game never waits longer than the deadline for a start.
+/// What the game calls. Uses the LLM if the spoken text ("say") starts within the deadline, the
+/// JSON is valid and the text passes <see cref="FactCheck"/>; otherwise the template fallback.
+/// The game never waits longer than the deadline for visible text. Model and stream errors fall
+/// back; a cancellation by the caller is passed on.
 /// </summary>
 public sealed class DialogService(LlmClient? llm, TimeSpan firstTokenDeadline, TimeSpan? totalDeadline = null)
 {
@@ -103,18 +105,24 @@ public sealed class DialogService(LlmClient? llm, TimeSpan firstTokenDeadline, T
         cts.CancelAfter(firstTokenDeadline);
         try
         {
-            // Once the answer has started, the player sees text streaming; only a hang is cut off then.
+            // Once the spoken text has started, the player sees it streaming; only a hang is cut off then.
             var result = await llm.CompleteAsync(request, cts.Token, () => cts.CancelAfter(_total));
             var parsed = DialogSchema.Validate(result.Text, request.Memories, out _);
-            return parsed != null ? (parsed, DialogSource.Llm) : (FallbackDialog.Answer(request), DialogSource.FallbackInvalid);
+            if (parsed == null) return (FallbackDialog.Answer(request), DialogSource.FallbackInvalid);
+            if (!FactCheck.IsGrounded(parsed, request.Memories, out _)) return (FallbackDialog.Answer(request), DialogSource.FallbackUngrounded);
+            return (parsed, DialogSource.Llm);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             return (FallbackDialog.Answer(request), DialogSource.FallbackTimeout);
         }
-        catch (HttpRequestException)
+        catch (Exception e) when (e is HttpRequestException or IOException)
         {
             return (FallbackDialog.Answer(request), DialogSource.FallbackUnavailable);
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or FormatException)
+        {
+            return (FallbackDialog.Answer(request), DialogSource.FallbackInvalid); // malformed stream or JSON
         }
     }
 }

@@ -40,7 +40,8 @@ static bool Fallback()
     foreach (var s in Scenarios.All)
     {
         var r = FallbackDialog.Answer(s.Request);
-        var valid = DialogSchema.Validate(DialogSchema.ToJson(r), s.Request.Memories, out var error) != null;
+        var valid = DialogSchema.Validate(DialogSchema.ToJson(r), s.Request.Memories, out var error) != null
+                    && FactCheck.IsGrounded(r, s.Request.Memories, out error);
         var consistent = Consistent(r.MemoryIds, s.ExpectedMemoryIds);
         var noWrongFact = r.MemoryIds.All(s.ExpectedMemoryIds.Contains); // may say "I don't know", never cite the wrong thing
         ok &= valid && noWrongFact;
@@ -74,14 +75,16 @@ static async Task<bool> Bench(string url, int runs, bool useSchema)
     await client.CompleteAsync(Scenarios.All[0].Request); // warm-up: loads weights into cache, not measured
 
     using var gpu = new GpuSampler();
-    var rows = new List<(Scenario S, LlmResult R, bool Valid, bool Consistent, string? Error)>();
+    var rows = new List<(Scenario S, LlmResult R, bool Valid, bool Consistent, bool Grounded, string? Error)>();
     for (var i = 0; i < runs; i++)
     {
         var s = Scenarios.All[i % Scenarios.All.Count];
         var r = await client.CompleteAsync(s.Request);
         var parsed = DialogSchema.Validate(r.Text, s.Request.Memories, out var error);
         var consistent = parsed != null && Consistent(parsed.MemoryIds, s.ExpectedMemoryIds);
-        rows.Add((s, r, parsed != null, consistent, error));
+        string? factProblem = null;
+        var grounded = parsed != null && FactCheck.IsGrounded(parsed, s.Request.Memories, out factProblem);
+        rows.Add((s, r, parsed != null, consistent, grounded, error ?? factProblem));
         if ((i + 1) % 10 == 0) Console.WriteLine($"  {i + 1}/{runs}, last answer start {r.FirstSayMs:F0} ms");
     }
 
@@ -94,9 +97,10 @@ static async Task<bool> Bench(string url, int runs, bool useSchema)
     Console.WriteLine($"complete answer: {Stats(rows.Select(x => x.R.TotalMs).ToList())}");
     var tps = rows.Where(x => x.R.TokensPerSecond != null).Select(x => x.R.TokensPerSecond!.Value).ToList();
     if (tps.Count > 0) Console.WriteLine($"generation speed (llama-server timings): {Stats(tps, "tok/s", "F1")}");
-    Console.WriteLine($"valid JSON per schema: {validRate:P1}; consistent with stored memories: {consistentRate:P1}");
-    foreach (var g in rows.Where(x => !x.Valid).GroupBy(x => x.Error).OrderByDescending(g => g.Count()).Take(5))
-        Console.WriteLine($"  invalid x{g.Count()}: {g.Key}");
+    var groundedRate = rows.Count(x => x.Grounded) / (double)rows.Count;
+    Console.WriteLine($"valid JSON per schema: {validRate:P1}; cites the right memories: {consistentRate:P1}; text passes fact check: {groundedRate:P1}");
+    foreach (var g in rows.Where(x => !x.Valid || !x.Grounded).GroupBy(x => x.Error).OrderByDescending(g => g.Count()).Take(5))
+        Console.WriteLine($"  rejected x{g.Count()}: {g.Key}");
     foreach (var g in rows.GroupBy(x => x.S.Name))
         Console.WriteLine($"  {g.Key,-20} consistent {g.Count(x => x.Consistent)}/{g.Count()}  e.g. {Short(g.First().R.Text)}");
     gpu.Print();
@@ -104,9 +108,9 @@ static async Task<bool> Bench(string url, int runs, bool useSchema)
     var dir = Path.GetFullPath("results");
     Directory.CreateDirectory(dir);
     var file = Path.Combine(dir, $"s5-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
-    var csv = new StringBuilder("scenario,first_token_ms,first_say_ms,total_ms,tokens_per_s,valid,consistent,error,text\n");
+    var csv = new StringBuilder("scenario,first_token_ms,first_say_ms,total_ms,tokens_per_s,valid,consistent,grounded,error,text\n");
     foreach (var x in rows)
-        csv.AppendLine(string.Join(',', Q(x.S.Name), F(x.R.FirstTokenMs), F(x.R.FirstSayMs), F(x.R.TotalMs), F(x.R.TokensPerSecond ?? -1), x.Valid, x.Consistent, Q(x.Error ?? ""), Q(x.R.Text)));
+        csv.AppendLine(string.Join(',', Q(x.S.Name), F(x.R.FirstTokenMs), F(x.R.FirstSayMs), F(x.R.TotalMs), F(x.R.TokensPerSecond ?? -1), x.Valid, x.Consistent, x.Grounded, Q(x.Error ?? ""), Q(x.R.Text)));
     await File.WriteAllTextAsync(file, csv.ToString());
     Console.WriteLine($"CSV: {file}");
 

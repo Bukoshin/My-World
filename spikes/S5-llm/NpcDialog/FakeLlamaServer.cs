@@ -28,6 +28,10 @@ public sealed class FakeLlamaServer : IDisposable
     public Func<string, string> Responder { get; set; }
     public TimeSpan FirstTokenDelay { get; set; } = TimeSpan.FromMilliseconds(150);
     public TimeSpan TokenDelay { get; set; } = TimeSpan.FromMilliseconds(10);
+    /// <summary>Extra pause after the first piece, e.g. a fast "{" and a late spoken text.</summary>
+    public TimeSpan DelayAfterFirstPiece { get; set; } = TimeSpan.Zero;
+    /// <summary>Sends this raw line instead of a valid stream (malformed SSE test).</summary>
+    public string? RawStream { get; set; }
     public int Requests { get; private set; }
     public JsonObject? LastRequest { get; private set; }
 
@@ -61,6 +65,12 @@ public sealed class FakeLlamaServer : IDisposable
             ctx.Response.SendChunked = true;
             var output = ctx.Response.OutputStream;
             await Task.Delay(FirstTokenDelay, _cts.Token);
+            if (RawStream != null)
+            {
+                await output.WriteAsync(Encoding.UTF8.GetBytes(RawStream));
+                ctx.Response.Close();
+                return;
+            }
             var pieces = 0;
             for (var i = 0; i < answer.Length; i += 4)
             {
@@ -68,7 +78,7 @@ public sealed class FakeLlamaServer : IDisposable
                 var chunk = new JsonObject { ["choices"] = new JsonArray(new JsonObject { ["delta"] = new JsonObject { ["content"] = piece } }) };
                 await Send(output, chunk.ToJsonString());
                 pieces++;
-                await Task.Delay(TokenDelay, _cts.Token);
+                await Task.Delay(pieces == 1 ? TokenDelay + DelayAfterFirstPiece : TokenDelay, _cts.Token);
             }
             var final = new JsonObject
             {
