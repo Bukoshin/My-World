@@ -53,6 +53,7 @@ data/                Inhaltsdefinitionen (JSON): Blöcke, Items, Rezepte, NPC-Ar
 | Eingabe | Abstrakte Aktionen, getrennte Belegung für Gamepad, Maus/Tastatur und OpenXR. |
 | Kameramodi | Ein Kamera-Controller pro Modus (Isometrisch, Third-Person, Ego, VR-Diorama, immersives VR) über gemeinsamen Eingabeaktionen. Simulation und Netzwerk wissen nichts vom Modus. |
 | VR | OpenXR (XROrigin3D). Diorama: Welt als Tischmodell. Immersiv: Ego-Ansicht mit Komfort-Lokomotion (Teleport/Snap-Turn). |
+| Foveation | VR: OpenXR-Foveation. Ohne VR: VRS-Dichte-Textur am Viewport, Mitte voll, Rand 2×2 bzw. 4×4 (D-013). |
 | Performance-Budget | 11,11 ms pro Frame auf der Steam Frame. Inhaltsbudget (Sichtweite, aktive NPCs, Physik) gilt für alle Plattformen, nur Grafikprofile skalieren. |
 
 ## Bewusst später
