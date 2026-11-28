@@ -6,7 +6,7 @@ Stand: 2026-11-28. Vorschlag, der durch die Spikes in `docs/ROADMAP.md` bestäti
 
 Server-authoritativ und multiplayer-first. Auch der Singleplayer startet einen lokalen Server im selben Prozess oder als Kindprozess. Die gesamte Spiellogik liegt in einem engine-freien .NET-Kern. Godot zeichnet nur und nimmt Eingaben an.
 
-Zielplattformen (D-012): Windows/Linux x86-64 und Steam Frame nativ ARM64 (mit und ohne VR), jeweils mit 90 FPS auf der Steam Frame als Referenz. Ob der .NET-Kern auf der Steam Frame lauffähig ist, prüft Spike S0. Ob der Server im Standalone-Betrieb auf dem Headset läuft oder die Brille nur Client ist, ist offen (Spike S7).
+Zielplattformen (D-012): Windows/Linux x86-64 und Steam Frame nativ ARM64 (mit und ohne VR), jeweils mit 90 FPS auf der Steam Frame als Referenz. Ob der .NET-Kern auf der Steam Frame lauffähig ist, prüft Spike S0. Hosting (D-014): Primär hostet ein Dedicated Server, alle Clients einschließlich Steam Frame verbinden sich dorthin. Der lokale Host auf dem Gerät ist Rückfalloption; wie viel Simulation er auf der Steam Frame trägt, misst Spike S7. Failover und Spielstandtransfer sind offen.
 
 ```
 +-------------------------+         UDP (LiteNetLib)        +-----------------------------+

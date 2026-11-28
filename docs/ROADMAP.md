@@ -25,7 +25,7 @@ Wegwerf-Prototypen. Zielwerte sind Vorschläge und werden nach der ersten Messun
 | S4 NPC-Ebenen | Wechseln NPCs ohne Verlust zwischen den Ebenen? | 10.000 abstrakte + 100 aktive NPCs, kein Duplikat oder Verlust in automatisierten Wechseltests, Umweg nach Brückenzerstörung in < 1 s geplant |
 | S5 Lokale LLM | Wie viel LLM passt auf eine RTX 2070 neben dem Spiel? | Dialogantwort startet in < 2 s, ≥ 95 % gültige JSON-Ausgaben, Spiel bleibt mit geladenem Modell flüssig. Auf der Steam Frame: Fallback-Dialoge ohne LLM funktionieren |
 | S6 VR-Modi | Funktionieren VR-Diorama und immersives Ego-VR nativ auf der Steam Frame und per PC-Streaming? | 90 FPS nativ in beiden VR-Modi, 15 Minuten ohne Übelkeit spielbar (immersiv mit Komfort-Lokomotion), Greifen/Drehen/Zoomen und Block setzen per Controller |
-| S7 Standalone-Simulation | Wie viel Simulation (Server-Tick, NPCs, Chunk-Generierung) passt auf der Steam Frame neben 90-FPS-Rendering? | Messwerte liegen vor, damit die offene Frage "Standalone-Server" in `docs/DECISIONS.md` entschieden werden kann |
+| S7 Lokaler Host auf der Steam Frame | Wie viel Simulation (Server-Tick, NPCs, Chunk-Generierung) trägt der lokale Rückfallbetrieb (D-014) auf der Steam Frame neben 90-FPS-Rendering? | Messwerte liegen vor, daraus folgen die Grenzen des lokalen Betriebs (z. B. Spielerzahl, aktive NPCs, Sichtweite) |
 
 ## Reihenfolge der Kameramodi (Vorschlag, Bestätigung durch Alex offen)
 
