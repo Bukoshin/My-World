@@ -90,3 +90,16 @@ public static class Wire
     public static void Put(this NetDataWriter w, ChunkPos p) { w.Put((short)p.X); w.Put((short)p.Y); w.Put((short)p.Z); }
     public static ChunkPos GetChunkPos(this NetDataReader r) => new(r.GetShort(), r.GetShort(), r.GetShort());
 }
+
+/// <summary>Channel 0: control (welcome, acks, player states). Channels 1..N: world data, by chunk.</summary>
+public static class Channels
+{
+    public const byte Control = 0;
+    public const int DefaultWorld = 8;
+
+    public static byte World(ChunkPos p, int worldChannels)
+    {
+        var h = (uint)(p.X * 73856093 ^ p.Y * 19349663 ^ p.Z * 83492791);
+        return (byte)(1 + h % (uint)worldChannels);
+    }
+}

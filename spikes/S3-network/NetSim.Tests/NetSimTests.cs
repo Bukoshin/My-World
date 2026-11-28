@@ -17,6 +17,24 @@ public class CodecTests
     }
 
     [Fact]
+    public void WorldChannels_AreStablePerChunk_AndSpreadOverAll()
+    {
+        var used = new HashSet<byte>();
+        for (var x = -8; x < 8; x++)
+        for (var z = -8; z < 8; z++)
+        for (var y = 0; y < 3; y++)
+        {
+            var p = new ChunkPos(x, y, z);
+            var ch = Channels.World(p, 8);
+            Assert.InRange(ch, (byte)1, (byte)8);
+            Assert.Equal(ch, Channels.World(p, 8));
+            used.Add(ch);
+        }
+        Assert.Equal(8, used.Count);
+        Assert.Equal((byte)1, Channels.World(new ChunkPos(3, 1, -2), 1));
+    }
+
+    [Fact]
     public void Local_HandlesNegativeCoordinates()
     {
         Assert.Equal(31, WorldLayout.Local(-1));

@@ -11,29 +11,33 @@ namespace NetSim;
 /// </summary>
 public sealed class BotClient : IDisposable
 {
-    private readonly LiteNetManager _net;
+    private readonly NetManager _net;
     private readonly Random _rng;
     private readonly NetDataWriter _w = new();
     private readonly Dictionary<int, long> _pendingSince = new();
-    private LiteNetPeer? _server;
+    private readonly Dictionary<BlockChange, long> _pendingVisible = new();
+    private readonly Dictionary<int, BlockChange> _changeOf = new();
+    private readonly HashSet<int> _verifyParts = new();
+    private int _verifyCompared, _verifyMismatches;
+    private NetPeer? _server;
     private float _targetX, _targetZ;
     private int _nextCmd = 1;
     private long _tick;
 
-    public BotClient(string host, int port, int seed)
+    public BotClient(string host, int port, int seed, int worldChannels = Channels.DefaultWorld)
     {
         _rng = new Random(seed);
-        var listener = new EventBasedLiteNetListener();
+        var listener = new EventBasedNetListener();
         listener.PeerConnectedEvent += p => _server = p;
-        listener.NetworkReceiveEvent += (_, r, _) => OnReceive(r);
-        _net = new LiteNetManager(listener) { AutoRecycle = true, EnableStatistics = true, DisconnectTimeout = 10_000 };
+        listener.NetworkReceiveEvent += (_, r, channel, _) => OnReceive(r, channel);
+        _net = new NetManager(listener) { AutoRecycle = true, EnableStatistics = true, DisconnectTimeout = 10_000, ChannelsCount = (byte)(1 + worldChannels) };
         _net.Start();
         _net.Connect(host, port, GameServer.Key);
         X = _targetX = _rng.Next(-200, 200);
         Z = _targetZ = _rng.Next(-200, 200);
     }
 
-    public LiteNetManager Net => _net;
+    public NetManager Net => _net;
     public Dictionary<ChunkPos, ushort[]> Chunks { get; } = new();
     public bool Connected => _server != null && Id >= 0;
     public int Id { get; private set; } = -1;
@@ -46,6 +50,12 @@ public sealed class BotClient : IDisposable
     public bool DropDeltas { get; set; }
     public long Sent, Duplicates, Applied, AckDuplicate, Rejected, DeltasReceived, ChunksReceived;
     public List<double> AckMs { get; } = new();
+    /// <summary>Edit sent until the server's delta for it is applied locally: what the player sees.</summary>
+    public List<double> VisibleMs { get; } = new();
+    /// <summary>Set by the harness once the join phase is over; later samples go to the steady lists.</summary>
+    public bool Steady { get; set; }
+    public List<double> SteadyAckMs { get; } = new();
+    public List<double> SteadyVisibleMs { get; } = new();
     public int VisiblePlayers { get; private set; }
 
     /// <summary>Result of the last verification: (chunks compared, mismatches), null while pending.</summary>
@@ -60,15 +70,16 @@ public sealed class BotClient : IDisposable
         if (!Connected) return;
         Walk(5f / 20f);
         _w.Reset(); _w.Put((byte)Msg.Position); _w.Put(X); _w.Put(Z);
-        _server!.Send(_w, DeliveryMethod.Sequenced);
+        _server!.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
         if (Editing && _rng.NextDouble() < EditsPerSecond / 20) TryEdit();
     }
 
     public void RequestVerify()
     {
         Verify = null;
+        _verifyParts.Clear(); _verifyCompared = 0; _verifyMismatches = 0;
         _w.Reset(); _w.Put((byte)Msg.VerifyRequest);
-        _server!.Send(_w, DeliveryMethod.ReliableOrdered);
+        _server!.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
     }
 
     private void Walk(float step)
@@ -94,6 +105,8 @@ public sealed class BotClient : IDisposable
         var id = _nextCmd++;
         SendEdit(id, change);
         _pendingSince[id] = Stopwatch.GetTimestamp();
+        _pendingVisible[change] = Stopwatch.GetTimestamp();
+        _changeOf[id] = change;
         Sent++;
         if (_rng.NextDouble() < DuplicateChance) { SendEdit(id, change); Duplicates++; } // simulated resend
     }
@@ -101,7 +114,7 @@ public sealed class BotClient : IDisposable
     private void SendEdit(int id, BlockChange c)
     {
         _w.Reset(); _w.Put((byte)Msg.Edit); _w.Put(id); _w.Put(c.X); _w.Put((short)c.Y); _w.Put(c.Z); _w.Put(c.Block);
-        _server!.Send(_w, DeliveryMethod.ReliableOrdered);
+        _server!.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered); // commands stay in order
     }
 
     private int TopSolid(int x, int z)
@@ -114,7 +127,7 @@ public sealed class BotClient : IDisposable
         return -1;
     }
 
-    private void OnReceive(NetPacketReader r)
+    private void OnReceive(NetPacketReader r, byte channel)
     {
         switch ((Msg)r.GetByte())
         {
@@ -133,6 +146,7 @@ public sealed class BotClient : IDisposable
                     int x = r.GetInt(), y = r.GetShort(), z = r.GetInt();
                     var block = r.GetUShort();
                     if (!DropDeltas && Chunks.TryGetValue(ChunkPos.FromWorld(x, y, z), out var blocks)) blocks[WorldLayout.WorldIndex(x, y, z)] = block;
+                    if (_pendingVisible.Remove(new BlockChange(x, y, z, block), out var sent)) (Steady ? SteadyVisibleMs : VisibleMs).Add(Stopwatch.GetElapsedTime(sent).TotalMilliseconds);
                     DeltasReceived++;
                 }
                 break;
@@ -141,21 +155,24 @@ public sealed class BotClient : IDisposable
                 var result = (EditResult)r.GetByte();
                 if (result == EditResult.Duplicate) { AckDuplicate++; break; }
                 if (result == EditResult.Applied) Applied++; else Rejected++;
-                if (_pendingSince.Remove(id, out var t)) AckMs.Add(Stopwatch.GetElapsedTime(t).TotalMilliseconds);
+                if (_changeOf.Remove(id, out var change) && result == EditResult.Rejected) _pendingVisible.Remove(change); // never becomes visible
+                if (_pendingSince.Remove(id, out var t)) (Steady ? SteadyAckMs : AckMs).Add(Stopwatch.GetElapsedTime(t).TotalMilliseconds);
                 break;
             case Msg.Players:
                 r.GetLong();
                 VisiblePlayers = r.GetByte();
                 break;
             case Msg.VerifyReply:
-                int count = r.GetInt(), mismatches = 0;
+                int parts = r.GetByte(), count = r.GetInt();
                 for (var i = 0; i < count; i++)
                 {
                     var p = r.GetChunkPos();
                     var hash = r.GetULong();
-                    if (!Chunks.TryGetValue(p, out var local) || ChunkCodec.Hash(local) != hash) mismatches++;
+                    if (!Chunks.TryGetValue(p, out var local) || ChunkCodec.Hash(local) != hash) _verifyMismatches++;
                 }
-                Verify = (count, mismatches);
+                _verifyCompared += count;
+                _verifyParts.Add(channel);
+                if (_verifyParts.Count == parts) Verify = (_verifyCompared, _verifyMismatches);
                 break;
         }
     }

@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using NetSim;
 
 // S3 spike: authoritative server with 20 bot clients over LiteNetLib (UDP).
-// S3 run [bots=20] [seconds=60] [editsPerSecond=2] [lossPercent=0] [oneWayDelayMs=0]
+// S3 run [bots=20] [seconds=60] [editsPerSecond=2] [lossPercent=0] [oneWayDelayMs=0] [worldChannels=8]
 //                                                   server and bots in one process; loss/delay via a UDP relay
 // S3 server [port=9050] [seconds=120]                server only, e.g. on the PC
 // S3 bots <host> [port=9050] [bots=20] [seconds=60]  bots only, e.g. on a second machine in the LAN
@@ -15,8 +15,9 @@ switch (mode)
     {
         int bots = Arg(1, 20), seconds = Arg(2, 60);
         double eps = args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 2;
-        int loss = Arg(4, 0), delay = Arg(5, 0);
-        using var server = new GameServer(9050, 1);
+        int loss = Arg(4, 0), delay = Arg(5, 0), channels = Arg(6, Channels.DefaultWorld);
+        using var server = new GameServer(9050, 1, worldChannels: channels);
+        Console.WriteLine($"World channels: {channels} (1 = everything on one ordered channel, as before)");
         using var proxy = loss > 0 || delay > 0 ? new LossyProxy(9051, 9050, loss, delay) : null;
         var botPort = proxy == null ? 9050 : 9051;
         if (proxy != null) Console.WriteLine($"UDP relay: {loss} % loss and {delay} ms delay per direction");
@@ -24,7 +25,7 @@ switch (mode)
         Harness.ServerReport? report = null;
         var serverThread = new Thread(() => report = Harness.RunServer(server, cts.Token, Console.WriteLine)) { Name = "server" };
         serverThread.Start();
-        var clients = Enumerable.Range(0, bots).Select(i => new BotClient("127.0.0.1", botPort, 100 + i) { EditsPerSecond = eps }).ToList();
+        var clients = Enumerable.Range(0, bots).Select(i => new BotClient("127.0.0.1", botPort, 100 + i, channels) { EditsPerSecond = eps }).ToList();
         var verified = Harness.RunBots(clients, seconds, Console.WriteLine);
         cts.Cancel();
         serverThread.Join();
@@ -91,7 +92,10 @@ static bool PrintBots(List<BotClient> bots, bool verified)
     var mismatches = bots.Sum(b => b.Verify?.Mismatches ?? 0);
     Console.WriteLine($"\n== bots: {bots.Count} ==");
     Console.WriteLine($"edits sent {sent} (+{dup} deliberate resends), acks: applied {applied}, rejected {rejected}, duplicate {ackDup}");
-    Console.WriteLine($"edit round trip (send -> ack): {Harness.Stats(bots.SelectMany(b => b.AckMs).ToList(), "ms")}");
+    Console.WriteLine($"edit round trip (send -> ack), first 15 s: {Harness.Stats(bots.SelectMany(b => b.AckMs).ToList(), "ms")}");
+    Console.WriteLine($"edit visible (send -> own delta applied), first 15 s: {Harness.Stats(bots.SelectMany(b => b.VisibleMs).ToList(), "ms")}");
+    Console.WriteLine($"edit round trip, afterwards: {Harness.Stats(bots.SelectMany(b => b.SteadyAckMs).ToList(), "ms")}");
+    Console.WriteLine($"edit visible, afterwards: {Harness.Stats(bots.SelectMany(b => b.SteadyVisibleMs).ToList(), "ms")}");
     Console.WriteLine($"chunks received {bots.Sum(b => b.ChunksReceived)}, block deltas received {bots.Sum(b => b.DeltasReceived)}, RTT {Harness.Stats(bots.Select(b => (double)(b.Net.FirstPeer?.RoundTripTime ?? -1)).ToList(), "ms", "F0")}");
     Console.WriteLine($"verify: {compared} chunks compared, {mismatches} mismatches, replies {(verified ? "complete" : "MISSING")}");
     var ok = verified && mismatches == 0 && compared > 0 && ackDup == dup && applied + rejected == sent;

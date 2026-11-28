@@ -13,7 +13,7 @@ public sealed class GameServer : IDisposable
 {
     public const string Key = "unwritten-realms-s3";
 
-    private readonly LiteNetManager _net;
+    private readonly NetManager _net;
     private readonly Dictionary<ChunkPos, ushort[]> _chunks = new();
     private readonly Dictionary<ChunkPos, byte[]> _encoded = new(); // cache, dropped on edit
     private readonly Dictionary<ChunkPos, ulong> _hashes = new();   // verification only, dropped on edit
@@ -22,8 +22,11 @@ public sealed class GameServer : IDisposable
     private readonly NetDataWriter _w = new();
     private readonly Stopwatch _encodeTime = new();
 
-    public GameServer(int port, int seed, int viewChunks = 3, int chunkBudgetPerTick = 16, double encodeBudgetMs = 5)
+    public GameServer(int port, int seed, int viewChunks = 3, int chunkBudgetPerTick = 16, double encodeBudgetMs = 5,
+        int worldChannels = Channels.DefaultWorld, int chunkBudgetPerTickTotal = 48)
     {
+        ChunkBudgetPerTickTotal = chunkBudgetPerTickTotal;
+        WorldChannels = worldChannels;
         EncodeBudgetMs = encodeBudgetMs;
         ViewChunks = viewChunks;
         ChunkBudgetPerTick = chunkBudgetPerTick;
@@ -36,17 +39,25 @@ public sealed class GameServer : IDisposable
             _chunks[pos] = ChunkCodec.ToArray(generator.Generate(pos));
         }
 
-        var listener = new EventBasedLiteNetListener();
+        var listener = new EventBasedNetListener();
         listener.ConnectionRequestEvent += r => r.AcceptIfKey(Key);
         listener.PeerConnectedEvent += OnConnected;
         listener.PeerDisconnectedEvent += (peer, _) => _clients.Remove(peer.Id);
-        listener.NetworkReceiveEvent += OnReceive;
-        _net = new LiteNetManager(listener) { EnableStatistics = true, AutoRecycle = true, DisconnectTimeout = 10_000 };
+        listener.NetworkReceiveEvent += (peer, r, _, method) => OnReceive(peer, r, method);
+        _net = new NetManager(listener) { EnableStatistics = true, AutoRecycle = true, DisconnectTimeout = 10_000, ChannelsCount = (byte)(1 + worldChannels) };
         if (!_net.Start(port)) throw new InvalidOperationException($"Port {port} not available");
     }
 
     public int ViewChunks { get; }
+    /// <summary>Reliable ordered channels for world data. A lost packet only stalls its own channel.</summary>
+    public int WorldChannels { get; }
     public int ChunkBudgetPerTick { get; }
+    /// <summary>
+    /// Chunks per tick for all clients together: caps the server upload during a mass join
+    /// (48 x ~1.4 KB x 20 Hz = about 11 Mbit/s plus resends).
+    /// </summary>
+    public int ChunkBudgetPerTickTotal { get; }
+    private int _chunkBudgetLeft;
     /// <summary>CPU time per tick for compressing chunks that are not cached yet, shared by all clients.</summary>
     public double EncodeBudgetMs { get; }
     public long ChunksEncoded { get; private set; }
@@ -59,7 +70,7 @@ public sealed class GameServer : IDisposable
     public long BytesSent => _net.Statistics.BytesSent;
     public IEnumerable<ClientState> Clients => _clients.Values;
 
-    public LiteNetManager Net => _net;
+    public NetManager Net => _net;
 
     public ulong ChunkHash(ChunkPos pos)
     {
@@ -77,8 +88,12 @@ public sealed class GameServer : IDisposable
         var changes = ApplyEdits();
         _encodeTime.Restart();
         LastTickVerified = false;
-        foreach (var c in _clients.Values)
+        // Clients take turns being first for the shared chunk budget, so a mass join is spread fairly.
+        var clients = _clients.Values.ToList();
+        _chunkBudgetLeft = ChunkBudgetPerTickTotal;
+        for (var k = 0; k < clients.Count; k++)
         {
+            var c = clients[(int)((k + TickCount) % clients.Count)];
             SendDeltas(c, changes);
             StreamChunks(c);
             SendPlayers(c);
@@ -87,15 +102,15 @@ public sealed class GameServer : IDisposable
         TickCount++;
     }
 
-    private void OnConnected(LiteNetPeer peer)
+    private void OnConnected(NetPeer peer)
     {
         var c = new ClientState(peer) { ConnectedAtTick = TickCount };
         _clients[peer.Id] = c;
         _w.Reset(); _w.Put((byte)Msg.Welcome); _w.Put(peer.Id);
-        peer.Send(_w, DeliveryMethod.ReliableOrdered);
+        peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
     }
 
-    private void OnReceive(LiteNetPeer peer, NetPacketReader r, DeliveryMethod _)
+    private void OnReceive(NetPeer peer, NetPacketReader r, DeliveryMethod _)
     {
         if (!_clients.TryGetValue(peer.Id, out var c)) return;
         switch ((Msg)r.GetByte())
@@ -132,7 +147,7 @@ public sealed class GameServer : IDisposable
                 else { result = EditResult.Rejected; EditsRejected++; }
             }
             _w.Reset(); _w.Put((byte)Msg.Ack); _w.Put(cmdId); _w.Put((byte)result);
-            c.Peer.Send(_w, DeliveryMethod.ReliableOrdered);
+            c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableUnordered); // acks are independent: never wait behind anything
         }
         _pendingEdits.Clear();
         return changes;
@@ -153,13 +168,20 @@ public sealed class GameServer : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Deltas go on the channel of their chunk, the same channel that carried the chunk itself,
+    /// so a delta can never overtake its chunk. Different chunks do not wait for each other.
+    /// </summary>
     private void SendDeltas(ClientState c, List<BlockChange> changes)
     {
-        var mine = changes.Where(ch => c.Sent.Contains(ChunkPos.FromWorld(ch.X, ch.Y, ch.Z))).ToList();
-        if (mine.Count == 0) return;
-        _w.Reset(); _w.Put((byte)Msg.BlockDelta); _w.Put(TickCount); _w.Put((ushort)mine.Count);
-        foreach (var ch in mine) { _w.Put(ch.X); _w.Put((short)ch.Y); _w.Put(ch.Z); _w.Put(ch.Block); }
-        c.Peer.Send(_w, DeliveryMethod.ReliableOrdered);
+        foreach (var group in changes.Where(ch => c.Sent.Contains(ChunkPos.FromWorld(ch.X, ch.Y, ch.Z)))
+                     .GroupBy(ch => Channels.World(ChunkPos.FromWorld(ch.X, ch.Y, ch.Z), WorldChannels)))
+        {
+            var list = group.ToList();
+            _w.Reset(); _w.Put((byte)Msg.BlockDelta); _w.Put(TickCount); _w.Put((ushort)list.Count);
+            foreach (var ch in list) { _w.Put(ch.X); _w.Put((short)ch.Y); _w.Put(ch.Z); _w.Put(ch.Block); }
+            c.Peer.Send(_w, group.Key, DeliveryMethod.ReliableOrdered);
+        }
     }
 
     /// <summary>Sends missing chunks inside the view, nearest first, bounded per tick; unloads far chunks.</summary>
@@ -170,10 +192,10 @@ public sealed class GameServer : IDisposable
         {
             c.Sent.Remove(far);
             _w.Reset(); _w.Put((byte)Msg.ChunkUnload); _w.Put(far);
-            c.Peer.Send(_w, DeliveryMethod.ReliableOrdered);
+            c.Peer.Send(_w, Channels.World(far, WorldChannels), DeliveryMethod.ReliableOrdered);
         }
 
-        var budget = ChunkBudgetPerTick;
+        var budget = Math.Min(ChunkBudgetPerTick, _chunkBudgetLeft);
         for (var ring = 0; ring <= ViewChunks && budget > 0; ring++)
         for (var dx = -ring; dx <= ring && budget > 0; dx++)
         for (var dz = -ring; dz <= ring && budget > 0; dz++)
@@ -191,10 +213,11 @@ public sealed class GameServer : IDisposable
                     EncodedBytes += data.Length;
                 }
                 _w.Reset(); _w.Put((byte)Msg.ChunkData); _w.Put(pos); _w.PutBytesWithLength(data);
-                c.Peer.Send(_w, DeliveryMethod.ReliableOrdered);
+                c.Peer.Send(_w, Channels.World(pos, WorldChannels), DeliveryMethod.ReliableOrdered);
                 c.Sent.Add(pos);
                 c.ChunksSent++;
                 budget--;
+                _chunkBudgetLeft--;
             }
         }
     }
@@ -205,23 +228,30 @@ public sealed class GameServer : IDisposable
         var others = _clients.Values.Where(o => o != c && Math.Abs(o.X - c.X) <= 128 && Math.Abs(o.Z - c.Z) <= 128).ToList();
         _w.Put((byte)others.Count);
         foreach (var o in others) { _w.Put(o.Peer.Id); _w.Put(o.X); _w.Put(o.Z); }
-        c.Peer.Send(_w, DeliveryMethod.Sequenced);
+        c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 
     private void SendVerifyReply(ClientState c)
     {
+        // One part per world channel, behind that channel's deltas: the client compares each part
+        // when it arrives, so every chunk is checked against exactly the state it should have then.
         c.VerifyRequested = false;
-        _w.Reset(); _w.Put((byte)Msg.VerifyReply); _w.Put(c.Sent.Count);
-        foreach (var pos in c.Sent) { _w.Put(pos); _w.Put(ChunkHash(pos)); }
-        c.Peer.Send(_w, DeliveryMethod.ReliableOrdered);
+        for (var ch = 0; ch < WorldChannels; ch++)
+        {
+            var channel = (byte)(1 + ch);
+            var mine = c.Sent.Where(p => Channels.World(p, WorldChannels) == channel).ToList();
+            _w.Reset(); _w.Put((byte)Msg.VerifyReply); _w.Put((byte)WorldChannels); _w.Put(mine.Count);
+            foreach (var pos in mine) { _w.Put(pos); _w.Put(ChunkHash(pos)); }
+            c.Peer.Send(_w, channel, DeliveryMethod.ReliableOrdered);
+        }
     }
 
     public void Dispose() => _net.Stop();
 }
 
-public sealed class ClientState(LiteNetPeer peer)
+public sealed class ClientState(NetPeer peer)
 {
-    public LiteNetPeer Peer { get; } = peer;
+    public NetPeer Peer { get; } = peer;
     public float X { get; set; }
     public float Z { get; set; }
     public int LastCommandId { get; set; }

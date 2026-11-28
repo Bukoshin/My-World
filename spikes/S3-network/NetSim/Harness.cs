@@ -85,7 +85,12 @@ public static class Harness
         log?.Invoke($"[bots] {bots.Count} connected after {clock.Elapsed.TotalMilliseconds:F0} ms");
 
         var editEnd = clock.Elapsed + TimeSpan.FromSeconds(editSeconds);
-        while (clock.Elapsed < editEnd) Step();
+        var steadyAt = clock.Elapsed + TimeSpan.FromSeconds(15); // same join window as the server report
+        while (clock.Elapsed < editEnd)
+        {
+            if (clock.Elapsed >= steadyAt) foreach (var b in bots) b.Steady = true;
+            Step();
+        }
 
         foreach (var b in bots) b.Editing = false;
         var settle = clock.Elapsed + TimeSpan.FromSeconds(2);
