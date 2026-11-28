@@ -40,7 +40,7 @@ Status V = verbindlich, Z = Entwicklungsziel, P = Umsetzungsvorschlag, O = offen
 | R-PLAT-03 | V | Volle Controller-Bedienung | Slice, UI-Tests |
 | R-PLAT-04 | V | Foveation auch Non-VR gemäß D-013, abschaltbar; Wirkung hardwareabhängig | S0/S1/S6 |
 | R-PLAT-05 | Z | Perspektivwechsel, Crossplay, PC-VR, weitere Plattformen | Integration |
-| R-PLAT-06 | O | Lokaler Simulationshost auf Headset vs. externer Server im Standalone-Betrieb | S7 |
+| R-PLAT-06 | V | Dedicated Server primär; lokaler Simulationshost als Backup, Kapazität durch S7 prüfen | S7 |
 | R-WORLD-01 | V | Vollständig editierbare persistente 3D-Welt | S1/S2 |
 | R-WORLD-02 | V | Minecraft-artiger Bau, Valheim-inspirierte Statik | Slice |
 | R-WORLD-03 | V | Wetter, Jahreszeiten, Tag/Nacht | Systemtests |
@@ -63,4 +63,7 @@ Status V = verbindlich, Z = Entwicklungsziel, P = Umsetzungsvorschlag, O = offen
 | R-TECH-02 | V | Performance zuerst, keine abgespeckte Spielversion | alle Gates |
 
 ## Review-Präzisierungen
-D-013: OpenXR-Foveation in VR und VRS im Non-VR-Modus, sofern unterstützt; abschaltbar, Wirkung und Bildqualität messen. Die gemeinsame Inhaltskomplexität muss das mobile Budget respektieren; Grafikprofile dürfen auf leistungsfähigen PCs höhere Sichtweite und Details ermöglichen, ohne Spielregeln zu verändern. S0 ist hartes Gate vor Produktionscode; isolierte Wegwerf-Spikes dürfen parallel Risiken untersuchen, ohne die Engine festzulegen. Reihenfolge laut ROADMAP als Vorschlag: isometrisch, VR-Diorama, Third-Person/Ego, immersives VR. Standalone-Rendering ist verbindlich, vollständig lokale Weltsimulation auf der Brille bleibt bis S7 offen. Kein LLM auf dem Headset eingeplant; Offline-Fallback-Dialoge, bei Serververbindung optional serverseitige LLM. Die genaue Crossplay- und Offline-Topologie bleibt offen.
+D-013: OpenXR-Foveation in VR und VRS im Non-VR-Modus, sofern unterstützt; abschaltbar, Wirkung und Bildqualität messen. Die gemeinsame Inhaltskomplexität muss das mobile Budget respektieren; Grafikprofile dürfen auf leistungsfähigen PCs höhere Sichtweite und Details ermöglichen, ohne Spielregeln zu verändern. S0 ist hartes Gate vor Produktionscode; isolierte Wegwerf-Spikes dürfen parallel Risiken untersuchen, ohne die Engine festzulegen. Reihenfolge laut ROADMAP als Vorschlag: isometrisch, VR-Diorama, Third-Person/Ego, immersives VR. Standalone-Rendering ist verbindlich, lokale Weltsimulation als Backup ist vorgesehen; Kapazität auf der Brille bleibt bis S7 offen. Kein LLM auf dem Headset eingeplant; Offline-Fallback-Dialoge, bei Serververbindung optional serverseitige LLM. Die genaue Crossplay- und Offline-Topologie bleibt offen.
+
+## Nutzerentscheidung: Serverbetrieb
+Dedicated Server ist der reguläre Host der autoritativen Welt; native Clients tragen nicht die vollständige Simulation. Lokaler Host als Offline-/Backup-Option mit gemeinsamem Simulationskern. S7 misst lokale Kapazität, nicht die grundsätzliche Serverentscheidung. LLM primär serverseitig, lokal optional bzw. Fallback. Automatisches Failover, Spielstandtransfer und lokale Spielerzahl sind offen; keine unkontrollierte Zusammenführung divergierender Spielstände. 90 FPS bleiben Ziel; lokale Backup-Last separat messen.
