@@ -27,7 +27,11 @@ diesen Block angewendet hat. Ohne Verlust ist das Warten auf den nächsten Serve
 - **Konsistenz:** Am Ende vergleicht jeder Bot die Hashes aller seiner Chunks mit dem Server.
   In allen Läufen 0 Abweichungen. Negativkontrolle: Ein Bot, der Deltas ignoriert, wird erkannt.
 - **Idempotente Befehle:** Bots senden 5 % ihrer Edits absichtlich doppelt. Jede Wiederholung wird
-  als Duplikat erkannt und nicht zweimal angewendet (Idee aus #7).
+  als Duplikat erkannt und nicht zweimal angewendet (Idee aus #7). Die Befehlsnummer hängt am
+  Spieler, nicht an der Verbindung: Nach einem Verbindungsabbruch sendet der Client alle
+  unbestätigten Edits mit derselben Nummer erneut, und keiner wird doppelt angewendet (Test;
+  mit Nummer pro Verbindung schlägt er fehl). Über einen Server-Neustart hinweg braucht das die
+  Nummern im Spielstand; S2 speichert sie mit ihrer Wirkung, der Vertical Slice verbindet beides.
 - **Paketverlust:** LiteNetLib simuliert Verlust nur in Debug-Builds der Bibliothek. Deshalb gibt es
   ein eigenes UDP-Relais (`LossyProxy`), das tatsächlich 1 % bzw. 5 % der Pakete verwirft.
 
@@ -56,6 +60,24 @@ diesen Block angewendet hat. Ohne Verlust ist das Warten auf den nächsten Serve
 3. Die Bandbreite für 20 Spieler ist kein Engpass. Der Engpass wird eher die Upload-Leitung bei
    Spielern über das Internet, nicht im LAN.
 
+## Absicherung gegen fehlerhafte oder böswillige Clients
+
+Ergänzt nach dem Review von ChatGPT (PR #9):
+
+- **Feste Spieler-Identität:** Der Handshake enthält Schlüssel und Spieler-ID (im Spiel kommt sie
+  aus der Anmeldung). Eine zweite Verbindung für einen eingeloggten Spieler wird abgewiesen.
+- **Bewegung serverseitig begrenzt:** Gemeldete Positionen werden auf 8 m/s seit der letzten Meldung
+  begrenzt. Ein Teleport landet nicht am Ziel.
+- **Edits geprüft:** Reichweite horizontal 8 m und vertikal 6 m ab der Standhöhe, die der Server
+  selbst aus der Welt bestimmt; nur bekannte, setzbare Block-IDs. Nicht im Spike: Inventar (gibt es
+  in S2), Werkzeuge, Rechte, Sichtlinie.
+- **Kaputte Pakete:** Jede Nachricht wird vor dem Lesen auf ihre genaue Länge geprüft. Fehlerhafte
+  Pakete werden verworfen und gezählt; nach 10 wird der Absender getrennt. Fuzz-Test mit zufälligen
+  kurzen Paketen: Der Server läuft weiter und ein normaler Client bleibt konsistent.
+- **Prüfantwort:** läuft pro Weltkanal (bei Sichtweite 3 etwa 18 Chunks je Teil, ca. 260 Byte),
+  also weit unter den Paketgrenzen. Bei viel größerer Sichtweite würde LiteNetLib zuverlässige
+  Pakete fragmentieren; gemessen ist das nicht.
+
 ## Aufbau
 
 - `NetSim/Protocol.cs` – Nachrichten, Weltlayout (512 × 512 × 96 m), Chunk-Kodierung (Brotli) und Hash.
@@ -66,8 +88,9 @@ diesen Block angewendet hat. Ohne Verlust ist das Warten auf den nächsten Serve
 - `NetSim/BotClient.cs` – Bot: läuft herum, baut ab und setzt, hält eine lokale Kopie aller Chunks.
 - `NetSim/LossyProxy.cs` – UDP-Relais mit Verlust und Verzögerung.
 - `NetSim/Harness.cs` – feste Tick-Schleifen und Messwerte.
-- `S3/Program.cs` – Messprogramm. `NetSim.Tests` – 6 Tests (Codec, Kanalzuordnung, Konsistenz,
-  Wiederholungen, Negativkontrolle, 5 % Verlust).
+- `S3/Program.cs` – Messprogramm. `NetSim.Tests` – 10 Tests (Codec, Kanalzuordnung, Konsistenz,
+  Wiederholungen, Negativkontrolle, 5 % Verlust, Reconnect mit Wiederholung, doppelte Anmeldung,
+  unzulässige Edits und Teleport, kaputte Pakete).
 
 Chunk-Kodierung ist hier eigenständig, weil S2 (#6) noch nicht gemergt ist. Beim Zusammenführen
 sollte es einen gemeinsamen Codec geben.

@@ -17,7 +17,8 @@ public sealed class GameServer : IDisposable
     private readonly Dictionary<ChunkPos, ushort[]> _chunks = new();
     private readonly Dictionary<ChunkPos, byte[]> _encoded = new(); // cache, dropped on edit
     private readonly Dictionary<ChunkPos, ulong> _hashes = new();   // verification only, dropped on edit
-    private readonly Dictionary<int, ClientState> _clients = new();
+    private readonly Dictionary<int, ClientState> _clients = new();         // by transport peer id, per connection
+    private readonly Dictionary<int, PlayerState> _players = new();         // by stable player id, survives reconnects
     private readonly List<(ClientState Client, int CmdId, BlockChange Change)> _pendingEdits = new();
     private readonly NetDataWriter _w = new();
     private readonly Stopwatch _encodeTime = new();
@@ -40,9 +41,9 @@ public sealed class GameServer : IDisposable
         }
 
         var listener = new EventBasedNetListener();
-        listener.ConnectionRequestEvent += r => r.AcceptIfKey(Key);
+        listener.ConnectionRequestEvent += OnConnectionRequest;
         listener.PeerConnectedEvent += OnConnected;
-        listener.PeerDisconnectedEvent += (peer, _) => _clients.Remove(peer.Id);
+        listener.PeerDisconnectedEvent += (peer, _) => _clients.Remove(peer.Id); // PlayerState stays for a reconnect
         listener.NetworkReceiveEvent += (peer, r, _, method) => OnReceive(peer, r, method);
         _net = new NetManager(listener) { EnableStatistics = true, AutoRecycle = true, DisconnectTimeout = 10_000, ChannelsCount = (byte)(1 + worldChannels) };
         if (!_net.Start(port)) throw new InvalidOperationException($"Port {port} not available");
@@ -102,36 +103,99 @@ public sealed class GameServer : IDisposable
         TickCount++;
     }
 
-    private void OnConnected(NetPeer peer)
-    {
-        var c = new ClientState(peer) { ConnectedAtTick = TickCount };
-        _clients[peer.Id] = c;
-        _w.Reset(); _w.Put((byte)Msg.Welcome); _w.Put(peer.Id);
-        peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
-    }
+    public const float MaxSpeed = 8f;   // m/s, bots walk at 5
+    public const int MaxBadPackets = 10;
+    public const int ReachHorizontal = 8, ReachVertical = 6;
+    private static readonly ushort[] Placeable = [Block.Stone, Block.Dirt, Block.Grass, Block.Wood];
 
-    private void OnReceive(NetPeer peer, NetPacketReader r, DeliveryMethod _)
+    public long BadPackets { get; private set; }
+    public long PositionsClamped { get; private set; }
+
+    /// <summary>
+    /// Handshake: key plus a stable player id. In the game the id comes from the account/session
+    /// login; in the spike the client states it. A second connection for an online player is refused.
+    /// </summary>
+    private void OnConnectionRequest(ConnectionRequest request)
     {
-        if (!_clients.TryGetValue(peer.Id, out var c)) return;
-        switch ((Msg)r.GetByte())
+        try
         {
-            case Msg.Position:
-                c.X = Math.Clamp(r.GetFloat(), -WorldLayout.HalfExtent, WorldLayout.HalfExtent - 1);
-                c.Z = Math.Clamp(r.GetFloat(), -WorldLayout.HalfExtent, WorldLayout.HalfExtent - 1);
-                break;
-            case Msg.Edit:
-                var cmdId = r.GetInt();
-                _pendingEdits.Add((c, cmdId, new BlockChange(r.GetInt(), r.GetShort(), r.GetInt(), r.GetUShort())));
-                break;
-            case Msg.VerifyRequest:
-                c.VerifyRequested = true;
-                break;
+            var key = request.Data.GetString(64);
+            var playerId = request.Data.GetInt();
+            if (key != Key || playerId <= 0 || _clients.Values.Any(c => c.Player.Id == playerId)) { request.Reject(); return; }
+            request.Accept().Tag = playerId; // the peer carries its player id into OnConnected
+        }
+        catch (Exception e) when (e is InvalidOperationException or ArgumentException or IndexOutOfRangeException)
+        {
+            request.Reject();
         }
     }
 
+    private void OnConnected(NetPeer peer)
+    {
+        // Checked again here: two requests for the same player can both pass the handshake in one poll.
+        if (peer.Tag is not int playerId || _clients.Values.Any(o => o.Player.Id == playerId)) { peer.Disconnect(); return; }
+        if (!_players.TryGetValue(playerId, out var player)) _players[playerId] = player = new PlayerState(playerId);
+        var c = new ClientState(peer, player) { ConnectedAtTick = TickCount };
+        _clients[peer.Id] = c;
+        _w.Reset(); _w.Put((byte)Msg.Welcome); _w.Put(playerId); _w.Put(player.LastCommandId);
+        peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+    }
+
     /// <summary>
-    /// Commands are idempotent: each carries a per-client increasing id, delivered in order.
-    /// An id at or below the last processed one is a resend and is acknowledged, not applied again.
+    /// Every field is length-checked before it is read. Malformed packets are dropped and counted;
+    /// a peer that keeps sending them is disconnected, so it cannot stall the single-threaded tick.
+    /// </summary>
+    private void OnReceive(NetPeer peer, NetPacketReader r, DeliveryMethod _)
+    {
+        if (!_clients.TryGetValue(peer.Id, out var c)) return;
+        if (!TryHandle(c, r))
+        {
+            BadPackets++;
+            if (++c.BadPackets >= MaxBadPackets) peer.Disconnect();
+        }
+    }
+
+    private bool TryHandle(ClientState c, NetDataReader r)
+    {
+        if (r.AvailableBytes < 1) return false;
+        switch ((Msg)r.GetByte())
+        {
+            case Msg.Position when r.AvailableBytes == 8:
+                float x = r.GetFloat(), z = r.GetFloat();
+                if (!float.IsFinite(x) || !float.IsFinite(z)) return false;
+                MoveTo(c.Player, x, z);
+                return true;
+            case Msg.Edit when r.AvailableBytes == 4 + 4 + 2 + 4 + 2:
+                var cmdId = r.GetInt();
+                _pendingEdits.Add((c, cmdId, new BlockChange(r.GetInt(), r.GetShort(), r.GetInt(), r.GetUShort())));
+                return true;
+            case Msg.VerifyRequest when r.AvailableBytes == 0:
+                c.VerifyRequested = true;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Server-side movement: the reported position is accepted only within the speed limit since the last one.</summary>
+    private void MoveTo(PlayerState p, float x, float z)
+    {
+        x = Math.Clamp(x, -WorldLayout.HalfExtent, WorldLayout.HalfExtent - 1);
+        z = Math.Clamp(z, -WorldLayout.HalfExtent, WorldLayout.HalfExtent - 1);
+        if (p.HasPosition)
+        {
+            var maxStep = MaxSpeed * (TickCount - p.PositionTick + 1) / Harness.TickHz + 0.5f;
+            float dx = x - p.X, dz = z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz);
+            if (d > maxStep) { x = p.X + dx / d * maxStep; z = p.Z + dz / d * maxStep; PositionsClamped++; }
+        }
+        (p.X, p.Z, p.PositionTick, p.HasPosition) = (x, z, TickCount, true); // first report = spawn (the game will choose it)
+    }
+
+    /// <summary>
+    /// Commands are idempotent per player (not per connection): each carries an increasing id,
+    /// delivered in order. An id at or below the last processed one is a resend, also after a
+    /// reconnect; it gets the stored result and is not applied again. Surviving a server restart
+    /// needs the ids in the save (S2 commits them with their effect); the slice combines both.
     /// </summary>
     private List<BlockChange> ApplyEdits()
     {
@@ -139,11 +203,12 @@ public sealed class GameServer : IDisposable
         foreach (var (c, cmdId, e) in _pendingEdits)
         {
             EditResult result;
-            if (cmdId <= c.LastCommandId) { result = EditResult.Duplicate; EditsDuplicate++; }
+            var p = c.Player;
+            if (cmdId <= p.LastCommandId) { result = EditResult.Duplicate; EditsDuplicate++; }
             else
             {
-                c.LastCommandId = cmdId;
-                if (TryApply(c, e)) { result = EditResult.Applied; EditsApplied++; changes.Add(e); }
+                p.LastCommandId = cmdId;
+                if (TryApply(p, e)) { result = EditResult.Applied; EditsApplied++; changes.Add(e); }
                 else { result = EditResult.Rejected; EditsRejected++; }
             }
             _w.Reset(); _w.Put((byte)Msg.Ack); _w.Put(cmdId); _w.Put((byte)result);
@@ -153,9 +218,17 @@ public sealed class GameServer : IDisposable
         return changes;
     }
 
-    private bool TryApply(ClientState c, BlockChange e)
+    /// <summary>
+    /// Server-side checks: reach in all three axes from where the server has the player, valid
+    /// block ids only. Not in the spike: inventory (S2 has it), tools, permissions, line of sight.
+    /// </summary>
+    private bool TryApply(PlayerState p, BlockChange e)
     {
-        if (Math.Abs(e.X - c.X) > 8 || Math.Abs(e.Z - c.Z) > 8 || e.Y < 1 || e.Y > WorldLayout.MaxY) return false; // reach
+        if (e.Block != Block.Air && !Placeable.Contains(e.Block)) return false;
+        if (e.Y < 1 || e.Y > WorldLayout.MaxY || !p.HasPosition) return false;
+        if (Math.Abs(e.X - p.X) > ReachHorizontal || Math.Abs(e.Z - p.Z) > ReachHorizontal) return false;
+        var feet = StandHeight((int)MathF.Floor(p.X), (int)MathF.Floor(p.Z));
+        if (Math.Abs(e.Y - feet) > ReachVertical) return false;
         var pos = ChunkPos.FromWorld(e.X, e.Y, e.Z);
         if (!_chunks.TryGetValue(pos, out var blocks)) return false;
         var i = WorldLayout.WorldIndex(e.X, e.Y, e.Z);
@@ -166,6 +239,15 @@ public sealed class GameServer : IDisposable
         _encoded.Remove(pos);
         _hashes.Remove(pos);
         return true;
+    }
+
+    /// <summary>Height the player stands on (top solid block + 1) in a column; spike: no physics, no caves.</summary>
+    private int StandHeight(int x, int z)
+    {
+        for (var y = WorldLayout.MaxY; y >= 0; y--)
+            if (_chunks.TryGetValue(ChunkPos.FromWorld(x, y, z), out var b) && b[WorldLayout.WorldIndex(x, y, z)] != Block.Air)
+                return y + 1;
+        return 0;
     }
 
     /// <summary>
@@ -187,7 +269,7 @@ public sealed class GameServer : IDisposable
     /// <summary>Sends missing chunks inside the view, nearest first, bounded per tick; unloads far chunks.</summary>
     private void StreamChunks(ClientState c)
     {
-        var center = ChunkPos.FromWorld((int)MathF.Floor(c.X), 0, (int)MathF.Floor(c.Z));
+        var center = ChunkPos.FromWorld((int)MathF.Floor(c.Player.X), 0, (int)MathF.Floor(c.Player.Z));
         foreach (var far in c.Sent.Where(p => Math.Max(Math.Abs(p.X - center.X), Math.Abs(p.Z - center.Z)) > ViewChunks + 1).ToList())
         {
             c.Sent.Remove(far);
@@ -225,9 +307,10 @@ public sealed class GameServer : IDisposable
     private void SendPlayers(ClientState c)
     {
         _w.Reset(); _w.Put((byte)Msg.Players); _w.Put(TickCount);
-        var others = _clients.Values.Where(o => o != c && Math.Abs(o.X - c.X) <= 128 && Math.Abs(o.Z - c.Z) <= 128).ToList();
+        var me = c.Player;
+        var others = _clients.Values.Select(o => o.Player).Where(o => o != me && Math.Abs(o.X - me.X) <= 128 && Math.Abs(o.Z - me.Z) <= 128).ToList();
         _w.Put((byte)others.Count);
-        foreach (var o in others) { _w.Put(o.Peer.Id); _w.Put(o.X); _w.Put(o.Z); }
+        foreach (var o in others) { _w.Put(o.Id); _w.Put(o.X); _w.Put(o.Z); }
         c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 
@@ -249,12 +332,23 @@ public sealed class GameServer : IDisposable
     public void Dispose() => _net.Stop();
 }
 
-public sealed class ClientState(NetPeer peer)
+/// <summary>Per player, kept across reconnects (in the game: part of the save).</summary>
+public sealed class PlayerState(int id)
 {
-    public NetPeer Peer { get; } = peer;
+    public int Id { get; } = id;
     public float X { get; set; }
     public float Z { get; set; }
+    public bool HasPosition { get; set; }
+    public long PositionTick { get; set; }
     public int LastCommandId { get; set; }
+}
+
+/// <summary>Per connection: what this client has received.</summary>
+public sealed class ClientState(NetPeer peer, PlayerState player)
+{
+    public NetPeer Peer { get; } = peer;
+    public PlayerState Player { get; } = player;
+    public int BadPackets { get; set; }
     public HashSet<ChunkPos> Sent { get; } = new();
     public long ChunksSent { get; set; }
     public long ConnectedAtTick { get; init; }

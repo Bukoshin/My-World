@@ -24,20 +24,46 @@ public sealed class BotClient : IDisposable
     private int _nextCmd = 1;
     private long _tick;
 
-    public BotClient(string host, int port, int seed, int worldChannels = Channels.DefaultWorld)
+    private readonly string _host;
+    private readonly int _port;
+    private readonly Dictionary<int, BlockChange> _unacked = new(); // resent after a reconnect
+
+    public BotClient(string host, int port, int seed, int worldChannels = Channels.DefaultWorld, int? playerId = null)
     {
+        _host = host; _port = port;
+        PlayerId = playerId ?? seed;
         _rng = new Random(seed);
         var listener = new EventBasedNetListener();
         listener.PeerConnectedEvent += p => _server = p;
         listener.NetworkReceiveEvent += (_, r, channel, _) => OnReceive(r, channel);
         _net = new NetManager(listener) { AutoRecycle = true, EnableStatistics = true, DisconnectTimeout = 10_000, ChannelsCount = (byte)(1 + worldChannels) };
         _net.Start();
-        _net.Connect(host, port, GameServer.Key);
+        Connect();
         X = _targetX = _rng.Next(-200, 200);
         Z = _targetZ = _rng.Next(-200, 200);
     }
 
     public NetManager Net => _net;
+    public int PlayerId { get; }
+    public long Replayed { get; private set; }
+
+    private void Connect()
+    {
+        var hello = new NetDataWriter();
+        hello.Put(GameServer.Key, 64);
+        hello.Put(PlayerId);
+        _net.Connect(_host, _port, hello);
+    }
+
+    /// <summary>Drops the connection without telling the server anything else (like a cable pull).</summary>
+    public void Disconnect()
+    {
+        _server?.Disconnect();
+        _server = null;
+        Id = -1;
+    }
+
+    public void Reconnect() => Connect();
     public Dictionary<ChunkPos, ushort[]> Chunks { get; } = new();
     public bool Connected => _server != null && Id >= 0;
     public int Id { get; private set; } = -1;
@@ -107,6 +133,7 @@ public sealed class BotClient : IDisposable
         _pendingSince[id] = Stopwatch.GetTimestamp();
         _pendingVisible[change] = Stopwatch.GetTimestamp();
         _changeOf[id] = change;
+        _unacked[id] = change;
         Sent++;
         if (_rng.NextDouble() < DuplicateChance) { SendEdit(id, change); Duplicates++; } // simulated resend
     }
@@ -131,7 +158,13 @@ public sealed class BotClient : IDisposable
     {
         switch ((Msg)r.GetByte())
         {
-            case Msg.Welcome: Id = r.GetInt(); break;
+            case Msg.Welcome:
+                Id = r.GetInt();
+                var lastProcessed = r.GetInt();
+                Chunks.Clear(); // the server streams everything again for the new connection
+                _nextCmd = Math.Max(_nextCmd, lastProcessed + 1);
+                foreach (var (cmd, edit) in _unacked.OrderBy(kv => kv.Key)) { SendEdit(cmd, edit); Replayed++; } // ids stay the same
+                break;
             case Msg.ChunkData:
                 var pos = r.GetChunkPos();
                 Chunks[pos] = ChunkCodec.Decode(r.GetBytesWithLength());
@@ -153,6 +186,7 @@ public sealed class BotClient : IDisposable
             case Msg.Ack:
                 var id = r.GetInt();
                 var result = (EditResult)r.GetByte();
+                _unacked.Remove(id);
                 if (result == EditResult.Duplicate) { AckDuplicate++; break; }
                 if (result == EditResult.Applied) Applied++; else Rejected++;
                 if (_changeOf.Remove(id, out var change) && result == EditResult.Rejected) _pendingVisible.Remove(change); // never becomes visible
