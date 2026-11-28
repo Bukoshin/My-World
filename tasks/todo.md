@@ -10,7 +10,12 @@
 
 Keine Implementierung oder Benchmarks bisher bestätigt. Hauptbranch initialisieren, danach separate Feature-Branches und Pull Requests verwenden.
 
-- [ ] Claude: D-001/D-005 durch neue Nutzerentscheidung ersetzen (beide Kameramodi, native ARM64 Steam Frame VR/Non-VR 90 FPS); Architektur und Spikes anpassen.
-- [ ] Claude: überlappende Dateien in PR #1 nach Abstimmung bereinigen.
+- [x] Claude: D-001/D-005 durch neue Nutzerentscheidung ersetzen (beide Kameramodi, native ARM64 Steam Frame VR/Non-VR 90 FPS); Architektur und Spikes anpassen.
+- [x] Claude: überlappende Dateien in PR #1 nach Abstimmung bereinigen.
 - [ ] ChatGPT/Claude: GDD-Review, PRs koordinieren, keine eigenmächtigen Merges.
 - [ ] Native Steam Frame Toolchain, alle Kameramodi, 90 FPS und Thermik auf echter Hardware messen.
+
+- [x] ChatGPT: GDD-Review mit Anforderungsregister, D-013, S0-Gate und Standalone-Topologie eingearbeitet.
+- [ ] S0: echte Steam Frame, nativer Export und Messung (PR #4).
+- [ ] S1: Rendering, LOD und Foveation messen (PR #5).
+- [ ] S7: lokale Simulation messen; Standalone-Host entscheiden.
