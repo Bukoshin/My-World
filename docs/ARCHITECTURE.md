@@ -6,11 +6,14 @@ Stand: 2026-11-28. Vorschlag, der durch die Spikes in `docs/ROADMAP.md` bestäti
 
 Server-authoritativ und multiplayer-first. Auch der Singleplayer startet einen lokalen Server im selben Prozess oder als Kindprozess. Die gesamte Spiellogik liegt in einem engine-freien .NET-Kern. Godot zeichnet nur und nimmt Eingaben an.
 
+Zielplattformen (D-012): Windows/Linux x86-64 und Steam Frame nativ ARM64 (mit und ohne VR), jeweils mit 90 FPS auf der Steam Frame als Referenz. Ob der .NET-Kern auf der Steam Frame lauffähig ist, prüft Spike S0. Ob der Server im Standalone-Betrieb auf dem Headset läuft oder die Brille nur Client ist, ist offen (Spike S7).
+
 ```
 +-------------------------+         UDP (LiteNetLib)        +-----------------------------+
 |  Godot 4.6+ Client (C#) | <-----------------------------> |  Dedicated Server (.NET)    |
-|  - Rendering 2,5D / VR  |   Snapshots, Chunk-Deltas,      |  - hostet World.Core        |
-|  - Eingabe (Gamepad,    |   Eingabe-Befehle               |  - Tick-Schleife            |
+|  - Rendering: 2,5D, Ego,|   Snapshots, Chunk-Deltas,      |  - hostet World.Core        |
+|    3rd-Person, VR       |   Eingabe-Befehle               |  - Tick-Schleife            |
+|  - Eingabe (Gamepad,    |                                 |                             |
 |    Maus, OpenXR)        |                                 |  - Persistenz (SQLite +     |
 |  - Meshing für Anzeige  |                                 |    Region-Dateien)          |
 +-------------------------+                                 |  - Admin-Web-UI             |
@@ -48,8 +51,10 @@ data/                Inhaltsdefinitionen (JSON): Blöcke, Items, Rezepte, NPC-Ar
 | Wegfindung | Hierarchisch: lokale Voxel-Navigation im aktiven Bereich, Regionsgraph für Fernwege. Neuberechnung nur betroffener Abschnitte. |
 | Wirtschaft | Ledger mit Buchungen statt direkter Wertänderung. Invariantentests gegen Geld- und Itemduplikation. |
 | Eingabe | Abstrakte Aktionen, getrennte Belegung für Gamepad, Maus/Tastatur und OpenXR. |
-| VR | Eigene Kamera-Szene (XROrigin3D) mit Diorama-Ansicht. Simulation und Netzwerk unverändert. |
+| Kameramodi | Ein Kamera-Controller pro Modus (Isometrisch, Third-Person, Ego, VR-Diorama, immersives VR) über gemeinsamen Eingabeaktionen. Simulation und Netzwerk wissen nichts vom Modus. |
+| VR | OpenXR (XROrigin3D). Diorama: Welt als Tischmodell. Immersiv: Ego-Ansicht mit Komfort-Lokomotion (Teleport/Snap-Turn). |
+| Performance-Budget | 11,11 ms pro Frame auf der Steam Frame. Inhaltsbudget (Sichtweite, aktive NPCs, Physik) gilt für alle Plattformen, nur Grafikprofile skalieren. |
 
 ## Bewusst später
 
-Flüssigkeiten, große Einstürze im Multiplayer, Kreaturenzucht, Politik, Modding-API, Internet-Multiplayer, eigenständige Steam-Frame-Version.
+Flüssigkeiten, große Einstürze im Multiplayer, Kreaturenzucht, Politik, Modding-API, Internet-Multiplayer.
