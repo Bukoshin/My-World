@@ -5,3 +5,5 @@ Konzept 0.4 wurde im Chat um Controller/VR (0.5), beide Kameramodi und Standalon
 
 ## Fortschreibung nach Claude-Review
 PR #1 hat D-011/D-012 bestätigt, D-013 Foveation ergänzt und doppelte Dateien entfernt. PR #4 S0: laut Claude 5/5 Tests und Build erfolgreich; ARM64-Export und Gerätetest fehlen. PR #5 S1: 13/13 Tests, Build erfolgreich; Cloud-CPU p95 Remesh 4,2 ms, Ego 1,3 Mio. Dreiecke, LOD nötig. Keine FPS nachgewiesen. PR #3 Client Forward+ vs. Mobile in S0: Rendererentscheidung offen. Alle fünf PRs offen. Nächste Schritte: S0 Gerätetest, S1 Rendering/LOD, S2 Persistenz, S3 Netzwerk, S4 NPC, S5 LLM, S6 VR, S7 lokale Simulation. Keine Produktionsarchitektur vor S0 festschreiben.
+
+Nutzerentscheidung: Dedicated Server definitiv primär, lokaler Host als Backup nutzbar. Claude soll DECISIONS und S7 entsprechend fortschreiben. Lokale Kapazität und Failover offen.
