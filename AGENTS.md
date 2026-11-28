@@ -15,4 +15,4 @@ Klassenloses Fantasy-RPG und autonome Weltsimulation; freie Lebenswege, verände
 Server validiert sämtliche spielrelevanten Aktionen. LLM-Ausgaben sind Vorschläge, keine autoritativen Zustandsänderungen. Eingabegeräte nutzen gemeinsame Aktionen. Offline-Spiel und KI-Fallback berücksichtigen.
 Keine Zugangsdaten, privaten Schlüssel oder unlizenzierte Assets committen.
 
-Dokumentation und Kommunikation Deutsch, Code/Bezeichner/Commit-Betreff Englisch. Entscheidungen nummeriert dokumentieren und durch neue Einträge ersetzen, nicht überschreiben. GDD 1.0 enthält aktuelle Nutzerentscheidungen; beide Kameramodi und native Steam Frame 90 FPS mit/ohne VR sind verbindlich.
+Dokumentation und Kommunikation Deutsch, Code/Bezeichner/Commit-Betreff Englisch. Entscheidungen nummeriert dokumentieren und durch neue Einträge ersetzen, nicht überschreiben. Produktentscheidungen stehen maßgeblich in docs/DECISIONS.md; GDD und Arbeitsregeln verweisen darauf.
