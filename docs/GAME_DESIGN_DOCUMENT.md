@@ -1,5 +1,5 @@
 # My-World / Unwritten Realms – GDD 1.0 (Review-Entwurf)
-Stand 2026-11-28. Verbindliche Nutzeranforderungen und vorgeschlagene Umsetzung getrennt. Neuere Nutzerentscheidungen haben Vorrang vor D-001/D-005 in PR #1. Keine Leistungsnachweise bisher.
+Stand 2026-11-28. Verbindliche Nutzeranforderungen und vorgeschlagene Umsetzung getrennt. Maßgeblich sind D-011 bis D-013 in docs/DECISIONS.md (PR #1); D-001/D-005 sind ersetzt. Keine Leistungsnachweise bisher.
 
 ## Vision
 Fantasy-Lebens- und Weltsimulator, klassenloses Open-World-RPG mit klassischen MMORPG-Elementen. Alles soll möglich sein, nichts verpflichtend. Welt existiert unabhängig vom Spieler. Ein bis 20 Spieler, Singleplayer offline, LAN und selbst gehosteter Dedicated Server. Keine vorgeschriebene Hauptgeschichte. Ein gemeinsamer Spielstand und gemeinsame Regeln für alle Perspektiven.
@@ -30,3 +30,37 @@ Server-authoritativ, gemeinsame Aktionen für alle Eingaben, persistente Welt, S
 
 ## Roadmap
 Phase 0 Dokumentation und Entscheidungen konsolidieren; Phase 1 technische Spikes aus PR #1 erweitern um ARM64-Standalone, alle Kameramodi und 90 FPS; Phase 2 Vertical Slice Das Tal: Brücke zerstören, NPC erkennt Schaden, beschafft Holz, repariert, Umweg, Dialog, Neustart-Persistenz. Danach lebendiges Dorf, RPG, regionale Wirtschaft, 20-Spieler-Lasttest, Ausbau aller Systeme. MVP-Größen und Zeitplan nach Messungen. Privatprojekt, später eventuell Steam; Lizenzprüfung aller Abhängigkeiten und Assets.
+
+## Anforderungsregister (Traceability)
+Status V = verbindlich, Z = Entwicklungsziel, P = Umsetzungsvorschlag, O = offen. Die ausführlichen Abschnitte oben bleiben erhalten.
+| ID | Status | Anforderung / Entscheidung | Nachweis |
+|---|---|---|---|
+| R-PLAT-01 | V | Native ARM64 Steam Frame, VR und Non-VR, 90 native FPS | S0/S1/S6/S7 |
+| R-PLAT-02 | V | Alle Kameramodi gemäß D-011 | S1/S6 |
+| R-PLAT-03 | V | Volle Controller-Bedienung | Slice, UI-Tests |
+| R-PLAT-04 | V | Foveation auch Non-VR gemäß D-013, abschaltbar; Wirkung hardwareabhängig | S0/S1/S6 |
+| R-PLAT-05 | Z | Perspektivwechsel, Crossplay, PC-VR, weitere Plattformen | Integration |
+| R-PLAT-06 | O | Lokaler Simulationshost auf Headset vs. externer Server im Standalone-Betrieb | S7 |
+| R-WORLD-01 | V | Vollständig editierbare persistente 3D-Welt | S1/S2 |
+| R-WORLD-02 | V | Minecraft-artiger Bau, Valheim-inspirierte Statik | Slice |
+| R-WORLD-03 | V | Wetter, Jahreszeiten, Tag/Nacht | Systemtests |
+| R-WORLD-04 | Z | 400 × 400 km, 1 Mio. NPCs, weitere Zielgrößen | Skalierung |
+| R-WORLD-05 | P | Sparse Chunks, Greedy Meshing, lokale Flüssigkeitssimulation | S1 |
+| R-RPG-01 | V | Klassenlos, freie Fähigkeiten, klassische MMORPG-Elemente | RPG-Gate |
+| R-RPG-02 | V | Freie Berufe, Eigentum, Unternehmen, Dating, Heirat | Dorf-Gate |
+| R-RPG-03 | O | Tod, Alterung, Nachfolge, Schnellreise im Detail | Design |
+| R-ECO-01 | V | Regionale Waren, Handel, Auktionen, Produktionsketten | Dorf/Region |
+| R-NPC-01 | V | Autonome individuelle NPCs, gleiche grundsätzliche Lebenswege | S4 |
+| R-NPC-02 | V | Reparatur, Erweiterung, Neugründung mit realen Ressourcen | Slice |
+| R-NPC-03 | P | Drei Simulationsebenen, Utility AI, optionales LLM | S4/S5 |
+| R-NPC-04 | V | Lokale KI als Ziel auf RTX 2070; Fallback ohne LLM | S5 |
+| R-CREATURE-01 | V | Alle Arten zähmbar bzw. freiwillige Partnerschaft intelligenter Wesen | Systemtests |
+| R-QUEST-01 | V | Dynamische Quests, mehrere Lösungen, Spieler/NPC-Aufträge | Slice |
+| R-QUEST-02 | P | Escrow, konkrete Questmechanik | Design |
+| R-POL-01 | V | Königreiche, Eroberung, Weltherrschaft | Ausbau |
+| R-NET-01 | V | 1–20 Spieler, autoritative Simulation, Offline/LAN/Dedicated | S2/S3 |
+| R-TECH-01 | P | Godot/.NET, LiteNetLib, SQLite, konkrete Voxelauflösung | S0–S3 |
+| R-TECH-02 | V | Performance zuerst, keine abgespeckte Spielversion | alle Gates |
+
+## Review-Präzisierungen
+D-013: OpenXR-Foveation in VR und VRS im Non-VR-Modus, sofern unterstützt; abschaltbar, Wirkung und Bildqualität messen. Die gemeinsame Inhaltskomplexität muss das mobile Budget respektieren; Grafikprofile dürfen auf leistungsfähigen PCs höhere Sichtweite und Details ermöglichen, ohne Spielregeln zu verändern. S0 ist hartes Gate vor Produktionscode; isolierte Wegwerf-Spikes dürfen parallel Risiken untersuchen, ohne die Engine festzulegen. Reihenfolge laut ROADMAP als Vorschlag: isometrisch, VR-Diorama, Third-Person/Ego, immersives VR. Standalone-Rendering ist verbindlich, vollständig lokale Weltsimulation auf der Brille bleibt bis S7 offen. Kein LLM auf dem Headset eingeplant; Offline-Fallback-Dialoge, bei Serververbindung optional serverseitige LLM. Die genaue Crossplay- und Offline-Topologie bleibt offen.
