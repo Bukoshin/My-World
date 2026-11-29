@@ -12,7 +12,7 @@ Gebaut auf den Steam-Frame-Budgets (D-012), ohne dass S0 schon gemessen ist. Der
 | `src/World.Persistence` | SQLite-Speicher (Design und Crash-Erkenntnisse aus S2): eine Transaktion pro Commit, exklusiver Schreiber, Acks erst nach Commit |
 | `src/World.Net` | Dedicated Server (D-014) und engine-freie Client-Sitzung auf LiteNetLib, Protokoll und Lehren aus S3 |
 | `src/World.Server` | Konsole: `serve` (Dedicated Server, 20 Hz), `lan` (Server plus Bots, Messung), `gate`, `crashtest N`, `paths` |
-| `tests/World.Tests` | 50 xUnit-Tests (davon 10 für Tiere): je einer pro Gate-Schritt, 7 Netzwerk-Tests über echtes UDP (Loopback), 5 für Mesher und Raycast |
+| `tests/World.Tests` | 52 xUnit-Tests (davon 12 für Tiere): je einer pro Gate-Schritt, 7 Netzwerk-Tests über echtes UDP (Loopback), 5 für Mesher und Raycast |
 | `client/` | Godot-4.7.2-Client, siehe `client/README.md` |
 
 ## Das Tal
@@ -65,7 +65,7 @@ Huhn, Schaf, Reh und Wolf aus [`docs/KREATUREN.md`](../docs/KREATUREN.md), serve
 | Reh (3) | Waldrand | flieht früh vor Spielern (7 m) und Wölfen | noch keiner (Vertrauen aus Distanz folgt) |
 | Wolf (2) | Wald | streift im Revier; 5 min nach einer Mahlzeit jagt er Huhn oder Schaf ohne Spieler daneben; hält 5 m Abstand zu Spielern | Gegenaufgabe: Herde schützen |
 
-**Besitz und Bindung:** Der Befehl `Interact` (läuft über das Befehlsjournal, ist also idempotent wie Abbauen und Setzen) macht ein herrenloses Nutztier zum eigenen Tier (Bindung 10). Beim eigenen Tier sammelt er Eier oder Wolle ein und erhöht die Bindung um 5. Wildtiere antworten mit `Wild`, fremde Tiere mit `NotYours`. Id, Besitzer, Bindung und Ertrag liegen im Sim-Dokument und überstehen einen Neustart. Ältere Spielstände bekommen die Tiere einmalig beim Laden.
+**Besitz und Bindung:** Der Befehl `Interact` (läuft über das Befehlsjournal, ist also idempotent wie Abbauen und Setzen) macht ein herrenloses Nutztier zum eigenen Tier (Bindung 10). Beim eigenen Tier sammelt er Eier oder Wolle ein und erhöht die Bindung um 5. Wildtiere antworten mit `Wild`, fremde Tiere mit `NotYours`. Höhe zählt mit: Interagieren geht nur bis 2 Blöcke Höhenunterschied zwischen Füßen und Tier, und Spieler mehr als 3 Blöcke über oder unter einem Tier (etwa im Tunnel darunter) nehmen Tiere weder wahr noch schützen oder erschrecken sie. Id, Besitzer, Bindung und Ertrag liegen im Sim-Dokument und überstehen einen Neustart. Ältere Spielstände bekommen die Tiere einmalig beim Laden.
 
 **Netz:** `Entities` enthält zusätzlich alle Tiere im Umkreis (Id, Art, Position, Besitzer, Bindung, Ertrag). Handshake-Schlüssel `unwritten-realms-slice-3`.
 

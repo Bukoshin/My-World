@@ -212,4 +212,54 @@ public class CreatureTests
         Assert.Equal(alex.Creatures[hen.Id], bea.Creatures[hen.Id]);
         Assert.Equal(0, bea.Inventory.GetValueOrDefault(Block.Egg));
     }
+
+    /// <summary>A player in a tunnel five blocks under the surface, directly below an animal's column.</summary>
+    private static PlayerState PlayerInTunnelUnder(GameWorld w, Point column)
+    {
+        var p = w.AddPlayer(1, "Alex", column);
+        var depth = w.PlayerHeight(p) - 5;
+        w.World.SetBlock(column.X, depth, column.Z, Block.Air);
+        w.World.SetBlock(column.X, depth + 1, column.Z, Block.Air);
+        p.FeetY = depth;
+        return p;
+    }
+
+    [Fact]
+    public void PlayerInTunnelBelow_CannotInteractThroughTheCeiling()
+    {
+        var w = NewWorld();
+        var hen = First(w, Species.Chicken);
+        hen.Produce = 2;
+        var p = PlayerInTunnelUnder(w, hen.Pos);
+        Assert.True(w.StandHeight(hen.Pos) > w.PlayerHeight(p) + Creatures.InteractHeight);
+
+        Assert.Equal(EditError.OutOfReach, w.Apply(new Command(1, 1, CommandKind.Interact, hen.Id, 0, 0)).Error);
+        Assert.Null(hen.Owner);
+        Assert.Equal(0, w.Inventories.Count(1, Block.Egg));
+
+        p.FeetY = null; // back up on the surface at the same column
+        Assert.True(w.Apply(new Command(1, 2, CommandKind.Interact, hen.Id, 0, 0)).Applied);
+        Assert.Equal(2, w.Inventories.Count(1, Block.Egg));
+    }
+
+    [Fact]
+    public void PlayerInTunnelBelow_NeitherScaresDeerNorGuardsSheep()
+    {
+        var w = NewWorld();
+        var deer = First(w, Species.Deer);
+        var start = deer.Pos;
+        PlayerInTunnelUnder(w, new Point(deer.X + 2, deer.Z));
+        for (var t = 0; t < 4; t++) w.Step();
+        Assert.True(deer.Fleeing == 0, $"deer fled from a player in the rock: {start} -> {deer.Pos}");
+
+        var w2 = NewWorld();
+        var wolf = First(w2, Species.Wolf);
+        var sheep = First(w2, Species.Sheep);
+        wolf.Timer = Creatures.WolfHungerSteps;
+        var at = Near(w2, new Point(wolf.X + 5, wolf.Z));
+        (sheep.X, sheep.Z) = (at.X, at.Z);
+        PlayerInTunnelUnder(w2, sheep.Pos); // right below the sheep, but under five blocks of ground
+        for (var t = 0; t < 60 && w2.Sim.Creatures.Contains(sheep); t++) w2.Step();
+        Assert.DoesNotContain(sheep, w2.Sim.Creatures);
+    }
 }
