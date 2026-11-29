@@ -70,3 +70,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Katalog für Nutztiere, Wildtiere, Monster und Bosse in [docs/KREATUREN.md](../docs/KREATUREN.md).
 - [ ] Claude: erster spielbarer Kreaturenumfang mit Huhn, Schaf, Reh und Wolf. [Übergabe](../docs/HANDOVER-KREATUREN.md).
 - [ ] Codex: Terrain und PC-Vorschau im eigenen Worktree weiterführen.
+
+## Spielbare Völker
+
+- [x] 16 Völker entworfen und in [docs/VOELKER.md](../docs/VOELKER.md) festgehalten.
+- [ ] Erste Charakterauswahl mit Menschen, Katzenmenschen, Elfen, Zwergen und Orks als eigenes Arbeitspaket vorbereiten.
