@@ -1,0 +1,246 @@
+using World.Core.Nav;
+using World.Core.Voxel;
+
+namespace World.Core.Sim;
+
+public enum Species : byte { Chicken, Sheep, Deer, Wolf }
+
+/// <summary>
+/// One animal, persisted with the rest of <see cref="SimState"/>. The id never changes and is never
+/// reused, so ownership and bond survive restarts and can be referenced by events later.
+/// </summary>
+public sealed class CreatureRecord
+{
+    public int Id { get; set; }
+    public Species Species { get; set; }
+    public int X { get; set; }
+    public int Z { get; set; }
+    /// <summary>Centre of its range: the farm yard, the pasture, the forest edge or the pack's territory.</summary>
+    public Point Home { get; set; }
+    /// <summary>Owning player, or null while it belongs to nobody (wild animals always).</summary>
+    public int? Owner { get; set; }
+    /// <summary>Trust in its owner, 0..100.</summary>
+    public int Bond { get; set; }
+    /// <summary>Eggs or wool ready to collect.</summary>
+    public int Produce { get; set; }
+    /// <summary>Steps since the last produce (livestock) or since the last meal (wolf).</summary>
+    public int Timer { get; set; }
+    /// <summary>Steps it keeps fleeing after the threat is out of sight.</summary>
+    public int Fleeing { get; set; }
+
+    public Point Pos => new(X, Z);
+}
+
+/// <summary>
+/// Small server-side animal simulation for the slice (docs/KREATUREN.md, first package). Integer
+/// only and with its own random sequence (<see cref="SimState.CreatureRng"/>), so the village keeps
+/// behaving exactly as before and a restart continues identically. Animals move one column per
+/// simulation step like NPCs (a hunting wolf two), only over walkable ground with at most one block
+/// height difference, and never block building.
+/// </summary>
+public static class Creatures
+{
+    public const int InteractReach = 2;
+    public const int MaxBond = 100;
+    public const int ClaimBond = 10;
+    public const int CareBond = 5;
+    /// <summary>Steps between two eggs (60 s) and between two wool growths (60 s, two make a fleece).</summary>
+    public const int ProduceEvery = 120;
+    /// <summary>A wolf hunts again 5 minutes after a meal.</summary>
+    public const int WolfHungerSteps = 600;
+    public const int WolfPreyRadius = 10;
+    public const int WolfShyRadius = 5;
+    public const int DeerShyRadius = 7;
+    public const int PredatorAlarmRadius = 6;
+    public const int FleeSteps = 6;
+
+    public static ushort ProduceItem(Species s) => s == Species.Chicken ? Block.Egg : Block.Wool;
+    public static int ProduceCap(Species s) => s == Species.Chicken ? 3 : 2;
+    public static bool IsLivestock(Species s) => s is Species.Chicken or Species.Sheep;
+    public static int Range(Species s) => s switch { Species.Chicken => 5, Species.Sheep => 10, Species.Deer => 14, _ => 25 };
+
+    public static string Name(Species s) => s switch
+    {
+        Species.Chicken => "Huhn", Species.Sheep => "Schaf", Species.Deer => "Reh", _ => "Wolf",
+    };
+
+    /// <summary>The first package: four chickens in the yard, four sheep on the east pasture, three deer at the forest edge, two wolves.</summary>
+    internal static void EnsureSeeded(GameWorld w)
+    {
+        if (w.Sim.CreaturesSeeded) return;
+        w.Sim.CreaturesSeeded = true;
+        var g = w.World.Generator;
+        var rx = g.RiverX(ValleyGenerator.BridgeZ);
+        var center = ValleySetup.VillageCenter(g);
+        var (fMinX, fMinZ, _, fMaxZ) = g.Forest;
+        var fMidZ = (fMinZ + fMaxZ) / 2;
+        Add(w, Species.Chicken, new Point(center.X - 10, center.Z + 22), 4);
+        Add(w, Species.Sheep, new Point(rx + 45, ValleyGenerator.BridgeZ + 60), 4); // between the fields and the forest: wolves can reach them
+        Add(w, Species.Deer, new Point(fMinX + 4, fMidZ - 30), 3);
+        Add(w, Species.Wolf, new Point(fMinX + 20, fMidZ + 20), 2);
+    }
+
+    private static void Add(GameWorld w, Species s, Point home, int count)
+    {
+        home = ValleySetup.Walkable(w, home);
+        for (var i = 0; i < count; i++)
+        {
+            var at = ValleySetup.Walkable(w, new Point(home.X + i % 2 * 2, home.Z + i / 2 * 2));
+            w.Sim.Creatures.Add(new CreatureRecord
+            {
+                Id = w.Sim.NextCreatureId++, Species = s, X = at.X, Z = at.Z, Home = home,
+                Timer = i * 17, // staggered: not every chicken lays in the same step
+            });
+        }
+    }
+
+    // ---- Simulation step. ----
+
+    internal static void Step(GameWorld w)
+    {
+        // A fixed order (by id) keeps the result independent of how the list was built.
+        foreach (var c in w.Sim.Creatures.OrderBy(c => c.Id).ToList())
+        {
+            if (!w.Sim.Creatures.Contains(c)) continue; // eaten earlier in this step
+            if (IsLivestock(c.Species) && c.Produce < ProduceCap(c.Species) && ++c.Timer >= ProduceEvery)
+                (c.Produce, c.Timer) = (c.Produce + 1, 0);
+            switch (c.Species)
+            {
+                case Species.Chicken or Species.Sheep:
+                    if (Nearest(w, c, Species.Wolf, PredatorAlarmRadius) is { } wolf) Flee(w, c, wolf);
+                    else Calm(w, c, everyOther: c.Species == Species.Chicken);
+                    break;
+                case Species.Deer:
+                    if (Threat(w, c) is { } t) Flee(w, c, t);
+                    else Calm(w, c, everyOther: true);
+                    break;
+                case Species.Wolf:
+                    Wolf(w, c);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>Deer flee from players and wolves early.</summary>
+    private static Point? Threat(GameWorld w, CreatureRecord c)
+    {
+        var player = NearestPlayer(w, c.Pos, DeerShyRadius);
+        var wolf = Nearest(w, c, Species.Wolf, DeerShyRadius + 1);
+        if (player is { } p && (wolf is not { } q || Dist2(p, c.Pos) <= Dist2(q, c.Pos))) return p;
+        return wolf;
+    }
+
+    private static void Wolf(GameWorld w, CreatureRecord c)
+    {
+        c.Timer++;
+        // Keeps its distance to people, with a margin once it has turned away (no dithering at the edge).
+        if (NearestPlayer(w, c.Pos, c.Fleeing > 0 ? WolfShyRadius + 3 : WolfShyRadius) is { } player) { Flee(w, c, player); return; }
+        c.Fleeing = 0;
+        var prey = c.Timer >= WolfHungerSteps ? NearestPrey(w, c) : null;
+        if (prey == null) { Wander(w, c); return; }
+        for (var i = 0; i < 2 && c.Pos.Chebyshev(prey.Pos) > 1; i++) Move(w, c, prey.Pos, toward: true, Range(Species.Wolf) * 2);
+        if (c.Pos.Chebyshev(prey.Pos) > 1) return;
+        w.Sim.Creatures.Remove(prey); // the owner loses it: a reason to guard the flock
+        c.Timer = 0;
+    }
+
+    private static CreatureRecord? NearestPrey(GameWorld w, CreatureRecord wolf) =>
+        w.Sim.Creatures.Where(o => IsLivestock(o.Species) && Dist2(o.Pos, wolf.Pos) <= WolfPreyRadius * WolfPreyRadius &&
+                                   NearestPlayer(w, o.Pos, WolfShyRadius + 1) == null) // a guarded animal is safe
+            .OrderBy(o => Dist2(o.Pos, wolf.Pos)).ThenBy(o => o.Id).FirstOrDefault();
+
+    private static void Flee(GameWorld w, CreatureRecord c, Point from)
+    {
+        c.Fleeing = FleeSteps;
+        Move(w, c, from, toward: false, Range(c.Species) * 2);
+    }
+
+    /// <summary>No threat: a fleeing animal keeps running a few steps, then it grazes and drifts home.</summary>
+    private static void Calm(GameWorld w, CreatureRecord c, bool everyOther)
+    {
+        if (c.Fleeing > 0) { c.Fleeing--; return; }
+        if (everyOther && (w.Tick + c.Id) % 2 == 0) return;
+        Wander(w, c);
+    }
+
+    private static void Wander(GameWorld w, CreatureRecord c)
+    {
+        var range = Range(c.Species);
+        if (Dist2(c.Pos, c.Home) > range * range) { Move(w, c, c.Home, toward: true, range * 2); return; }
+        var rng = w.Sim.CreatureRng;
+        var roll = Rng.Next(ref rng, 12);
+        w.Sim.CreatureRng = rng;
+        if (roll >= Neighbours.Length) return; // a third of the time it stays and grazes
+        var to = new Point(c.X + Neighbours[roll].X, c.Z + Neighbours[roll].Z);
+        if (Dist2(to, c.Home) <= range * range && CanStep(w, c.Pos, to)) (c.X, c.Z) = (to.X, to.Z);
+    }
+
+    /// <summary>One column toward or away from a point: the walkable neighbour with the best distance, within the leash.</summary>
+    private static void Move(GameWorld w, CreatureRecord c, Point target, bool toward, int leash)
+    {
+        Point? best = null;
+        var bestScore = toward ? Dist2(c.Pos, target) : -Dist2(c.Pos, target);
+        foreach (var n in Neighbours)
+        {
+            var to = new Point(c.X + n.X, c.Z + n.Z);
+            if (Dist2(to, c.Home) > leash * leash || !CanStep(w, c.Pos, to)) continue;
+            var score = toward ? Dist2(to, target) : -Dist2(to, target);
+            if (score < bestScore) (best, bestScore) = (to, score);
+        }
+        if (best is { } b) (c.X, c.Z) = (b.X, b.Z);
+    }
+
+    private static readonly Point[] Neighbours = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1), new(1, 1), new(-1, -1), new(1, -1), new(-1, 1)];
+
+    private static bool CanStep(GameWorld w, Point from, Point to)
+    {
+        if (!VoxelWorld.InBounds(to.X, 0, to.Z)) return false;
+        var h = w.StandHeight(to);
+        if (h == Walkability.NoGround) return false;
+        var f = w.StandHeight(from);
+        return f == Walkability.NoGround || Math.Abs(h - f) <= 1;
+    }
+
+    private static Point? NearestPlayer(GameWorld w, Point at, int radius)
+    {
+        Point? best = null;
+        foreach (var p in w.Sim.Players)
+        {
+            var q = new Point(p.X, p.Z);
+            if (Dist2(q, at) <= radius * radius && (best is not { } b || Dist2(q, at) < Dist2(b, at))) best = q;
+        }
+        return best;
+    }
+
+    private static Point? Nearest(GameWorld w, CreatureRecord c, Species s, int radius) =>
+        w.Sim.Creatures.Where(o => o.Species == s && o != c && Dist2(o.Pos, c.Pos) <= radius * radius)
+            .OrderBy(o => Dist2(o.Pos, c.Pos)).ThenBy(o => o.Id).Select(o => (Point?)o.Pos).FirstOrDefault();
+
+    private static int Dist2(Point a, Point b) => (a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z);
+
+    // ---- Player interaction (through the command journal, so it is idempotent). ----
+
+    /// <summary>
+    /// "Interact" with an animal next to the player: an ownerless farm animal becomes the player's,
+    /// the own animal hands over its eggs or wool and trusts its owner a little more. Wild animals
+    /// and other players' animals refuse.
+    /// </summary>
+    internal static EditError Interact(GameWorld w, int player, int creatureId)
+    {
+        var p = w.Player(player);
+        if (p == null) return EditError.UnknownActor;
+        var c = w.Sim.Creatures.FirstOrDefault(x => x.Id == creatureId);
+        if (c == null) return EditError.NoCreature;
+        if (c.Pos.Chebyshev(new Point(p.X, p.Z)) > InteractReach) return EditError.OutOfReach;
+        if (!IsLivestock(c.Species)) return EditError.Wild;
+        if (c.Owner is { } owner && owner != player) return EditError.NotYours;
+        if (c.Owner == null) { c.Owner = player; c.Bond = Math.Min(MaxBond, c.Bond + ClaimBond); }
+        else c.Bond = Math.Min(MaxBond, c.Bond + CareBond);
+        if (c.Produce > 0)
+        {
+            w.Inventories.Add(player, ProduceItem(c.Species), c.Produce);
+            c.Produce = 0;
+        }
+        return EditError.None;
+    }
+}

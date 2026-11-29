@@ -1,0 +1,215 @@
+using World.Core.Nav;
+using World.Core.Sim;
+using World.Core.Voxel;
+using World.Net;
+using World.Persistence;
+using Xunit;
+
+namespace World.Tests;
+
+/// <summary>First creature package (docs/KREATUREN.md): behaviour, produce, ownership, restart, two LAN clients.</summary>
+public class CreatureTests
+{
+    private static GameWorld NewWorld() => GameWorld.CreateNew(42);
+
+    private static CreatureRecord First(GameWorld w, Species s) => w.Sim.Creatures.Where(c => c.Species == s).OrderBy(c => c.Id).First();
+
+    private static int Dist2(Point a, Point b) => (a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z);
+
+    /// <summary>A walkable column near a point (for placing players and animals in tests).</summary>
+    private static Point Near(GameWorld w, Point p) => ValleySetup.Walkable(w, p);
+
+    [Fact]
+    public void Seeded_FourChickens_FourSheep_ThreeDeer_TwoWolves_OnWalkableGround()
+    {
+        var w = NewWorld();
+        Assert.Equal(4, w.Sim.Creatures.Count(c => c.Species == Species.Chicken));
+        Assert.Equal(4, w.Sim.Creatures.Count(c => c.Species == Species.Sheep));
+        Assert.Equal(3, w.Sim.Creatures.Count(c => c.Species == Species.Deer));
+        Assert.Equal(2, w.Sim.Creatures.Count(c => c.Species == Species.Wolf));
+        Assert.Equal(w.Sim.Creatures.Count, w.Sim.Creatures.Select(c => c.Id).Distinct().Count());
+        Assert.All(w.Sim.Creatures, c => Assert.NotEqual(Walkability.NoGround, w.StandHeight(c.Pos)));
+        Assert.All(w.Sim.Creatures, c => Assert.Null(c.Owner));
+    }
+
+    [Fact]
+    public void Animals_StayOnWalkableGround_AndInTheirRange_OverTenMinutes()
+    {
+        var w = NewWorld();
+        for (var t = 0; t < 1200; t++)
+        {
+            w.Step();
+            foreach (var c in w.Sim.Creatures)
+            {
+                Assert.NotEqual(Walkability.NoGround, w.StandHeight(c.Pos));
+                Assert.True(Dist2(c.Pos, c.Home) <= 4 * Creatures.Range(c.Species) * Creatures.Range(c.Species), $"{c.Species} {c.Id} strayed to {c.Pos}");
+            }
+        }
+        Assert.True(w.Sim.Creatures.Count(c => c.Species == Species.Deer) == 3, "nobody hunts deer");
+    }
+
+    [Fact]
+    public void Deer_FleesFromAPlayer()
+    {
+        var w = NewWorld();
+        var deer = First(w, Species.Deer);
+        var spot = Near(w, new Point(deer.X + 3, deer.Z));
+        w.AddPlayer(1, "Alex", spot);
+        var before = Dist2(deer.Pos, spot);
+        for (var t = 0; t < 8; t++) w.Step();
+        Assert.True(Dist2(deer.Pos, spot) > before, $"deer at {deer.Pos}, player at {spot}");
+        Assert.True(Dist2(deer.Pos, spot) >= Creatures.DeerShyRadius * Creatures.DeerShyRadius);
+    }
+
+    [Fact]
+    public void HungryWolf_CatchesASheep_AndTheSheepIsGone()
+    {
+        var w = NewWorld();
+        var wolf = First(w, Species.Wolf);
+        var sheep = First(w, Species.Sheep);
+        wolf.Timer = Creatures.WolfHungerSteps;
+        var at = Near(w, new Point(wolf.X + 5, wolf.Z));
+        (sheep.X, sheep.Z, sheep.Owner) = (at.X, at.Z, 1);
+        for (var t = 0; t < 60 && w.Sim.Creatures.Contains(sheep); t++) w.Step();
+        Assert.DoesNotContain(sheep, w.Sim.Creatures);
+        Assert.True(wolf.Timer < 60, "the wolf ate and is not hungry for a while");
+    }
+
+    [Fact]
+    public void Wolf_KeepsItsDistanceToPlayers_AndLeavesAGuardedSheepAlone()
+    {
+        var w = NewWorld();
+        var wolf = First(w, Species.Wolf);
+        var sheep = First(w, Species.Sheep);
+        wolf.Timer = Creatures.WolfHungerSteps;
+        var at = Near(w, new Point(wolf.X + 4, wolf.Z));
+        (sheep.X, sheep.Z) = (at.X, at.Z);
+        var guard = Near(w, new Point(wolf.X + 2, wolf.Z));
+        w.AddPlayer(1, "Alex", guard); // stands between wolf and sheep
+        for (var t = 0; t < 40; t++)
+        {
+            w.Step();
+            if (Dist2(sheep.Pos, guard) > 9) (sheep.X, sheep.Z) = (at.X, at.Z); // the shepherd keeps the sheep close
+        }
+        Assert.Contains(sheep, w.Sim.Creatures);
+        Assert.True(Dist2(wolf.Pos, guard) > Creatures.WolfShyRadius * Creatures.WolfShyRadius - 1, $"wolf {wolf.Pos}, player {guard}");
+    }
+
+    [Fact]
+    public void Chicken_LaysEggs_PlayerClaimsAndCollects_Idempotently()
+    {
+        var w = NewWorld();
+        var hen = First(w, Species.Chicken);
+        for (var t = 0; t < Creatures.ProduceEvery * 2 + 20; t++) w.Step();
+        Assert.True(hen.Produce >= 2, $"produce {hen.Produce}");
+        var eggs = hen.Produce;
+        w.AddPlayer(1, "Alex", Near(w, new Point(hen.X + 1, hen.Z)));
+        w.AddPlayer(2, "Bea", Near(w, new Point(hen.X - 1, hen.Z)));
+
+        var r = w.Apply(new Command(1, 1, CommandKind.Interact, hen.Id, 0, 0));
+        Assert.True(r.Applied);
+        Assert.Equal(1, hen.Owner);
+        Assert.Equal(Creatures.ClaimBond, hen.Bond);
+        Assert.Equal(eggs, w.Inventories.Count(1, Block.Egg));
+        Assert.Equal(0, hen.Produce);
+
+        var again = w.Apply(new Command(1, 1, CommandKind.Interact, hen.Id, 0, 0)); // resent after a reconnect
+        Assert.True(again.Duplicate);
+        Assert.Equal(eggs, w.Inventories.Count(1, Block.Egg));
+        Assert.Equal(Creatures.ClaimBond, hen.Bond);
+
+        Assert.Equal(EditError.NotYours, w.Apply(new Command(2, 1, CommandKind.Interact, hen.Id, 0, 0)).Error);
+        Assert.Equal(0, w.Inventories.Count(2, Block.Egg));
+        Assert.True(w.Apply(new Command(1, 2, CommandKind.Interact, hen.Id, 0, 0)).Applied);
+        Assert.Equal(Creatures.ClaimBond + Creatures.CareBond, hen.Bond);
+    }
+
+    [Fact]
+    public void Sheep_GrowsWool_WildAnimalsAndFarAnimalsRefuse()
+    {
+        var w = NewWorld();
+        var sheep = First(w, Species.Sheep);
+        var deer = First(w, Species.Deer);
+        for (var t = 0; t < Creatures.ProduceEvery * 2 + 20; t++) w.Step();
+        Assert.Equal(Creatures.ProduceCap(Species.Sheep), sheep.Produce);
+        w.AddPlayer(1, "Alex", Near(w, new Point(sheep.X + 1, sheep.Z)));
+        Assert.True(w.Apply(new Command(1, 1, CommandKind.Interact, sheep.Id, 0, 0)).Applied);
+        Assert.Equal(2, w.Inventories.Count(1, Block.Wool));
+
+        Assert.Equal(EditError.OutOfReach, w.Apply(new Command(1, 2, CommandKind.Interact, deer.Id, 0, 0)).Error);
+        w.MovePlayer(1, Near(w, new Point(deer.X + 1, deer.Z)));
+        Assert.Equal(EditError.Wild, w.Apply(new Command(1, 3, CommandKind.Interact, deer.Id, 0, 0)).Error);
+        Assert.Equal(EditError.NoCreature, w.Apply(new Command(1, 4, CommandKind.Interact, 9999, 0, 0)).Error);
+    }
+
+    [Fact]
+    public void IdOwnerBondAndProduce_SurviveARestart_AndTheSimulationContinuesIdentically()
+    {
+        using var dir = new TempDir();
+        string hashAfter;
+        int henId;
+        using (var store = new SqliteWorldStore(dir.Db))
+        {
+            var w = store.LoadOrCreate(42);
+            var hen = First(w, Species.Chicken);
+            henId = hen.Id;
+            w.AddPlayer(1, "Alex", Near(w, new Point(hen.X + 1, hen.Z)));
+            w.Apply(new Command(1, 1, CommandKind.Interact, hen.Id, 0, 0));
+            for (var t = 0; t < 150; t++) w.Step();
+            store.Commit(w);
+            for (var t = 0; t < 100; t++) w.Step(); // the run that never crashed
+            hashAfter = StateCodec.Hash(w);
+        } // crash: the 100 steps after the commit are lost
+
+        using (var store = new SqliteWorldStore(dir.Db))
+        {
+            var w = store.LoadOrCreate(42);
+            var hen = w.Sim.Creatures.Single(c => c.Id == henId);
+            Assert.Equal(1, hen.Owner);
+            Assert.Equal(Creatures.ClaimBond, hen.Bond);
+            Assert.Equal(13, w.Sim.Creatures.Count);
+            for (var t = 0; t < 100; t++) w.Step();
+            Assert.Equal(hashAfter, StateCodec.Hash(w));
+        }
+    }
+
+    [Fact]
+    public void OldSaveWithoutAnimals_GetsThemOnceOnLoad()
+    {
+        var w = NewWorld();
+        var json = StateCodec.Serialize(w.Sim);
+        var old = StateCodec.Deserialize(json);
+        old.Creatures.Clear();
+        old.CreaturesSeeded = false;
+        old.NextCreatureId = 1;
+        var loaded = StateCodec.Restore(42, old, [], [], [], []);
+        Assert.Equal(13, loaded.Sim.Creatures.Count);
+        var again = StateCodec.Restore(42, StateCodec.Deserialize(StateCodec.Serialize(loaded.Sim)), [], [], [], []);
+        Assert.Equal(13, again.Sim.Creatures.Count); // not seeded twice
+    }
+
+    [Fact]
+    public void TwoLanClients_SeeTheSameAnimals_AndTheSameResult()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000); // frozen: animals stay where the test puts them
+        var alex = f.Join(1, "Alex");
+        var bea = f.Join(2, "Bea");
+        var w = f.Server.World;
+        var me = w.Player(1)!;
+        var hen = First(w, Species.Chicken);
+        var spot = Near(w, new Point(me.X + 1, me.Z));
+        (hen.X, hen.Z, hen.Produce) = (spot.X, spot.Z, 2);
+
+        f.Run(until: () => alex.Creatures.TryGetValue(hen.Id, out var a) && a.X == hen.X && bea.Creatures.ContainsKey(hen.Id));
+        Assert.Equal(alex.Creatures.Keys.Order(), bea.Creatures.Keys.Order());
+        Assert.All(alex.Creatures, kv => Assert.Equal(kv.Value, bea.Creatures[kv.Key]));
+
+        var id = alex.Interact(hen.Id);
+        f.Run(until: () => alex.Acks.ContainsKey(id) && bea.Creatures.TryGetValue(hen.Id, out var b) && b.Owner == 1);
+        Assert.True(alex.Acks[id].Flags.HasFlag(AckFlags.Applied));
+        f.Run(until: () => alex.Inventory.GetValueOrDefault(Block.Egg) == 2);
+        Assert.Equal(new CreatureView(Species.Chicken, hen.X, hen.Z, 1, Creatures.ClaimBond, 0), bea.Creatures[hen.Id]);
+        Assert.Equal(alex.Creatures[hen.Id], bea.Creatures[hen.Id]);
+        Assert.Equal(0, bea.Inventory.GetValueOrDefault(Block.Egg));
+    }
+}

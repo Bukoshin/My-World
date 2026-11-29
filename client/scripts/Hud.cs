@@ -31,7 +31,8 @@ public partial class Hud : CanvasLayer
             Text = "WASD/Stick: gehen · Q/E, LB/RB: drehen · Mausrad/Trigger: Zoom\n" +
                    "Rechtsklick/B: abbauen · Linksklick/A: setzen · R/Steuerkreuz rechts: Block wählen\n" +
                    "V/Rechter Stick drücken: unter dir abbauen\n" +
-                   "T/X: mit NPC sprechen · C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
+                   "T/X: mit NPC sprechen · G/Y: Tier annehmen, Eier oder Wolle holen\n" +
+                   "C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
                    "F/Back: Foveation · F1/Start: Hilfe",
         };
         _answer = new Label { Position = new Vector2(16, 300), AutowrapMode = TextServer.AutowrapMode.WordSmart, Size = new Vector2(700, 100) };
@@ -63,7 +64,7 @@ public partial class Hud : CanvasLayer
         if (Typing && e is InputEventKey { Pressed: true, Keycode: Key.Escape }) { _input.Visible = false; GetViewport().SetInputAsHandled(); }
     }
 
-    public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local)
+    public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local, string? nearAnimal = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine(s.Connected ? $"Verbunden{(local ? " (lokaler Host)" : "")} · Tick {s.ServerTick} · {fps:F0} FPS · Foveation {(foveation ? "an" : "aus")}" : "Verbinde …");
@@ -72,6 +73,7 @@ public partial class Hud : CanvasLayer
             .Select(kv => (kv.Key == selected ? "▶" : "") + $"{Block.Name(kv.Key)} {kv.Value}"))));
         if (selected == Block.Brace) sb.AppendLine("▶ Stütze (1 Stamm) · auf tragfähigem Boden setzen");
         if (nearNpc is { } id && s.Names.TryGetValue(id, out var n)) sb.AppendLine($"In der Nähe: {n.Name} (T/X zum Sprechen)");
+        if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal} (G/Y)");
         _status.Text = sb.ToString();
         if (s.Answers.Count != _answers)
         {

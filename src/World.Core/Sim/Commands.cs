@@ -1,8 +1,9 @@
 namespace World.Core.Sim;
 
-public enum CommandKind { Mine, Place }
+/// <summary>Interact: X is the creature id, the other coordinates are unused.</summary>
+public enum CommandKind { Mine, Place, Interact }
 
-/// <summary>A player edit. Ids increase per player; the network client keeps unacked commands and resends them.</summary>
+/// <summary>A player edit or interaction. Ids increase per player; the network client keeps unacked commands and resends them.</summary>
 public readonly record struct Command(int Player, int Id, CommandKind Kind, int X, int Y, int Z, ushort Block = 0);
 
 public readonly record struct CommandResult(bool Applied, bool Duplicate, bool Expired = false, bool Invalid = false, EditError Error = EditError.None);
