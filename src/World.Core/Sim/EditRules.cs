@@ -2,7 +2,11 @@ using World.Core.Voxel;
 
 namespace World.Core.Sim;
 
-public enum EditError { None, UnknownActor, OutOfWorld, NotMineable, NotPlaceable, OutOfReach, NotEmpty, NoSupport, NoItem, Occupied }
+public enum EditError
+{
+    None, UnknownActor, OutOfWorld, NotMineable, NotPlaceable, OutOfReach, NotEmpty, NoSupport, NoItem, Occupied,
+    NoTerrainSurface = 20, AlreadyLevel = 21, UnknownCommand = 22,
+}
 
 /// <summary>
 /// Building rules. Players and NPCs use exactly these, through <see cref="GameWorld.TryMine"/> and
@@ -14,6 +18,8 @@ public static class EditRules
     public const int ReachVertical = 6;
 
     public static bool IsPlaceable(ushort b) => b is Block.Stone or Block.Dirt or Block.Grass or Block.Sand or Block.Log or Block.Planks or Block.Gravel or Block.Brace;
+
+    public static bool IsShapeableGround(ushort b) => b is Block.Dirt or Block.Grass or Block.Sand or Block.Gravel;
 
     public static bool IsMineable(ushort b) => b is not (Block.Air or Block.Water);
 

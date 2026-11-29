@@ -31,6 +31,9 @@ public partial class Main : Node3D
     private Vector2 _facing = new(1, 0);
     private bool _placed;
     private int _selected;
+    private CommandKind _terrainMode = CommandKind.Place;
+    private int _levelHeight;
+    private int _terrainEdit;
     private bool _foveation = true;
     private double _sendTimer;
     private double _smoke = -1;
@@ -112,15 +115,23 @@ public partial class Main : Node3D
         _rig.Target = _pos;
         _world.Focus = _pos;
         UpdateCursor(out var hit);
-        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null);
+        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus());
         if (_hud.Typing) return;
 
-        if (Input.IsActionJustPressed("mine_below") && GroundBelow() is { } ground)
-            _session.Edit(CommandKind.Mine, ground);
-        else if (Input.IsActionJustPressed("remove_block") && hit is { } h && InReach(h.Block))
-            _session.Edit(CommandKind.Mine, h.Block);
-        if (Input.IsActionJustPressed("place_block") && hit is { } p && Selected() is { } block && InReach(p.PlaceTarget))
-            _session.Edit(CommandKind.Place, p.PlaceTarget, block);
+        if (Input.IsActionJustPressed("terrain_mode"))
+        {
+            _terrainMode = _terrainMode switch
+            {
+                CommandKind.Place => CommandKind.LowerGround,
+                CommandKind.LowerGround => CommandKind.RaiseGround,
+                CommandKind.RaiseGround => CommandKind.LevelGround,
+                _ => CommandKind.Place,
+            };
+            _levelHeight = _feetY - 1;
+            _terrainEdit = 0;
+        }
+
+        if (_placed) EditAtCursor(hit);
         if (Input.IsActionJustPressed("next_block")) _selected++;
         if (Input.IsActionJustPressed("talk") && _entities.NearestNpc(_pos, 6) != null) _hud.OpenQuestion(gamepad: Input.GetConnectedJoypads().Count > 0 && !_rig.MouseActive);
         if (Input.IsActionJustPressed("cut_toggle")) _world.CutY = _world.CutY == GreedyMesher.NoCut ? (int)_pos.Y : GreedyMesher.NoCut;
@@ -179,6 +190,60 @@ public partial class Main : Node3D
         if (hit is not { } h) return;
         _cursor.GlobalPosition = new Vector3(h.Block.X + 0.5f, h.Block.Y + 0.5f, h.Block.Z + 0.5f);
         ((StandardMaterial3D)_cursor.MaterialOverride).AlbedoColor = InReach(h.Block) ? new Color(1, 1, 0, 0.35f) : new Color(1, 0.2f, 0.2f, 0.3f);
+    }
+
+    private void EditAtCursor(VoxelHit? hit)
+    {
+        if (Input.IsActionJustPressed("mine_below") && GroundBelow() is { } ground)
+            _session.Edit(CommandKind.Mine, ground);
+
+        if (hit is not { } target) return;
+        if (Input.IsActionJustPressed("remove_block") && InReach(target.Block))
+        {
+            if (_terrainMode == CommandKind.LevelGround)
+            {
+                if (EditRules.IsShapeableGround(_session.GetBlock(target.Block.X, target.Block.Y, target.Block.Z)))
+                    _levelHeight = target.Block.Y;
+                _terrainEdit = 0;
+            }
+            else
+                _session.Edit(CommandKind.Mine, target.Block);
+        }
+
+        if (!Input.IsActionJustPressed("place_block")) return;
+        var selected = Selected();
+        if (_terrainMode == CommandKind.Place)
+        {
+            if (selected is { } block && InReach(target.PlaceTarget))
+                _session.Edit(CommandKind.Place, target.PlaceTarget, block);
+            return;
+        }
+
+        if (!InReach(target.Block)) return;
+        var fill = selected is { } material && EditRules.IsShapeableGround(material) ? material : Block.Air;
+        var column = _terrainMode == CommandKind.LevelGround ? target.Block with { Y = _levelHeight } : target.Block;
+        _terrainEdit = _session.Edit(_terrainMode, column, fill);
+    }
+
+    private string TerrainStatus()
+    {
+        var label = _terrainMode switch
+        {
+            CommandKind.LowerGround => "Gelände absenken",
+            CommandKind.RaiseGround => "Gelände anheben",
+            CommandKind.LevelGround => $"Gelände ebnen · Zielhöhe {_levelHeight} · Rechtsklick/B übernimmt Höhe",
+            _ => "Bauen",
+        };
+        if (_terrainEdit == 0 || !_session.Acks.TryGetValue(_terrainEdit, out var ack)) return label;
+        return label + (ack.Error switch
+        {
+            EditError.NoTerrainSurface => " · kein bearbeitbarer Boden",
+            EditError.AlreadyLevel => " · bereits eben",
+            EditError.NoItem => " · Füllmaterial fehlt",
+            EditError.Occupied => " · Feld belegt",
+            EditError.OutOfReach => " · Ziel außer Reichweite",
+            _ => "",
+        });
     }
 
     private BlockPos? GroundBelow()

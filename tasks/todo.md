@@ -59,7 +59,7 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 
 ## Spieltest-Feedback zur nächsten PC-Vorschau
 
-- [ ] Bodenbearbeitung an Valheim anlehnen. Oberfläche gezielt absenken, anheben und ebnen. Erde, Sand und Geröll als Gelände behandeln. Tiefe Gruben und Tunnel bleiben über eine eigene Grabaktion möglich (von Alex bestätigt).
+- [x] Bodenbearbeitung an Valheim angelehnt. Oberfläche gezielt absenken, anheben und ebnen. Erde, Sand und Geröll als Gelände behandeln. Tiefe Gruben und Tunnel bleiben über eine eigene Grabaktion möglich (von Alex bestätigt).
 - [x] Stützpflicht für tiefe Gruben und Tunnel umgesetzt. Stützen sichern Decken und Wände, unzureichend gestützte Bereiche können einstürzen. Der Server berechnet die Folgen von Aushub und entfernten Stützen, damit alle Clients denselben Zustand sehen und Einstürze im Spielstand erhalten bleiben.
 - [x] Automatisierte Abnahme für den Tiefbau (40 xUnit-Tests bestanden): Eine ungestützte Öffnung stürzt ein, derselbe Aushub bleibt mit wirksamen Stützen sicher. Das Entfernen einer tragenden Stütze kann einen Einsturz auslösen. Im LAN und nach Neustart stimmen Gelände und verbleibende Stützen überein.
 - [ ] Bäume beim Fällen sichtbar und physisch kippen lassen. Der Baum löst sich am Stammfuß und kommt auf dem Gelände als liegender Stamm zum Stillstand. Der Stamm kann danach zu Holz weiterverarbeitet werden. Spieler und NPC-Holzfäller sollen denselben Ablauf nutzen.
@@ -81,3 +81,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Völkerkatalog auf 28 Entwürfe erweitert. Die ersten fünf bleiben der Umfang der ersten Charakterauswahl.
 - [x] [Tierwelt nach Biomen](../docs/BIOME-TIERE.md) mit 48 weiteren Tieren und Varianten für sechs Lebensräume recherchiert.
 - [ ] Nach dem Tal-Start jeweils eine kleine Nahrungskette für Wüste und Taiga als Regionalprototyp prüfen.
+
+## Oberflächenwerkzeuge
+
+- [x] Absenken, Anheben und Ebnen serverseitig mit Edit- und Inventarregeln umgesetzt.
+- [x] Werkzeugwechsel und Höhenprobe mit Maus/Tastatur und Gamepad angebunden.
+- [x] 43 xUnit-Tests einschließlich Ressourcenbilanz, Bauwerksschutz und LAN-Persistenz bestanden. Windows-v4-Export und Start-Rauchtest erfolgreich.

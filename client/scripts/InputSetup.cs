@@ -23,6 +23,7 @@ public static class InputSetup
         Add("place_block", null, JoyButton.A, mouse: MouseButton.Left);
         Add("remove_block", null, JoyButton.B, mouse: MouseButton.Right);
         Add("mine_below", Key.V, JoyButton.RightStick);
+        Add("terrain_mode", Key.F2, JoyButton.LeftStick);
         Add("next_block", Key.R, JoyButton.DpadRight);
         Add("talk", Key.T, JoyButton.X);
         Add("cut_toggle", Key.C, JoyButton.DpadLeft);

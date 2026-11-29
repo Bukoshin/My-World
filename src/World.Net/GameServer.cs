@@ -185,7 +185,9 @@ public sealed class GameServer : IDisposable
             case Msg.Edit when r.AvailableBytes == 4 + 1 + 4 + 2 + 4 + 2:
                 var id = r.GetInt();
                 var kind = r.GetByte();
-                if (kind > (byte)CommandKind.Place) return false;
+                if (kind is not ((byte)CommandKind.Mine or (byte)CommandKind.Place
+                    or (byte)CommandKind.LowerGround or (byte)CommandKind.RaiseGround or (byte)CommandKind.LevelGround))
+                    return false;
                 _edits.Add((c, new Command(c.Player, id, (CommandKind)kind, r.GetInt(), r.GetShort(), r.GetInt(), r.GetUShort())));
                 return _edits.Count(e => e.Client == c) <= 64; // bounded input queue per tick
             case Msg.Ask when r.AvailableBytes >= 4 + 2:
