@@ -41,6 +41,10 @@ public sealed class CreatureRecord
 public static class Creatures
 {
     public const int InteractReach = 2;
+    /// <summary>Most height difference between a player's feet and an animal for interacting: one step plus arm.</summary>
+    public const int InteractHeight = 2;
+    /// <summary>Players more than this below or above an animal (in a tunnel, on a tower) do not exist for it.</summary>
+    public const int SenseHeight = 3;
     public const int MaxBond = 100;
     public const int ClaimBond = 10;
     public const int CareBond = 5;
@@ -204,12 +208,21 @@ public static class Creatures
     private static Point? NearestPlayer(GameWorld w, Point at, int radius)
     {
         Point? best = null;
+        var y = w.StandHeight(at);
         foreach (var p in w.Sim.Players)
         {
             var q = new Point(p.X, p.Z);
-            if (Dist2(q, at) <= radius * radius && (best is not { } b || Dist2(q, at) < Dist2(b, at))) best = q;
+            if (Dist2(q, at) > radius * radius || !SameLevel(w, p, y, SenseHeight)) continue; // through rock: unseen
+            if (best is not { } b || Dist2(q, at) < Dist2(b, at)) best = q;
         }
         return best;
+    }
+
+    /// <summary>Player feet and the animal's ground within the height limit (the animal stands on the surface it walks on).</summary>
+    private static bool SameLevel(GameWorld w, PlayerState p, int animalY, int limit)
+    {
+        var feet = w.PlayerHeight(p);
+        return feet != Walkability.NoGround && animalY != Walkability.NoGround && Math.Abs(feet - animalY) <= limit;
     }
 
     private static Point? Nearest(GameWorld w, CreatureRecord c, Species s, int radius) =>
@@ -231,7 +244,8 @@ public static class Creatures
         if (p == null) return EditError.UnknownActor;
         var c = w.Sim.Creatures.FirstOrDefault(x => x.Id == creatureId);
         if (c == null) return EditError.NoCreature;
-        if (c.Pos.Chebyshev(new Point(p.X, p.Z)) > InteractReach) return EditError.OutOfReach;
+        if (c.Pos.Chebyshev(new Point(p.X, p.Z)) > InteractReach || !SameLevel(w, p, w.StandHeight(c.Pos), InteractHeight))
+            return EditError.OutOfReach; // also a player in a tunnel right under the animal
         if (!IsLivestock(c.Species)) return EditError.Wild;
         if (c.Owner is { } owner && owner != player) return EditError.NotYours;
         if (c.Owner == null) { c.Owner = player; c.Bond = Math.Min(MaxBond, c.Bond + ClaimBond); }
