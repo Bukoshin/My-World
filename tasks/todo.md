@@ -32,3 +32,15 @@ Begonnen vor dem S0-Gate auf Wunsch von Alex (2026-11-29), gebaut auf den Steam-
 ## Review Godot-Client
 
 Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless gegen den Server und im lokalen Host bestanden (98 Chunks gemesht, Edit bestätigt). Offen: Sichtprüfung, Spielgefühl und FPS am PC, Gamepad-Hardware, Steam Frame.
+
+## Unabhängiges Review PR #12 (ChatGPT)
+
+- [x] PR-Diff und Projektvorgaben geprüft
+- [x] Lokale Tests, Gate und Prozessabbruchtest ausgeführt
+- [x] Befunde und Ergebnisse im [Reviewprotokoll](../docs/reviews/pr-12.md) dokumentiert
+
+## Korrekturen aus Review PR #12 (ChatGPT)
+
+- [x] Befehlsjournal und Zustands-Hash angepasst
+- [x] Brückenreparatur und Prozessabbruchtest korrigiert
+- [x] 23 xUnit-Tests und beide Windows-Startvarianten geprüft (55 Prozessabbrüche).
