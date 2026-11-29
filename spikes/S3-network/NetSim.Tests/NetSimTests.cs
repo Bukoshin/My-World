@@ -187,6 +187,14 @@ public class HardeningTests
         Run(5);
         Assert.True(server.PositionsClamped > 0);
 
+        // Many small reports in one tick share one step budget.
+        var clampedBefore = server.PositionsClamped;
+        for (var i = 1; i <= 10; i++) { var f = i * 0.9f; Send(w => { w.Put((byte)Msg.Position); w.Put(f); w.Put(0f); }); }
+        net.TriggerUpdate();
+        Thread.Sleep(30);
+        server.Tick(); // all ten arrive in this single tick
+        Assert.True(server.PositionsClamped > clampedBefore);
+
         int id = 0;
         void Edit(int x, int y, int z, ushort block) => Send(w => { w.Put((byte)Msg.Edit); w.Put(++id); w.Put(x); w.Put((short)y); w.Put(z); w.Put(block); });
         Edit(150, 50, 150, Block.Air);   // far away (the teleport did not count)

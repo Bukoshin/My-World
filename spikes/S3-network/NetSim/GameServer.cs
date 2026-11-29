@@ -177,18 +177,29 @@ public sealed class GameServer : IDisposable
         }
     }
 
-    /// <summary>Server-side movement: the reported position is accepted only within the speed limit since the last one.</summary>
+    /// <summary>
+    /// Server-side movement: the reported position is accepted only within the speed limit. The
+    /// budget is measured from where the player stood at the start of this tick, so several
+    /// reports in one tick share one step instead of each getting a new one.
+    /// </summary>
     private void MoveTo(PlayerState p, float x, float z)
     {
         x = Math.Clamp(x, -WorldLayout.HalfExtent, WorldLayout.HalfExtent - 1);
         z = Math.Clamp(z, -WorldLayout.HalfExtent, WorldLayout.HalfExtent - 1);
-        if (p.HasPosition)
+        if (!p.HasPosition) // first report = spawn (the game will choose it)
         {
-            var maxStep = MaxSpeed * (TickCount - p.PositionTick + 1) / Harness.TickHz + 0.5f;
-            float dx = x - p.X, dz = z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz);
-            if (d > maxStep) { x = p.X + dx / d * maxStep; z = p.Z + dz / d * maxStep; PositionsClamped++; }
+            (p.X, p.Z, p.AnchorX, p.AnchorZ, p.AnchorTick, p.AllowedTicks, p.HasPosition) = (x, z, x, z, TickCount, 1, true);
+            return;
         }
-        (p.X, p.Z, p.PositionTick, p.HasPosition) = (x, z, TickCount, true); // first report = spawn (the game will choose it)
+        if (p.AnchorTick != TickCount)
+        {
+            p.AllowedTicks = (int)Math.Clamp(TickCount - p.AnchorTick, 1, Harness.TickHz); // at most 1 s of catch-up
+            (p.AnchorX, p.AnchorZ, p.AnchorTick) = (p.X, p.Z, TickCount);
+        }
+        var maxStep = MaxSpeed * p.AllowedTicks / Harness.TickHz + 0.5f;
+        float dx = x - p.AnchorX, dz = z - p.AnchorZ, d = MathF.Sqrt(dx * dx + dz * dz);
+        if (d > maxStep) { x = p.AnchorX + dx / d * maxStep; z = p.AnchorZ + dz / d * maxStep; PositionsClamped++; }
+        (p.X, p.Z) = (x, z);
     }
 
     /// <summary>
@@ -339,7 +350,11 @@ public sealed class PlayerState(int id)
     public float X { get; set; }
     public float Z { get; set; }
     public bool HasPosition { get; set; }
-    public long PositionTick { get; set; }
+    // Movement budget: position at the start of the current tick and how many ticks it covers.
+    public float AnchorX { get; set; }
+    public float AnchorZ { get; set; }
+    public long AnchorTick { get; set; }
+    public int AllowedTicks { get; set; }
     public int LastCommandId { get; set; }
 }
 
