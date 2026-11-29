@@ -18,7 +18,7 @@ Begonnen vor dem S0-Gate auf Wunsch von Alex (2026-11-29), gebaut auf den Steam-
 - [x] Dedicated Server: LiteNetLib-Protokoll aus S3 auf `GameWorld`, Chunk-Versand, Bewegung, Acks nach Commit, 2–4 Spieler im LAN
 - [x] Godot-Client: 2,5D-Kamera, Gamepad, Meshing aus S1, Blöcke abbauen/setzen, NPCs interpoliert (Sichtprüfung am PC offen)
 - [x] LLM-Dialog: S5 an die Ereignis-IDs anbinden, begrenzte Warteschlange, Prüfungen I06–I10 (`src/README.md`, Messung auf RTX 2070 offen)
-- [ ] VR-Diorama (braucht S6/Steam Frame)
+- [x] VR-Diorama: Tischmodell mit Greifen, Zoomen, Strahl, Bauen per Controller; Rauchtest ohne Headset (`client/README.md`, Messung auf der Steam Frame offen)
 - [ ] Gate-Abnahme mit 2–4 echten Spielern
 
 ## Review Spielkern
@@ -48,3 +48,7 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 ## Review LLM-Dialog
 
 53 Tests grün, Dialog- und Netzwerk-Tests 3× wiederholt ohne Fehler, Godot-Client baut. Die Warteschlange bleibt bei 20 gleichzeitigen Fragen und hängendem Modell begrenzt, der Server-Tick läuft weiter. Offen: echte Latenz mit Modell auf der RTX 2070 (`llmbench`), TTS, Tierwechsel.
+
+## Review VR-Diorama
+
+Headless-Rauchtest mit simulierten Händen besteht wiederholt (Greifen, Drehen, Skalieren, Strahl trifft den Zielblock, Abbau bestätigt), der 2,5D-Rauchtest unverändert, `--xr` ohne OpenXR fällt sauber auf 2,5D zurück. Beide Rauchtests jetzt in der CI. Offen: echtes Headset, 90 FPS auf der Steam Frame, Tischrand-Clipping, Komfort.
