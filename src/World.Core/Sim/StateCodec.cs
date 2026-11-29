@@ -26,14 +26,14 @@ public static class StateCodec
         Text($"seed {w.Seed} gen {ValleyGenerator.Version}");
         Text(Serialize(w.Sim));
         foreach (var (actor, block, count) in w.Inventories.All()) if (count != 0) Text($"inv {actor} {block} {count}");
-        foreach (var c in w.Commands.All()) Text($"cmd {c.Player} {c.Id} {c.Result.Applied}");
+        foreach (var c in w.Commands.All()) Text($"cmd {c.Player} {c.Id} {c.Result.Applied} {(int)c.Result.Error}");
         foreach (var e in w.Events) Text($"evt {e}");
         foreach (var pos in w.World.Modified)
         {
             Text($"chunk {pos}");
             sha.AppendData(System.Runtime.InteropServices.MemoryMarshal.AsBytes(w.World.GetChunk(pos)!.Blocks));
         }
-        return Convert.ToHexString(sha.GetHashAndReset())[..16];
+        return Convert.ToHexString(sha.GetHashAndReset());
     }
 
     /// <summary>Restores a world from stored parts (used by the store; also handy for tests).</summary>

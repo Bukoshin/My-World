@@ -85,6 +85,26 @@ public class BridgeGateTests(GateRun run) : IClassFixture<GateRun>
     private GameWorld W => run.W;
 
     [Fact]
+    public void Builder_MinesReplacementBlockBeforeRestoringBlueprint()
+    {
+        var w = GameWorld.CreateNew(42);
+        BridgeGate.Setup(w);
+        var target = BridgeGate.Targets(w.World.Generator).First();
+        w.Inventories.Add(BridgeGate.Alex, Block.Stone, 1);
+        var mine = new Command(BridgeGate.Alex, 1, CommandKind.Mine, target.X, target.Y, target.Z);
+        Assert.True(w.Apply(mine).Applied);
+        Assert.True(w.Apply(mine with { Id = 2, Kind = CommandKind.Place, Block = Block.Stone }).Applied);
+        w.MovePlayer(BridgeGate.Alex, new Point(430, 490));
+
+        for (var i = 0; i < 4000 && w.World.GetBlock(target) != Block.Planks; i++)
+            w.Step();
+
+        Assert.Equal(Block.Planks, w.World.GetBlock(target));
+        Assert.Empty(w.Sim.RepairTasks);
+        Assert.Equal(1, w.Sim.Npcs.Where(n => n.Job == Job.Builder).Sum(n => w.Inventories.Count(n.Id, Block.Stone)));
+    }
+
+    [Fact]
     public void Step1_PlayerDestroysBridge_WithTheSameRulesAsEveryone()
     {
         Assert.Equal(6, run.Edits.Count(e => e.Before == Block.Planks && e.After == Block.Air));

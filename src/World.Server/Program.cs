@@ -11,7 +11,7 @@ switch (mode)
 {
     case "gate": Gate(args.Length > 1 ? int.Parse(args[1]) : 4000); break;
     case "paths": Bench.Paths(); break;
-    case "run-db": Crash.RunDb(args[1], int.Parse(args[2])); break;
+    case "run-db": Crash.RunDb(args[1], int.Parse(args[2]), args.Length > 3 ? int.Parse(args[3]) : null); break;
     case "crashtest": Crash.Test(args.Length > 1 ? int.Parse(args[1]) : 20); break;
     case "serve": Host.Serve(args.Length > 1 ? args[1] : "world.db", args.Length > 2 ? int.Parse(args[2]) : 7777); break;
     case "lan": Host.Lan(args.Length > 1 ? int.Parse(args[1]) : 4, args.Length > 2 ? int.Parse(args[2]) : 60); break;
@@ -64,84 +64,117 @@ static class Bench
     }
 }
 
-/// <summary>Gate step 7 with real process kills (SIGKILL), like S2.</summary>
+/// <summary>Gate step 7 with a hard process termination during a database transaction.</summary>
 static class Crash
 {
     public const int Ticks = 1400;
 
     /// <summary>Child process: runs the gate scenario on a world file, committing after every step.</summary>
-    public static void RunDb(string db, int ticks)
+    public static void RunDb(string db, int ticks, int? pauseAfterCommit)
     {
         using var store = new SqliteWorldStore(db);
         var w = store.LoadOrCreate(42);
         if (w.Sim.Players.Count == 0) { BridgeGate.Setup(w); store.Commit(w); }
+        if (pauseAfterCommit is int checkpoint)
+        {
+            store.FaultInjection = () =>
+            {
+                if (w.Tick != checkpoint + 1) return;
+                Console.WriteLine($"PAUSED {w.Tick}");
+                Console.Out.Flush();
+                Thread.Sleep(Timeout.Infinite); // the parent terminates this process before the transaction commits
+            };
+        }
         while (w.Tick < ticks)
         {
             BridgeGate.Step(w);
             store.Commit(w);
-            Console.Out.WriteLine($"C {w.Tick} {StateCodec.Hash(w)}");
+            Console.WriteLine($"C {w.Tick} {StateCodec.Hash(w)}");
             Console.Out.Flush();
         }
     }
 
     public static void Test(int runs)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(runs);
         var reference = new List<string>();
         var r = GameWorld.CreateNew(42);
         BridgeGate.Setup(r);
         reference.Add(StateCodec.Hash(r));
         for (var t = 0; t < Ticks; t++) { BridgeGate.Step(r); reference.Add(StateCodec.Hash(r)); }
 
-        var exe = Environment.ProcessPath!;
-        var dll = typeof(Crash).Assembly.Location;
         var rng = new Random(1);
-        int failures = 0, lostCommits = 0;
-        var killedAt = new List<long>();
+        int failures = 0, kills = 0, lostCommits = 0;
+        var killedAt = new List<int>();
         for (var run = 0; run < runs; run++)
         {
-            var dir = Path.Combine(Path.GetTempPath(), "slice-crash-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(dir);
-            var db = Path.Combine(dir, "world.db");
-            var psi = new ProcessStartInfo(exe) { RedirectStandardOutput = true, UseShellExecute = false };
-            if (!exe.EndsWith("World.Server")) psi.ArgumentList.Add(dll);
-            foreach (var a in new[] { "run-db", db, Ticks.ToString() }) psi.ArgumentList.Add(a);
-            using var child = Process.Start(psi)!;
-            long lastPrinted = 0;
-            var lastHash = "";
-            var reader = Task.Run(() =>
+            var checkpoint = rng.Next(1, Ticks);
+            var dir = Directory.CreateTempSubdirectory("slice-crash-");
+            var db = Path.Combine(dir.FullName, "world.db");
+            try
             {
-                string? line;
-                while ((line = child.StandardOutput.ReadLine()) != null)
-                {
-                    var parts = line.Split(' ');
-                    if (parts[0] != "C") continue;
-                    lastPrinted = long.Parse(parts[1]);
-                    lastHash = parts[2];
-                }
-            });
-            Thread.Sleep(rng.Next(300, 7000)); // covers destruction, repair chain and the time after
-            child.Kill(); // SIGKILL on Linux: no flush, no dispose
-            child.WaitForExit();
-            reader.Wait();
+                KillDuringCommit(db, checkpoint, reference[checkpoint]);
+                kills++;
+                killedAt.Add(checkpoint);
 
-            using var store = new SqliteWorldStore(db);
-            var w = store.LoadOrCreate(42);
-            if (w.Sim.Players.Count == 0) BridgeGate.Setup(w); // killed before the child's own setup commit, do what it would have done
-            var ok = store.IntegrityCheck() == "ok"
-                     && w.Tick >= lastPrinted                       // every printed (= acked) commit survived
-                     && StateCodec.Hash(w) == reference[(int)w.Tick]; // and the state is exactly the reference state of that tick
-            if (lastPrinted > 0 && w.Tick == lastPrinted && StateCodec.Hash(w) != lastHash) ok = false;
-            while (ok && w.Tick < Ticks) BridgeGate.Step(w);
-            ok &= StateCodec.Hash(w) == reference[Ticks];
-            if (!ok) failures++;
-            if (w.Tick < lastPrinted) lostCommits++;
-            killedAt.Add(lastPrinted);
-            Console.WriteLine($"run {run + 1}: killed after tick {lastPrinted}, {(ok ? "identical" : "MISMATCH")}");
-            store.Dispose();
-            Directory.Delete(dir, true);
+                using var store = new SqliteWorldStore(db);
+                var w = store.LoadOrCreate(42);
+                if (w.Tick < checkpoint) lostCommits++;
+                if (store.IntegrityCheck() != "ok" || w.Tick != checkpoint || StateCodec.Hash(w) != reference[checkpoint])
+                    throw new InvalidDataException($"Expected intact checkpoint {checkpoint}, loaded tick {w.Tick}.");
+
+                while (w.Tick < Ticks) BridgeGate.Step(w);
+                if (StateCodec.Hash(w) != reference[Ticks])
+                    throw new InvalidDataException("The resumed simulation diverged from the reference.");
+                Console.WriteLine($"run {run + 1}: killed during tick {checkpoint + 1}, checkpoint {checkpoint} identical");
+            }
+            catch (Exception error)
+            {
+                failures++;
+                Console.Error.WriteLine($"run {run + 1}: {error.Message}");
+            }
+            finally
+            {
+                dir.Delete(recursive: true);
+            }
         }
-        Console.WriteLine($"crashtest: {runs} kills (ticks {killedAt.Min()}..{killedAt.Max()}), {failures} failures, {lostCommits} lost commits");
+        var range = killedAt.Count == 0 ? "none" : $"{killedAt.Min()}..{killedAt.Max()}";
+        Console.WriteLine($"crashtest: {kills}/{runs} kills (checkpoint ticks {range}), {failures} failures, {lostCommits} runs with lost commits");
         if (failures > 0) Environment.ExitCode = 1;
+    }
+
+    private static void KillDuringCommit(string db, int checkpoint, string expectedHash)
+    {
+        var exe = Environment.ProcessPath!;
+        var psi = new ProcessStartInfo(exe) { RedirectStandardOutput = true, UseShellExecute = false };
+        if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+            psi.ArgumentList.Add(typeof(Crash).Assembly.Location);
+        foreach (var arg in new[] { "run-db", db, Ticks.ToString(), checkpoint.ToString() })
+            psi.ArgumentList.Add(arg);
+
+        using var child = Process.Start(psi)!;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        try
+        {
+            string? lastCommit = null;
+            while (child.StandardOutput.ReadLineAsync(timeout.Token).AsTask().GetAwaiter().GetResult() is { } line)
+            {
+                if (line.StartsWith("C ", StringComparison.Ordinal)) lastCommit = line;
+                if (line != $"PAUSED {checkpoint + 1}") continue;
+                if (lastCommit != $"C {checkpoint} {expectedHash}")
+                    throw new InvalidDataException($"Unexpected last confirmed commit: {lastCommit}.");
+                child.Kill();
+                child.WaitForExit();
+                return;
+            }
+            child.WaitForExit();
+            throw new InvalidOperationException($"Child exited ({child.ExitCode}) before the checkpoint was reached.");
+        }
+        finally
+        {
+            if (!child.HasExited) child.Kill();
+            child.WaitForExit();
+        }
     }
 }
 
