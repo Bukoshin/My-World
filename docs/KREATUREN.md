@@ -2,6 +2,8 @@
 
 Dieser Katalog ist eine Inhaltsplanung. Für „Das Tal“ starten wir mit Huhn, Schaf, Reh und Wolf. Grubenkrabbler und der Wurzelhirsch sind spätere erste Kandidaten für Monster und Bosse. Entscheidend ist zunächst, dass wenige Arten einen vollständigen und persistenten Spielablauf tragen.
 
+Weitere 48 Tiere und Regionalvarianten sind in [Tierwelt nach Biomen](BIOME-TIERE.md) nach Wüste, Wald, Taiga, Tundra, Gebirge und Feuchtgebieten geordnet.
+
 ## Nutztiere
 
 | Tier | Lebensraum und Verhalten | Nutzen |

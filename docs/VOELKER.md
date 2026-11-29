@@ -1,6 +1,6 @@
 # Spielbare Völker in Unwritten Realms
 
-Der Katalog beginnt mit 16 Vorschlägen für spielbare Völker. Jedes Volk soll als Spielerfigur und als NPC im Alltag der Welt vorkommen. Namen und Merkmale der neuen Völker sind Arbeitsentwürfe.
+Der Katalog enthält 28 Vorschläge für spielbare Völker. Jedes Volk soll als Spielerfigur und als NPC im Alltag der Welt vorkommen. Namen und Merkmale der neuen Völker sind Arbeitsentwürfe.
 
 | Volk | Erkennbares Merkmal | Beispielregion und Ansatz für Geschichten |
 |---|---|---|
@@ -21,6 +21,31 @@ Der Katalog beginnt mit 16 Vorschlägen für spielbare Völker. Jedes Volk soll 
 | Dämmerlinge | Große Augen und kontrastreiche Haut- oder Schuppenmuster | Höhlenränder, Nachtmärkte und begrünte Ruinen. Ein gemeinsam genutzter Markt verlegt seine Öffnungszeiten. |
 | Steinwandler | Steinartige Haut mit farbigen Adern | Felsplateaus und Steinbruchorte. Alte Ruhestätten und neue Verkehrswege beanspruchen denselben Hang. |
 
+## Regionale Erweiterung
+
+Die Heimatorte sind Beispiele. Personen dieser Völker können in andere Regionen ziehen, sich dort niederlassen und an gemischten Gemeinschaften teilhaben.
+
+| Volk | Erkennbares Merkmal | Beispielregion und Ansatz für Geschichten |
+|---|---|---|
+| Dünenfüchse | Fuchsohren, buschiger Schwanz und helle Fellvarianten | Sandwüste und Felsränder. Wegstationen tauschen Warnungen über verwehte Routen aus. |
+| Salzschuppen | Helle Schuppen, dunkle Rückenzeichnung und breiter Schwanz | Salzpfannen und Oasenstädte. Mehrere Gemeinden teilen Wartung und Nutzung einer unterirdischen Wasserleitung. |
+| Kiesgeborene | Sandfarbene Panzerplatten mit feinen mineralischen Mustern | Trockene Schluchten. Hochwasser beschädigt Terrassenfelder, die gemeinsam wiederhergestellt werden. |
+| Hirschmenschen | Geweihformen, geschecktes Fell oder glatte Haut | Laubwald und Parklandschaften. Dörfer legen einen Wildkorridor zwischen Feldern und Straßen an. |
+| Eulenmenschen | Gesichtsschleier aus Federn und unterschiedliche Federzeichnungen | Mischwald und Giebelstädte. Tagmärkte und Nachtmärkte teilen Plätze, Lager und Ordnung. |
+| Baummarderleute | Langer Schwanz, kurze Ohren und unterschiedliche Kehlflecken | Waldhänge und Flussinseln. Gemeinden entscheiden, wo Brücken im Kronendach öffentlichen Zugang erhalten. |
+| Schneeleute | Dichtes Fell, breite Füße und verschiedene Winterzeichnungen | Tundra und boreale Wälder. Mehrere Siedlungen stimmen Futterlager und sichere Winterwege ab. |
+| Eisgeweihvolk | Geweih mit breiten Enden und unterschiedliche Gesichtszeichnungen | Fjorde und baumlose Hochflächen. Auftauende Flussübergänge zwingen mehrere Orte zur Wahl einer neuen Route. |
+| Uferflossen | Flossenränder an Unterarmen, Schwimmhäute und unterschiedliche Hautmuster | Kalte Felsküsten und wärmere Mündungen. Ein Sturm trennt eine Hafenstadt von außen liegenden Arbeitsinseln. |
+| Windsegler | Häute zwischen Armen und Rumpf, die sich beim Ausstrecken spannen | Felswände und Hochgebirgswälder. Gemeinsame Landestellen werden als sichere Hängeplätze instand gehalten. |
+| Mangrovenleute | Schuppige Unterarme, lange Finger und kontrastreiche Streifen | Brackwasser und Gezeitenwälder. Eine Umleitung gefährdet die Fischgründe mehrerer Orte. |
+| Mosaikschalen | Harter Rückenpanzer mit individuellen Plattenmustern | Karsthöhlen und Kiesufer. Unterirdische und oberirdische Gemeinden erkunden einen gemeinsamen Quellweg. |
+
+### Recherche und Umsetzung
+
+- **Wüste:** Unterirdische Qanate nutzen Gefälle, um Wasser zu Siedlungen und Feldern zu leiten. Das Vorbild hilft, Wasserrechte, Reparaturen und gemeinsame Infrastruktur für verschiedene Bevölkerungsgruppen zu entwerfen. [UNESCO: The Persian Qanat](https://whc.unesco.org/en/list/1506/)
+- **Schnee:** Schmale Schlitzöffnungen in historischer Yup'ik-Schneebrille reduzieren grelles Licht. Daraus lässt sich ein für alle Völker verfügbarer Ausrüstungsentwurf für blendenden Schnee ableiten. Herkunft und historische Einordnung bleiben benannt. [Smithsonian: Snow Goggles](https://www.si.edu/object/snow-goggles%3Anmnhanthropology_8417902)
+- **Regionale Merkmale:** Tierische Vorbilder liefern Silhouetten und Anpassungen. Kultur, Beruf und politische Zugehörigkeit entstehen im Spiel aus Heimat und Biografie. [Tierwelt nach Biomen](BIOME-TIERE.md)
+
 ## Charaktere und Gesellschaft
 
 - Volk, Heimat, Zugehörigkeit, Aussehen und Beruf sind getrennte Entscheidungen. Städte, Fraktionen und Familien können mehrere Völker umfassen. Jede Figur kann Fähigkeiten durch Nutzung entwickeln und jeden Lebensweg einschlagen.
@@ -30,4 +55,4 @@ Der Katalog beginnt mit 16 Vorschlägen für spielbare Völker. Jedes Volk soll 
 
 ## Erster spielbarer Umfang
 
-Die ersten fünf spielbaren Völker sind Menschen, Katzenmenschen, Elfen, Zwerge und Orks. Der erste Durchlauf prüft dieselben Grundaktionen mit jeder Figur. Dazu gehören Bewegung, Bauen, Dialog, Ausrüstung und Sichtbarkeit auf zwei LAN-Clients. Persistente Charakterdaten erhalten eine stabile Volks-ID. Die 16 Einträge sind ein Inhaltsentwurf und stehen derzeit noch nicht im Spiel zur Auswahl.
+Die ersten fünf spielbaren Völker sind Menschen, Katzenmenschen, Elfen, Zwerge und Orks. Der erste Durchlauf prüft dieselben Grundaktionen mit jeder Figur. Dazu gehören Bewegung, Bauen, Dialog, Ausrüstung und Sichtbarkeit auf zwei LAN-Clients. Persistente Charakterdaten erhalten eine stabile Volks-ID. Die 28 Einträge sind ein Inhaltsentwurf und stehen derzeit noch nicht im Spiel zur Auswahl.

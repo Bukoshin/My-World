@@ -75,3 +75,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 
 - [x] 16 Völker entworfen und in [docs/VOELKER.md](../docs/VOELKER.md) festgehalten.
 - [x] Erste Charakterauswahl mit Menschen, Katzenmenschen, Elfen, Zwergen und Orks in [docs/ARBEITSPAKETE.md](../docs/ARBEITSPAKETE.md) vorbereitet.
+
+## Regionale Vielfalt
+
+- [x] Völkerkatalog auf 28 Entwürfe erweitert. Die ersten fünf bleiben der Umfang der ersten Charakterauswahl.
+- [x] [Tierwelt nach Biomen](../docs/BIOME-TIERE.md) mit 48 weiteren Tieren und Varianten für sechs Lebensräume recherchiert.
+- [ ] Nach dem Tal-Start jeweils eine kleine Nahrungskette für Wüste und Taiga als Regionalprototyp prüfen.
