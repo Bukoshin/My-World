@@ -19,7 +19,7 @@ public static class Walkability
             var b = world.GetBlock(x, y, z);
             if (b == Block.Air) { air++; continue; }
             if (b == Block.Leaves) { air = 0; continue; }
-            if (b is Block.Water or Block.Log or Block.Brace) return NoGround;
+            if (b is Block.Water or Block.Log or Block.Brace or Block.FallenLog) return NoGround;
             return air >= 2 ? y + 1 : NoGround;
         }
         return NoGround;
@@ -48,7 +48,7 @@ public static class Walkability
         return NoGround;
     }
 
-    private static bool IsFloor(ushort block) => Block.IsSolid(block) && block is not (Block.Log or Block.Brace);
+    private static bool IsFloor(ushort block) => Block.IsSolid(block) && block is not (Block.Log or Block.Brace or Block.FallenLog);
 }
 
 /// <summary>

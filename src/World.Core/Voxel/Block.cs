@@ -14,6 +14,7 @@ public static class Block
     public const ushort Planks = 8;
     public const ushort Gravel = 9;
     public const ushort Brace = 10;
+    public const ushort FallenLog = 11;
 
     // Items: inventory only, never placed, never in a chunk.
     public const ushort Egg = 200;
@@ -30,7 +31,7 @@ public static class Block
     public static string Name(ushort b) => b switch
     {
         Air => "Luft", Stone => "Stein", Dirt => "Erde", Grass => "Gras", Sand => "Sand", Water => "Wasser",
-        Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", Brace => "Stütze",
+        Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", Brace => "Stütze", FallenLog => "Liegender Stamm",
         Egg => "Ei", Wool => "Wolle", _ => $"Block {b}",
     };
 }

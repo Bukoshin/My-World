@@ -22,10 +22,12 @@ public sealed class GameWorld
 
     private readonly Dictionary<BlockPos, (int Structure, ushort Block)> _blueprintIndex = new();
     private readonly List<WorldEvent> _newEvents = new();
+    private readonly HashSet<Point> _treeRoots;
 
     internal GameWorld(VoxelWorld world, SimState sim, Inventories inventories, CommandLog commands, List<WorldEvent> events)
     {
         World = world;
+        _treeRoots = world.Generator.Trees().ToHashSet();
         Sim = sim;
         Inventories = inventories;
         Commands = commands;
@@ -56,6 +58,7 @@ public sealed class GameWorld
 
     /// <summary>Raised after every applied block change (actor, position, old block, new block). The network layer sends deltas from this.</summary>
     public event Action<int, BlockPos, ushort, ushort>? BlockChanged;
+    public event Action<BlockPos, Point, int>? TreeFelled;
 
     /// <summary>Events created since the last commit, to be written by it.</summary>
     public IReadOnlyList<WorldEvent> NewEvents => _newEvents;
@@ -175,14 +178,64 @@ public sealed class GameWorld
         if (!EditRules.InReach(feet.X, feet.Y, feet.Z, p)) return EditError.OutOfReach;
         var exceptPlayer = actor < FirstNpcId ? actor : 0;
         if (AnyActor(a => a.X == p.X && a.Z == p.Z && a.Y - 1 == p.Y, exceptPlayer)) return EditError.Occupied;
+        if (block == Block.Log && _treeRoots.Contains(p.Column) &&
+            p.Y == World.Generator.SurfaceHeight(p.X, p.Z) + 1 &&
+            Sim.FelledTrees.All(t => t.Trunk != p.Column))
+            return FellTree(actor, feet, p);
+
         World.SetBlock(p.X, p.Y, p.Z, Block.Air);
-        Inventories.Add(actor, block == Block.Brace ? Block.Log : block, 1);
+        Inventories.Add(actor, block is Block.Brace or Block.FallenLog ? Block.Log : block, 1);
         AfterEdit(actor, p, block, Block.Air);
         if (block == Block.Brace || (Block.IsTerrain(block) &&
             World.Generator.SurfaceHeight(p.X, p.Z) - p.Y >= Excavation.MinimumDepth - 1))
             CollapseNear(actor, p);
         SettlePlayers(p.Column);
         return EditError.None;
+    }
+
+    private EditError FellTree(int actor, BlockPos feet, BlockPos root)
+    {
+        var standing = World.Generator.TreeBlocks(root.Column).Where(b => World.GetBlock(b.Pos) == b.Block).ToList();
+        var count = standing.Count(b => b.Block == Block.Log);
+        var dx = root.X - feet.X;
+        var dz = root.Z - feet.Z;
+        var preferred = Math.Abs(dx) >= Math.Abs(dz)
+            ? new Point(dx >= 0 ? 1 : -1, 0)
+            : new Point(0, dz >= 0 ? 1 : -1);
+        Point[] directions = [preferred, new(-preferred.Z, preferred.X), new(preferred.Z, -preferred.X), new(-preferred.X, -preferred.Z)];
+        foreach (var direction in directions)
+        {
+            var landing = new List<BlockPos>(count);
+            var lastHeight = root.Y;
+            for (var i = 1; i <= count; i++)
+            {
+                var column = new Point(root.X + direction.X * i, root.Z + direction.Z * i);
+                var height = StandHeight(column);
+                if (height == Walkability.NoGround || Math.Abs(height - lastHeight) > 1 ||
+                    !VoxelWorld.InBounds(column.X, height, column.Z)) break;
+                var p = new BlockPos(column.X, height, column.Z);
+                if (World.GetBlock(p) != Block.Air ||
+                    AnyActor(a => a.Column == column && (a.Y == height || a.Y + 1 == height))) break;
+                landing.Add(p);
+                lastHeight = height;
+            }
+            if (landing.Count != count) continue;
+
+            foreach (var (pos, block) in standing)
+            {
+                World.SetBlock(pos.X, pos.Y, pos.Z, Block.Air);
+                AfterEdit(actor, pos, block, Block.Air);
+            }
+            foreach (var pos in landing)
+            {
+                World.SetBlock(pos.X, pos.Y, pos.Z, Block.FallenLog);
+                AfterEdit(actor, pos, Block.Air, Block.FallenLog);
+            }
+            Sim.FelledTrees.Add(new FelledTree { Trunk = root.Column, Segments = landing });
+            TreeFelled?.Invoke(root, direction, count);
+            return EditError.None;
+        }
+        return EditError.NoSupport;
     }
 
     public EditError TryPlace(int actor, BlockPos p, ushort block)

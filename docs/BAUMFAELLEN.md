@@ -18,3 +18,9 @@ Ein Fällhieb am Stammfuß löst den Baum vollständig. Spieler und NPC-Holzfäl
 - Ein Fällvorgang am Stammfuß lässt einen Baum kippen und vergibt kein direktes Holz. Zerlegen liefert genau das noch vorhandene Holz. Doppelte Befehle liefern keine zusätzlichen Stämme.
 - Spieler und Holzfäller verwenden die gleiche Regel. Die Holzbilanz des Brückenszenarios erfasst aufrechte Stämme, liegendes Holz und Inventare jeweils genau einmal.
 - Zwei LAN-Clients sehen dieselbe Endlage, auch am Hang und neben einem Hindernis. Ein Neustart beim Fällen oder vor dem Zerlegen erhält den letzten bestätigten Zustand.
+
+## Vorschau-Integration
+
+- Der Server sammelt das Fällereignis zusammen mit ausstehenden Blockänderungen. Nach erfolgreichem SQLite-Commit sendet er Stammposition, Fallrichtung, Segmentanzahl und Tick an Clients, die den Stamm-Chunk bereits geladen haben. Der Hinweis läuft auf demselben geordneten Kanal wie Änderungen an diesem Chunk.
+- Die Vorschau zeigt eine Kippbewegung um den Stammfuß. Holzabbau, Kollisionszellen und dauerhafte Endlage ergeben sich aus den serverseitig geänderten Voxeln. Eine freie Starrkörpersimulation mit rollenden Stämmen gehört nicht zu diesem Darstellungsstand.
+- Der Netztest simuliert einen fehlgeschlagenen Commit. Nach erneuter erfolgreicher Speicherung müssen beide Clients genau einen identischen Fallhinweis erhalten. Neustart und Chunkvergleich prüfen die dauerhafte Endlage.

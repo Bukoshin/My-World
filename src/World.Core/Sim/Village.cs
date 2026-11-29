@@ -61,7 +61,7 @@ public sealed class Village
         foreach (var n in _w.Sim.Npcs.Where(n => n.Job == Job.Woodcutter))
         {
             logs -= _w.Inventories.Count(n.Id, Block.Log);
-            if (n.Target is { } t) logs -= TreeRemaining(t).Count(b => b.Block == Block.Log);
+            if (n.Target is { } t) logs -= TreeRemaining(t).Count(b => b.Block is Block.Log or Block.FallenLog);
         }
         return Math.Max(0, logs);
     }
@@ -155,7 +155,11 @@ public sealed class Village
             if (!WalkTo(n, n.Spot!.Value)) return true;
             if (--n.Timer > 0) return true;
             n.Timer = FellTicks;
-            var top = remaining.OrderByDescending(b => b.Pos.Y).ThenBy(b => b.Pos.X).ThenBy(b => b.Pos.Z).First();
+            var top = remaining
+                .OrderBy(b => b.Block == Block.Log ? 0 : b.Block == Block.FallenLog ? 1 : 2)
+                .ThenBy(b => b.Block == Block.Log ? b.Pos.Y : 0)
+                .ThenBy(b => b.Pos.Column.Manhattan(n.Pos))
+                .First();
             if (_w.TryMine(n.Id, top.Pos) != EditError.None) { n.Target = null; n.Spot = null; } // give up this tree
             return true;
         }
@@ -169,7 +173,7 @@ public sealed class Village
         if (LogsNeeded() <= 0) return false;
         var claimed = _w.Sim.Npcs.Where(o => o.Target != null).Select(o => o.Target!.Value).ToHashSet();
         var next = _w.World.Generator.Trees()
-            .Where(t => !claimed.Contains(t) && TreeRemaining(t).Any(b => b.Block == Block.Log))
+            .Where(t => !claimed.Contains(t) && TreeRemaining(t).Any(b => b.Block is Block.Log or Block.FallenLog))
             .OrderBy(t => t.Manhattan(n.Pos)).ThenBy(t => t.X).ThenBy(t => t.Z)
             .Cast<Point?>().FirstOrDefault();
         if (next is not { } chosen) return false;
@@ -245,8 +249,14 @@ public sealed class Village
 
     // ---- Helpers. ----
 
-    public List<(BlockPos Pos, ushort Block)> TreeRemaining(Point trunk) =>
-        _w.World.Generator.TreeBlocks(trunk).Where(b => _w.World.GetBlock(b.Pos) == b.Block).ToList();
+    public List<(BlockPos Pos, ushort Block)> TreeRemaining(Point trunk)
+    {
+        var fallen = _w.Sim.FelledTrees.FirstOrDefault(tree => tree.Trunk == trunk);
+        return fallen == null
+            ? _w.World.Generator.TreeBlocks(trunk).Where(b => _w.World.GetBlock(b.Pos) == b.Block).ToList()
+            : fallen.Segments.Where(p => _w.World.GetBlock(p) == Block.FallenLog)
+                .Select(p => (p, Block.FallenLog)).ToList();
+    }
 
     /// <summary>Nearest (to <paramref name="from"/>) walkable column at Chebyshev distance minR..maxR from the target.</summary>
     private Point? SpotNear(Point target, int minR, int maxR, Point from)

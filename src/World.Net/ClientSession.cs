@@ -73,6 +73,9 @@ public sealed class ClientSession : IBlockReader, IDisposable
     /// <summary>Raised when the server unloads a chunk (out of view) or the view is reset.</summary>
     public event Action<ChunkPos>? ChunkRemoved;
 
+    /// <summary>Committed cue for the visual fall. The settled wood comes from normal chunk data.</summary>
+    public event Action<TreeFallView>? TreeFell;
+
     public void Connect()
     {
         var hello = new NetDataWriter();
@@ -182,6 +185,14 @@ public sealed class ClientSession : IBlockReader, IDisposable
                     ChunkChanged?.Invoke(pos);
                     foreach (var nb in BorderNeighbours(x, y, z)) if (Chunks.ContainsKey(nb)) ChunkChanged?.Invoke(nb);
                 }
+                break;
+            }
+            case Msg.TreeFall:
+            {
+                var tick = r.GetLong();
+                var trunk = new BlockPos(r.GetShort(), r.GetShort(), r.GetShort());
+                var direction = new Point(r.GetSByte(), r.GetSByte());
+                TreeFell?.Invoke(new TreeFallView(tick, trunk, direction, r.GetByte()));
                 break;
             }
             case Msg.Ack:

@@ -55,6 +55,9 @@ public static class BridgeGate
         foreach (var t in w.World.Generator.Trees())
             foreach (var (p, b) in w.World.Generator.TreeBlocks(t))
                 if (b == Block.Log && w.World.GetBlock(p) == Block.Log) units += Village.PlanksPerLog;
+        foreach (var tree in w.Sim.FelledTrees)
+        foreach (var pos in tree.Segments)
+            if (w.World.GetBlock(pos) == Block.FallenLog) units += Village.PlanksPerLog;
         foreach (var (p, _) in w.BlueprintOf(GameWorld.BridgeId).Blocks)
             if (w.World.GetBlock(p) == Block.Planks) units++;
         foreach (var (_, b, n) in w.Inventories.All())

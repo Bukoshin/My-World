@@ -2,6 +2,10 @@
 
 Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für Windows x64. Sie öffnet das Tal mit einem eingebauten Host und speichert unter `%APPDATA%\Unwritten Realms - Tal PC Preview\welt.db`.
 
+## Bäume fällen in v7
+
+Suche einen Baum im Wald östlich vom Dorf. Ziele auf den untersten Stammblock und baue ihn mit **Rechtsklick / B** im Baumodus ab. Der Baum kippt, wenn er in einer der vier Richtungen Platz zum Landen hat. Zerlege danach die liegenden Stammstücke, um Holz zu erhalten. NPC-Holzfäller nutzen dieselbe Regel. Für das LAN benötigen Host und Gäste v7.
+
 ## Charakter auswählen
 
 Beim ersten Start wählst du mit Maus, Tastatur oder Gamepad zwischen Mensch, Katzenmensch, Elf, Zwerg und Ork. Pro Volk gibt es vier Aussehensvarianten. Der Server speichert die Wahl pro Spieler-ID. Eine bekannte Spieler-ID behält ihr bisheriges Aussehen. In älteren Spielständen angelegte Spieler starten als Mensch.

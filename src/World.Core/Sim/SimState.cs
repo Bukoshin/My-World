@@ -65,6 +65,12 @@ public sealed class StructureState
 }
 
 /// <summary>Everything of the simulation that is not voxels, inventories, commands or events. Serialized as one document.</summary>
+public sealed class FelledTree
+{
+    public Point Trunk { get; set; }
+    public List<BlockPos> Segments { get; set; } = new();
+}
+
 public sealed class SimState
 {
     public long Tick { get; set; }
@@ -75,6 +81,7 @@ public sealed class SimState
     public List<NpcRecord> Npcs { get; set; } = new();
     public List<RepairTask> RepairTasks { get; set; } = new();
     public List<StructureState> Structures { get; set; } = new();
+    public List<FelledTree> FelledTrees { get; set; } = new();
 
     /// <summary>Animals (docs/KREATUREN.md). Old saves have none; they are added once on load.</summary>
     public List<CreatureRecord> Creatures { get; set; } = new();

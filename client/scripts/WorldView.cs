@@ -46,6 +46,35 @@ public partial class WorldView : Node3D
         _session = session;
         session.ChunkChanged += p => _dirty.Add(p);
         session.ChunkRemoved += Remove;
+        session.TreeFell += AnimateFall;
+    }
+
+    private void AnimateFall(TreeFallView fall)
+    {
+        var p = fall.Trunk;
+        var pivot = new Node3D { Position = new Vector3(p.X + 0.5f, p.Y, p.Z + 0.5f) };
+        var height = (float)fall.Segments;
+        var trunk = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(0.68f, height, 0.68f) },
+            Position = Vector3.Up * (height / 2f),
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = ColorOf(Block.Log) },
+        };
+        var crown = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(2.1f, 1.35f, 2.1f) },
+            Position = Vector3.Up * (height + 0.45f),
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = ColorOf(Block.Leaves) },
+        };
+        AddChild(pivot);
+        pivot.AddChild(trunk);
+        pivot.AddChild(crown);
+        var axis = new Vector3(fall.Direction.Z, 0, -fall.Direction.X);
+        var fallTween = CreateTween();
+        fallTween.TweenMethod(Callable.From<float>(angle => pivot.Quaternion = new Quaternion(axis, angle)),
+                0.07f, Mathf.Pi / 2f, 0.72f)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        fallTween.TweenCallback(Callable.From(pivot.QueueFree));
     }
 
     public override void _Process(double delta)
@@ -116,7 +145,7 @@ public partial class WorldView : Node3D
         Block.Stone => new Color(0.5f, 0.5f, 0.52f),
         Block.Sand => new Color(0.86f, 0.8f, 0.58f),
         Block.Water => new Color(0.2f, 0.45f, 0.8f, 0.6f),
-        Block.Log => new Color(0.42f, 0.3f, 0.18f),
+        Block.Log or Block.FallenLog => new Color(0.42f, 0.3f, 0.18f),
         Block.Leaves => new Color(0.2f, 0.45f, 0.2f),
         Block.Planks => new Color(0.75f, 0.58f, 0.34f),
         Block.Gravel => new Color(0.6f, 0.58f, 0.55f),
