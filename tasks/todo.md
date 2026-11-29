@@ -44,3 +44,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Befehlsjournal und Zustands-Hash angepasst
 - [x] Brückenreparatur und Prozessabbruchtest korrigiert
 - [x] 23 xUnit-Tests und beide Windows-Startvarianten geprüft (55 Prozessabbrüche).
+
+## PC-Vorschau „Das Tal“ (ChatGPT)
+
+- [x] Spielkern-Fixes in separatem Branch mit Dedicated Server und Godot-Client zusammengeführt
+- [x] 35 xUnit-Tests und Export-Rauchtests für lokalen Host, Dedicated Server und zweiten Client bestanden
+- [x] Startbare Windows-Vorschau mit LAN-Anleitung als ZIP erstellt

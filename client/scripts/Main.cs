@@ -49,7 +49,8 @@ public partial class Main : Node3D
             if (parts.Length > 1) port = int.Parse(parts[1], CultureInfo.InvariantCulture);
         }
         _smoke = Number(args, "--smoke=", -1);
-        if (args.Contains("--local")) _local = new LocalServer(ProjectSettings.GlobalizePath("user://welt.db"), port);
+        var localHost = args.Contains("--local") || (args.Length == 0 && !OS.HasFeature("editor"));
+        if (localHost) _local = new LocalServer(ProjectSettings.GlobalizePath("user://welt.db"), port);
 
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55, -30, 0), ShadowEnabled = true });
         AddChild(new WorldEnvironment

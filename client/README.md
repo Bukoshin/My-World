@@ -2,6 +2,12 @@
 
 Der Client des Vertical Slice: zeigt das Tal in der isometrischen 2,5D-Ansicht, steuert die eigene Figur, baut Blöcke ab und setzt sie, zeigt NPCs und Mitspieler und spricht mit NPCs. Die ganze Spiellogik liegt auf dem Server (`src/`), der Client zeichnet nur und schickt Eingaben.
 
+## Windows-PC-Vorschau
+
+Die [Startanleitung](PC-VORSCHAU.md) beschreibt den Doppelklick-Start und den LAN-Beitritt. Der Windows-Export nutzt den Preset `Windows PC` mit Godot 4.7.2 .NET und den passenden .NET-Exportvorlagen. Die separate C#-Solution im Client-Verzeichnis wird vom Godot-Exporter benötigt.
+
+Lokal geprüft wurden der Windows-x64-Release-Export, 35 xUnit-Tests und drei Headless-Starts der exportierten EXE. Der Client bestätigte je einen Abbau-Befehl im eingebauten Host, am Dedicated Server und als zweiter Client am per Standardstart geöffneten Host. Jeder Client lud 98 gemeshte Chunks und 24 NPCs. Im Test mit zwei Clients erschien außerdem der Mitspieler. Grafik, Gamepad am Gerät und mehrere physische PCs stehen noch aus.
+
 ## Starten am PC
 
 1. Server starten (eigenes Terminal, im Repo-Ordner):
