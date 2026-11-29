@@ -24,3 +24,15 @@ Begonnen vor dem S0-Gate auf Wunsch von Alex (2026-11-29), gebaut auf den Steam-
 ## Review Spielkern
 
 20 Tests grün, Gegenprobe (Pfad nicht gespeichert) lässt die Neustart-Tests scheitern, echte SIGKILL-Abbrüche ohne Abweichung. Offen: Wegfindung kostet beim Flussumweg ~39.000 Knoten, Budget in Knoten pro Schritt gedeckelt; hierarchische Wegfindung kommt in Phase 5.
+
+## Unabhängiges Review PR #12 (ChatGPT)
+
+- [x] PR-Diff und Projektvorgaben geprüft
+- [x] Lokale Tests, Gate und Prozessabbruchtest ausgeführt
+- [x] Befunde und Ergebnisse im [Reviewprotokoll](../docs/reviews/pr-12.md) dokumentiert
+
+## Korrekturen aus Review PR #12 (ChatGPT)
+
+- [x] Befehlsjournal und Zustands-Hash angepasst
+- [x] Brückenreparatur und Prozessabbruchtest korrigiert
+- [x] 23 xUnit-Tests und beide Windows-Startvarianten geprüft (55 Prozessabbrüche).

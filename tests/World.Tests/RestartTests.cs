@@ -57,6 +57,52 @@ public class RestartTests
     }
 
     [Fact]
+    public void SparseCommandIds_KeepTheSameResultsAndWindowAfterRestart()
+    {
+        using var dir = new TempDir();
+        using var store = new SqliteWorldStore(dir.Db);
+        var w = store.LoadOrCreate(42);
+        BridgeGate.Setup(w);
+        var p = BridgeGate.Targets(w.World.Generator).First();
+        var first = new Command(1, 1, CommandKind.Mine, p.X, p.Y, p.Z);
+        var later = first with { Id = 300 };
+        Assert.True(w.Apply(first).Applied);
+        Assert.Equal(EditError.NotMineable, w.Apply(later).Error);
+        store.Commit(w);
+
+        var loaded = store.LoadOrCreate(42);
+        Assert.Equal(StateCodec.Hash(w), StateCodec.Hash(loaded));
+        Assert.Equal(w.Apply(first), loaded.Apply(first));
+        Assert.Equal(w.Apply(later), loaded.Apply(later));
+
+        for (var i = 1; i < CommandLog.Window; i++)
+            loaded.Apply(later with { Id = later.Id + i * 2 });
+        store.Commit(loaded);
+
+        var trimmed = store.LoadOrCreate(42);
+        Assert.Equal(StateCodec.Hash(loaded), StateCodec.Hash(trimmed));
+        Assert.Equal(CommandLog.Window, trimmed.Commands.All().Count());
+        Assert.True(trimmed.Apply(first).Expired);
+        Assert.Equal(EditError.NotMineable, trimmed.Apply(later).Error);
+    }
+
+    [Fact]
+    public void StateHash_IncludesRejectedCommandErrors()
+    {
+        var first = GameWorld.CreateNew(42);
+        var second = GameWorld.CreateNew(42);
+        BridgeGate.Setup(first);
+        BridgeGate.Setup(second);
+        var p = BridgeGate.Targets(first.World.Generator).First();
+        var command = new Command(1, 1, CommandKind.Mine, p.X, -1, p.Z);
+        Assert.Equal(EditError.OutOfWorld, first.Apply(command).Error);
+        Assert.Equal(EditError.NotMineable, second.Apply(command with { Y = p.Y + 1 }).Error);
+        var hash = StateCodec.Hash(first);
+        Assert.Equal(64, hash.Length);
+        Assert.NotEqual(hash, StateCodec.Hash(second));
+    }
+
+    [Fact]
     public void EventIdsAndMemories_SurviveRestart()
     {
         using var dir = new TempDir();
