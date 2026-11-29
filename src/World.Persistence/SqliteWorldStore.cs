@@ -127,9 +127,13 @@ public sealed class SqliteWorldStore : IDisposable
             foreach (var c in w.Commands.New)
                 Run(cmd, ("$p", c.Player), ("$i", c.Id), ("$a", c.Result.Applied ? 1 : 0), ("$e", (int)c.Result.Error));
 
-        using (var cmd = Command(tx, "DELETE FROM commands WHERE player = $p AND id <= $max"))
-            foreach (var player in w.Commands.New.Select(c => c.Player).Distinct().ToList())
-                Run(cmd, ("$p", player), ("$max", w.Commands.LastId(player) - CommandLog.Window));
+        using (var cmd = Command(tx, """
+            DELETE FROM commands WHERE player = $p AND id < (
+                SELECT id FROM commands WHERE player = $p ORDER BY id DESC LIMIT 1 OFFSET $offset
+            )
+            """))
+            foreach (var player in w.Commands.New.Select(c => c.Player).Distinct())
+                Run(cmd, ("$p", player), ("$offset", CommandLog.Window - 1));
 
         using (var cmd = Command(tx, "INSERT INTO events(id, tick, kind, actor, structure, x, y, z) VALUES ($i, $t, $k, $a, $s, $x, $y, $z)"))
             foreach (var e in w.NewEvents)

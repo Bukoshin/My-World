@@ -221,7 +221,10 @@ public sealed class Village
 
         var feetY = _w.StandHeight(n.Pos);
         var candidates = _w.MissingBlocks(task.Structure)
-            .Where(m => m.Block == Block.Planks && EditRules.HasSupport(_w.World, m.Pos))
+            .Where(m => m.Block == Block.Planks)
+            .Where(m => _w.World.GetBlock(m.Pos) == Block.Air
+                ? EditRules.HasSupport(_w.World, m.Pos)
+                : EditRules.IsMineable(_w.World.GetBlock(m.Pos)))
             .OrderBy(m => m.Pos.Column.Manhattan(n.Pos)).ThenBy(m => m.Pos.X).ThenBy(m => m.Pos.Z).ToList();
         if (candidates.Count == 0) return true;
         var target = candidates[0];
@@ -233,7 +236,10 @@ public sealed class Village
         }
         if (--n.Timer > 0) return true;
         n.Timer = PlaceTicks;
-        _w.TryPlace(n.Id, target.Pos, Block.Planks);
+        if (_w.World.GetBlock(target.Pos) == Block.Air)
+            _w.TryPlace(n.Id, target.Pos, Block.Planks);
+        else
+            _w.TryMine(n.Id, target.Pos);
         return true;
     }
 

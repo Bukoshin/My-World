@@ -12,7 +12,7 @@ Gebaut auf den Steam-Frame-Budgets (D-012), ohne dass S0 schon gemessen ist. Der
 | `src/World.Persistence` | SQLite-Speicher (Design und Crash-Erkenntnisse aus S2): eine Transaktion pro Commit, exklusiver Schreiber, Acks erst nach Commit |
 | `src/World.Net` | Dedicated Server (D-014) und engine-freie Client-Sitzung auf LiteNetLib, Protokoll und Lehren aus S3 |
 | `src/World.Server` | Konsole: `serve` (Dedicated Server, 20 Hz), `lan` (Server plus Bots, Messung), `gate`, `crashtest N`, `paths` |
-| `tests/World.Tests` | 27 xUnit-Tests: je einer pro Gate-Schritt, dazu 7 Netzwerk-Tests über echtes UDP (Loopback) |
+| `tests/World.Tests` | 30 xUnit-Tests: Gate, Spielregeln, Persistenz, dazu 7 Netzwerk-Tests über echtes UDP (Loopback) |
 
 ## Das Tal
 
@@ -34,9 +34,9 @@ Fluss in Nord-Süd-Richtung (Achse 520 ± 40 m, 9 m breit), Holzbrücke bei z = 
 
 Laufzeit des Szenarios (1600 Schritte, Release, Cloud-VM): etwa 0,85 s, langsamster Schritt 46 ms. Die Reparatur ist nach rund 1100 Schritten fertig (gut 9 Minuten Spielzeit, weil der Holzfäller über die Furt laufen muss).
 
-**Echte Prozess-Kills** (`World.Server crashtest`, SIGKILL zu zufälligen Zeitpunkten, danach Laden und Vergleich mit dem Referenzlauf): 90 Kills in zwei Läufen (50 Kills zwischen Schritt 0 und 514, dann 40 Kills verteilt über den ganzen Lauf bis Schritt 1400, also auch während und nach der Reparatur), 0 Abweichungen, 0 verlorene Commits. Geprüft wird: Datei intakt, jeder gemeldete Commit ist da, Hash gleich dem Referenzlauf beim geladenen Schritt, und der Weiterlauf endet beim selben Hash wie der Referenzlauf.
+Die erste Linux-Messung mit `World.Server crashtest` verwendete SIGKILL nach zufälligen Wartezeiten. Für die beiden damaligen Läufe wurden 90 Prozessabbrüche, 0 Zustandsabweichungen und 0 verlorene bestätigte Commits berichtet. Die aktuelle Prüfung ist unten beschrieben.
 
-**Gegenprobe:** Wird der Pfad eines NPCs nicht mitgespeichert, fallen alle drei Neustart-Tests durch (der geladene Hash stimmt noch, aber der Weiterlauf weicht ab). Der Test prüft also wirklich den vollständigen Zustand und nicht nur das, was im Hash steht.
+In der ursprünglichen Gegenprobe führte das Weglassen der NPC-Pfade zu Abweichungen in allen drei Neustart-Tests. Die Tests vergleichen den geladenen Zustand und den Weiterlauf mit der Referenz.
 
 ## Dedicated Server
 
@@ -61,6 +61,10 @@ LAN-Messung (`lan 4 60`, 4 Bots laufen 5 m/s und bauen alle 0,5 s, Cloud-VM, Loo
 - **Keine NPC-Ebenen:** Bei 24 NPCs laufen alle aktiv. Die Ebenen aus S4 kommen mit Phase 3/5.
 - **Speicher:** Geänderte Chunks werden komplett gespeichert (Brotli), keine Paletten-Kompression. Ereignisse sind nur angehängt, nie geändert.
 - **Szenario-Treiber** liegt in `World.Core/Scenarios`, weil Tests, Crashtest und später die Admin-UI ihn nutzen.
+
+## Aktueller Prozessabbruchtest
+
+`crashtest` wählt pro Lauf einen reproduzierbaren Checkpoint. Der Kindprozess meldet den bestätigten Commit und wartet in der nächsten offenen Transaktion. Der Elternprozess beendet ihn hart, lädt die Datenbank und prüft Integrität, Tick, SHA-256-Hash und Weiterlauf. Ein vorzeitig beendeter Kindprozess zählt als Fehler. Der Test lässt sich unter Windows als Apphost und über `dotnet World.Server.dll` starten.
 
 ## Ausführen
 

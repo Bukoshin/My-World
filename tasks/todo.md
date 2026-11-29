@@ -25,6 +25,18 @@ Begonnen vor dem S0-Gate auf Wunsch von Alex (2026-11-29), gebaut auf den Steam-
 
 20 Tests grün, Gegenprobe (Pfad nicht gespeichert) lässt die Neustart-Tests scheitern, echte SIGKILL-Abbrüche ohne Abweichung. Offen: Wegfindung kostet beim Flussumweg ~39.000 Knoten, Budget in Knoten pro Schritt gedeckelt; hierarchische Wegfindung kommt in Phase 5.
 
+## Unabhängiges Review PR #12 (ChatGPT)
+
+- [x] PR-Diff und Projektvorgaben geprüft
+- [x] Lokale Tests, Gate und Prozessabbruchtest ausgeführt
+- [x] Befunde und Ergebnisse im [Reviewprotokoll](../docs/reviews/pr-12.md) dokumentiert
+
+## Korrekturen aus Review PR #12 (ChatGPT)
+
+- [x] Befehlsjournal und Zustands-Hash angepasst
+- [x] Brückenreparatur und Prozessabbruchtest korrigiert
+- [x] 23 xUnit-Tests und beide Windows-Startvarianten geprüft (55 Prozessabbrüche).
+
 ## Review Dedicated Server
 
 27 Tests grün, Netzwerk-Tests 8× wiederholt ohne Fehler, Gegenprobe (Veröffentlichen trotz gescheitertem Commit) erkannt. LAN-Messung mit 4 Bots: Tick p99 5,5 ms, 26 kbit/s pro Spieler. Offen: echte Konten, Messung auf echtem LAN mit Steam Frame.
