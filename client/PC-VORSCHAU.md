@@ -13,7 +13,11 @@ Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für W
 
 3. Ersetzt die Beispieladresse durch die des Hosts und verwendet unterschiedliche IDs (2, 3, 4). Wenn Windows nach Netzwerkzugriff fragt, reicht der Zugriff im privaten Netzwerk. Der geschlossene Host beendet die gemeinsame Sitzung.
 
-## Gelände formen in v4
+## Ego-Perspektive in v5
+
+Die Vorschau startet in der Ego-Perspektive. Mit **Maus** oder **rechtem Stick** siehst du dich um. Das Fadenkreuz zeigt die Richtung für Abbauen, Setzen und Geländewerkzeuge. Mit **F3** oder **Back** wechselst du zur 2,5D-Übersicht und zurück. **Esc** gibt in Ego die Maus frei. Linksklick fängt sie wieder ein.
+
+## Gelände formen
 
 Drück **F2** oder den **linken Stick**, um zwischen **Bauen**, **Absenken**, **Anheben** und **Ebnen** zu wechseln. Linksklick oder **A** wendet das ausgewählte Werkzeug auf die anvisierte Spalte an.
 

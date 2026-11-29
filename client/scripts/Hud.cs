@@ -15,6 +15,7 @@ public partial class Hud : CanvasLayer
     private Label _status = null!;
     private Label _help = null!;
     private Label _answer = null!;
+    private Label _aim = null!;
     private LineEdit _input = null!;
     private int _answers;
 
@@ -28,11 +29,12 @@ public partial class Hud : CanvasLayer
         _help = new Label
         {
             Position = new Vector2(16, 420), Visible = true,
-            Text = "WASD/Stick: gehen · Q/E, LB/RB: drehen · Mausrad/Trigger: Zoom\n" +
+            Text = "WASD/Linker Stick: gehen · Maus/Rechter Stick: umsehen · Mausrad/Trigger: Zoom\n" +
+                   "F3/Back: Ansicht wechseln · Esc: Maus freigeben · Q/E oder LB/RB: 2,5D drehen\n" +
                    "Rechtsklick/B: abbauen · Linksklick/A: setzen · R/Steuerkreuz rechts: Block wählen\n" +
                    "V/Rechter Stick drücken: unter dir abbauen · F2/linken Stick drücken: Geländewerkzeug wechseln\n" +
                    "T/X: mit NPC sprechen · C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
-                   "F/Back: Foveation · F1/Start: Hilfe",
+                   "F: Foveation · F1/Start: Hilfe",
         };
         _answer = new Label { Position = new Vector2(16, 300), AutowrapMode = TextServer.AutowrapMode.WordSmart, Size = new Vector2(700, 100) };
         _input = new LineEdit { Position = new Vector2(16, 260), Size = new Vector2(500, 32), Visible = false, PlaceholderText = DefaultQuestion };
@@ -42,6 +44,17 @@ public partial class Hud : CanvasLayer
             _input.Visible = false;
             _input.Text = "";
         };
+        _aim = new Label
+        {
+            Text = "+", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false,
+        };
+        AddChild(_aim);
+        _aim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+        _aim.OffsetLeft = -12;
+        _aim.OffsetRight = 12;
+        _aim.OffsetTop = -12;
+        _aim.OffsetBottom = 12;
         AddChild(_status);
         AddChild(_help);
         AddChild(_answer);
@@ -55,6 +68,8 @@ public partial class Hud : CanvasLayer
         _input.Visible = true;
         _input.GrabFocus();
     }
+
+    public void ShowAim(bool visible) => _aim.Visible = visible;
 
     public void ToggleHelp() => _help.Visible = !_help.Visible;
 

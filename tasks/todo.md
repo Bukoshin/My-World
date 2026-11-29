@@ -87,3 +87,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Absenken, Anheben und Ebnen serverseitig mit Edit- und Inventarregeln umgesetzt.
 - [x] Werkzeugwechsel und Höhenprobe mit Maus/Tastatur und Gamepad angebunden.
 - [x] 43 xUnit-Tests einschließlich Ressourcenbilanz, Bauwerksschutz und LAN-Persistenz bestanden. Windows-v4-Export und Start-Rauchtest erfolgreich.
+
+## Hauptansicht für die PC-Vorschau
+
+- [x] Alex hat Ego als Hauptansicht festgelegt. 2,5D bleibt eine umschaltbare Ansicht.
+- [x] Ego-Kamera und 2,5D-Umschaltung im exportierten Windows-Build geprüft. Der Rauchtest bestätigt Augenhöhe, simulierte Mausdrehung, Zoom in beiden Modi und eine bestätigte Blockänderung.
+- [ ] Sichtprüfung der Ego-Ansicht und Test mit physischem Gamepad.
