@@ -64,3 +64,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Automatisierte Abnahme für den Tiefbau (40 xUnit-Tests bestanden): Eine ungestützte Öffnung stürzt ein, derselbe Aushub bleibt mit wirksamen Stützen sicher. Das Entfernen einer tragenden Stütze kann einen Einsturz auslösen. Im LAN und nach Neustart stimmen Gelände und verbleibende Stützen überein.
 - [ ] Bäume beim Fällen sichtbar und physisch kippen lassen. Der Baum löst sich am Stammfuß und kommt auf dem Gelände als liegender Stamm zum Stillstand. Der Stamm kann danach zu Holz weiterverarbeitet werden. Spieler und NPC-Holzfäller sollen denselben Ablauf nutzen.
 - [ ] Im PC-Spieltest die Geländewerkzeuge und einen Baumfall am Hang prüfen. Im LAN denselben gefällten Baum auf beiden Clients und nach Neustart prüfen.
+
+## Kreaturen und Aufgabenverteilung
+
+- [x] Katalog für Nutztiere, Wildtiere, Monster und Bosse in [docs/KREATUREN.md](../docs/KREATUREN.md).
+- [ ] Claude: erster spielbarer Kreaturenumfang mit Huhn, Schaf, Reh und Wolf. [Übergabe](../docs/HANDOVER-KREATUREN.md).
+- [ ] Codex: Terrain und PC-Vorschau im eigenen Worktree weiterführen.
