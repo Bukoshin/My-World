@@ -52,7 +52,8 @@ public sealed class Inventories
             yield return (actor, block, count);
     }
 
-    internal IEnumerable<int> Dirty => _dirty.Order();
+    /// <summary>Actors whose items changed since the last commit.</summary>
+    public IEnumerable<int> Dirty => _dirty.Order();
 
     internal void ClearDirty() => _dirty.Clear();
 

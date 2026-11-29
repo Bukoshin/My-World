@@ -10,8 +10,9 @@ Gebaut auf den Steam-Frame-Budgets (D-012), ohne dass S0 schon gemessen ist. Der
 |---|---|
 | `src/World.Core` | Voxel-Tal (1 × 1 km, 64 m hoch, Chunks 32³ werden erst bei Zugriff erzeugt), Bauregeln, Befehle mit Idempotenz-Journal (aus S2), Inventare, Ereignisse mit stabiler ID, NPC-Datensätze, Dorfverhalten, Fallback-Dialog, Zustands-Hash |
 | `src/World.Persistence` | SQLite-Speicher (Design und Crash-Erkenntnisse aus S2): eine Transaktion pro Commit, exklusiver Schreiber, Acks erst nach Commit |
-| `src/World.Server` | Konsole: `gate` (Szenario mit Protokoll), `crashtest N` (echte Prozess-Kills), `paths` (Umweg-Messung). Netzwerk-Server folgt |
-| `tests/World.Tests` | 20 xUnit-Tests, davon je einer pro Gate-Schritt |
+| `src/World.Net` | Dedicated Server (D-014) und engine-freie Client-Sitzung auf LiteNetLib, Protokoll und Lehren aus S3 |
+| `src/World.Server` | Konsole: `serve` (Dedicated Server, 20 Hz), `lan` (Server plus Bots, Messung), `gate`, `crashtest N`, `paths` |
+| `tests/World.Tests` | 27 xUnit-Tests: je einer pro Gate-Schritt, dazu 7 Netzwerk-Tests über echtes UDP (Loopback) |
 
 ## Das Tal
 
@@ -36,6 +37,21 @@ Laufzeit des Szenarios (1600 Schritte, Release, Cloud-VM): etwa 0,85 s, langsams
 **Echte Prozess-Kills** (`World.Server crashtest`, SIGKILL zu zufälligen Zeitpunkten, danach Laden und Vergleich mit dem Referenzlauf): 90 Kills in zwei Läufen (50 Kills zwischen Schritt 0 und 514, dann 40 Kills verteilt über den ganzen Lauf bis Schritt 1400, also auch während und nach der Reparatur), 0 Abweichungen, 0 verlorene Commits. Geprüft wird: Datei intakt, jeder gemeldete Commit ist da, Hash gleich dem Referenzlauf beim geladenen Schritt, und der Weiterlauf endet beim selben Hash wie der Referenzlauf.
 
 **Gegenprobe:** Wird der Pfad eines NPCs nicht mitgespeichert, fallen alle drei Neustart-Tests durch (der geladene Hash stimmt noch, aber der Weiterlauf weicht ab). Der Test prüft also wirklich den vollständigen Zustand und nicht nur das, was im Hash steht.
+
+## Dedicated Server
+
+Ein Prozess hostet die Welt (`World.Server serve [db] [port]`), Clients verbinden sich per UDP. Der Server arbeitet einen Tick nach dem anderen ab (20 Hz): empfangen, Befehle anwenden, alle 10 Ticks ein Simulationsschritt (0,5 s Spielzeit), Commit, erst dann veröffentlichen.
+
+- **Nichts vor dem Commit:** Acks, Block-Deltas, Chunk-Snapshots und Inventare gehen erst raus, wenn der Commit durch ist. Scheitert er, bleibt alles zurück und der nächste Tick versucht es erneut (Vertrag S2/S3 aus #11).
+- **Chunks und Deltas** teilen sich pro Chunk einen geordneten Kanal (8 Weltkanäle, aus S3), so kann ein Delta seinen Chunk nie überholen. Sichtbereich 7 × 7 Chunk-Säulen, Budget 16 Chunks pro Spieler und 48 gesamt pro Tick.
+- **Bewegung** wie in S3 mit Tempolimit 8 m/s pro Tick-Anker, zusätzlich kann niemand in den Fluss oder in einen Baumstamm laufen.
+- **Befehle** haben eine Id pro Spieler. Der Client hält jeden Befehl bis zum Ack und sendet nach einem Reconnect oder Server-Neustart alle offenen in derselben Reihenfolge mit denselben Ids, der Server antwortet dann mit dem gespeicherten Ergebnis.
+- **Anmeldung** im Slice nur über Schlüssel, Spieler-Id und Name (LAN). Ein zweiter Login desselben Spielers wird abgelehnt. Echte Konten kommen mit Internet-Multiplayer.
+- **Dialog:** `Ask` an einen NPC in höchstens 8 m Entfernung, Antwort vorerst aus dem Fallback.
+
+Netzwerk-Tests (echtes UDP über Loopback): 4 Spieler mit vollem Sichtbereich und konsistenten Chunks nach Edits, Tempolimit und Flussgrenze, kein Ack und kein Delta bei fehlgeschlagenem Commit, Reconnect ohne doppelte Wirkung, doppelter Login abgelehnt, kaputte Pakete trennen nur den Absender, Server-Absturz mit Neustart (bestätigte Edits sind da, Ids laufen weiter), und das ganze Gate-Szenario über das Netz bis zur Antwort des Fischers. 8 Wiederholungen der Netzwerk-Tests liefen ohne Fehler. Gegenprobe: veröffentlicht der Server trotz gescheitertem Commit, schlägt der Commit-Test fehl.
+
+LAN-Messung (`lan 4 60`, 4 Bots laufen 5 m/s und bauen alle 0,5 s, Cloud-VM, Loopback): Server-Tick p50 0,62 ms, p99 5,5 ms, Maximum 28 ms bei 50 ms Budget. Commit p50 0,75 ms, Maximum 15 ms. Upload 26 kbit/s pro Spieler. Echte Netze mit Verlust hat S3 schon gemessen.
 
 ## Bewusste Vereinfachungen (für spätere PRs)
 
