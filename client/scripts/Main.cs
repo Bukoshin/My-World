@@ -12,19 +12,28 @@ namespace UnwrittenRealms.Client;
 /// <summary>
 /// Client of the vertical slice: connects to the dedicated server (or starts a local one),
 /// shows the valley in 2.5D, moves the player, mines and places blocks, talks to NPCs.
-/// Command line (after "--"): --server=HOST[:PORT] | --local, --id=N, --name=TEXT.
+/// Command line (after "--"): --server=HOST[:PORT] | --local, --id=N, --name=TEXT,
+/// --people=mensch|katzenmensch|elf|zwerg|ork (or 0..4) and --look=0..3 to skip the selection, --smoke=N.
+/// Without a saved choice for this id the character selection comes first.
 /// </summary>
 public partial class Main : Node3D
 {
     public const float WalkSpeed = 5f; // m/s, server allows up to 8
 
-    private ClientSession _session = null!;
+    private const string ProfilePath = "user://profil.cfg";
+
+    private ClientSession _session = null!; // created once people and look are known
+    private CharacterSelect? _select;
+    private (string Host, int Port, int Id, string Name) _login;
+    private People? _expectSmoke;
+    private int _selectStep;
+    private double _selectTimer;
     private LocalServer? _local;
     private WorldView _world = null!;
     private Entities _entities = null!;
     private CameraRig _rig = null!;
     private Hud _hud = null!;
-    private MeshInstance3D _avatar = null!;
+    private Node3D _avatar = null!;
     private MeshInstance3D _cursor = null!;
     private Vector3 _pos;
     private int _feetY;
@@ -72,11 +81,7 @@ public partial class Main : Node3D
         AddChild(_entities);
         AddChild(_rig);
         AddChild(_hud);
-        _avatar = new MeshInstance3D
-        {
-            Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.7f },
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.45f, 0.15f) },
-        };
+        _avatar = new Node3D(); // the figure is built once the server has confirmed people and look
         AddChild(_avatar);
         _cursor = new MeshInstance3D
         {
@@ -90,25 +95,78 @@ public partial class Main : Node3D
         };
         AddChild(_cursor);
 
-        _session = new ClientSession(host, port, id, name);
+        _login = (host, port, id, name);
+        _hud.Question += q => { if (_entities.NearestNpc(_pos, 6) is { } npc) _session?.Ask(npc, q); };
+        Foveation.Apply(GetViewport(), _foveation);
+
+        // Choice from the command line, else the saved one for this id (not in a smoke test), else the selection.
+        var chosen = ParsePeople(Text(args, "--people=", "")) is { } given ? (given, (byte)Math.Clamp(Number(args, "--look=", 0), 0, Peoples.Looks - 1)) : (_smoke < 0 ? LoadChoice(id) : null);
+        if (chosen is { } c) { StartSession(c.Item1, c.Item2); return; }
+        _hud.Visible = false;
+        _select = new CharacterSelect(People.Human, 0);
+        _select.Chosen += (people, look) =>
+        {
+            if (_smoke < 0) SaveChoice(id, people, look);
+            _select.QueueFree();
+            _select = null;
+            _hud.Visible = true;
+            StartSession(people, look);
+        };
+        AddChild(_select);
+    }
+
+    private void StartSession(People people, byte look)
+    {
+        _session = new ClientSession(_login.Host, _login.Port, _login.Id, _login.Name, people, look);
         _world.Attach(_session);
         _entities.Attach(_session);
-        _hud.Question += q => { if (_entities.NearestNpc(_pos, 6) is { } npc) _session.Ask(npc, q); };
-        Foveation.Apply(GetViewport(), _foveation);
     }
+
+    /// <summary>Remembered per player id, so the selection appears only before the first entry (the server keeps the real record).</summary>
+    private static (People, byte)? LoadChoice(int id)
+    {
+        var cfg = new ConfigFile();
+        if (cfg.Load(ProfilePath) != Error.Ok || !cfg.HasSection($"spieler_{id}")) return null;
+        var people = (int)cfg.GetValue($"spieler_{id}", "volk", 0);
+        var look = (int)cfg.GetValue($"spieler_{id}", "aussehen", 0);
+        return Peoples.IsValid((byte)people, (byte)look) ? ((People)people, (byte)look) : null;
+    }
+
+    private static void SaveChoice(int id, People people, byte look)
+    {
+        var cfg = new ConfigFile();
+        cfg.Load(ProfilePath);
+        cfg.SetValue($"spieler_{id}", "volk", (int)people);
+        cfg.SetValue($"spieler_{id}", "aussehen", (int)look);
+        cfg.Save(ProfilePath);
+    }
+
+    private static People? ParsePeople(string text) => text.ToLowerInvariant() switch
+    {
+        "" => null,
+        "mensch" or "human" or "0" => People.Human,
+        "katzenmensch" or "catfolk" or "1" => People.Catfolk,
+        "elf" or "2" => People.Elf,
+        "zwerg" or "dwarf" or "3" => People.Dwarf,
+        "ork" or "orc" or "4" => People.Orc,
+        _ => null,
+    };
 
     public override void _Process(double delta)
     {
+        if (_select != null) { if (_smoke >= 0) SmokeSelect(delta); return; }
+        if (_session == null) return;
         _session.Poll();
         if (_session.Connected && !_placed && _session.Chunks.Count > 0)
         {
             _feetY = _session.FeetY;
             _pos = new Vector3(_session.X, _feetY, _session.Z);
             _placed = true;
+            _avatar.AddChild(Figures.Build(_session.People, _session.Look)); // what the server saved, which may be an earlier choice
         }
         if (_placed) Walk((float)delta);
         if (_smoke >= 0) Smoke(delta);
-        _avatar.Position = _pos + new Vector3(0, 0.85f, 0);
+        _avatar.Position = _pos;
         _rig.Target = _pos;
         _world.Focus = _pos;
         UpdateCursor(out var hit);
@@ -213,7 +271,10 @@ public partial class Main : Node3D
         var ack = _smokeEdit > 0 && _session.Acks.TryGetValue(_smokeEdit, out var a) ? a.Flags.ToString() : "keins";
         GD.Print($"SMOKE connected={_session.Connected} chunks={_session.Chunks.Count} meshed={_world.ChunkCount} pending={_world.Pending} " +
                  $"npcs={_session.Npcs.Count} names={_session.Names.Count} ack={ack} wheel={_smokeZoom} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
-        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true ? 0 : 1);
+        var figure = _avatar.GetChildCount() > 0 ? _avatar.GetChild(0).Name.ToString() : "keine";
+        var peopleOk = _expectSmoke is not { } expected || (_session.People == expected && _session.Look == 3 && figure == $"Figur_{expected}_3");
+        GD.Print($"SMOKE-PEOPLE people={_session.People} look={_session.Look} figure={figure} selection={(_expectSmoke != null ? "gamepad" : "skipped")} ok={peopleOk}");
+        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true && peopleOk ? 0 : 1);
         _smoke = double.MaxValue;
     }
 
@@ -228,9 +289,26 @@ public partial class Main : Node3D
         return closer < before && _rig.ZoomSize > closer;
     }
 
+    /// <summary>
+    /// Smoke test of the selection with gamepad-style input only: right, right, A picks the elf,
+    /// down (lands on look 3, below the elf), right, A picks look 4, down, A enters. Checked after login.
+    /// </summary>
+    private void SmokeSelect(double delta)
+    {
+        _selectTimer -= delta;
+        if (_selectTimer > 0) return;
+        _selectTimer = 0.15;
+        string[] script = ["ui_right", "ui_right", "ui_accept", "ui_down", "ui_right", "ui_accept", "ui_down", "ui_accept"];
+        if (_selectStep >= script.Length) return;
+        _expectSmoke = People.Elf;
+        foreach (var pressed in new[] { true, false })
+            Input.ParseInputEvent(new InputEventAction { Action = script[_selectStep], Pressed = pressed });
+        _selectStep++;
+    }
+
     public override void _ExitTree()
     {
-        _session.Dispose();
+        _session?.Dispose();
         _local?.Stop();
     }
 

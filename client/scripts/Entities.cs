@@ -47,6 +47,12 @@ public partial class Entities : Node3D
     private void Place(int id, float x, float z, double delta, bool isPlayer, short? height = null)
     {
         if (!_figures.TryGetValue(id, out var f)) f = _figures[id] = Create(id, isPlayer);
+        // Players get their people's silhouette as soon as the server has sent it (with the name).
+        if (isPlayer && _session.Looks.TryGetValue(id, out var look) && f.Node.GetNodeOrNull($"Figur_{look.People}_{look.Look}") == null)
+        {
+            foreach (var child in f.Node.GetChildren()) if (child is MeshInstance3D or Node3D && child != f.Label) child.QueueFree();
+            f.Node.AddChild(Figures.Build(look.People, look.Look));
+        }
         var h = height is { } feetY ? feetY : Walkability.StandHeight(_session, Mathf.FloorToInt(x), Mathf.FloorToInt(z));
         var y = h < 1 ? f.Node.Position.Y : h;
         var target = new Vector3(x, y, z);
