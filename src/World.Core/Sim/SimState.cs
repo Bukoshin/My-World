@@ -1,0 +1,74 @@
+using World.Core.Voxel;
+
+namespace World.Core.Sim;
+
+public enum Job { Farmer, Woodcutter, Sawyer, Builder, Villager }
+
+public enum Phase { Rest, ToWork, Work, ToHome }
+
+/// <summary>
+/// The single persistent record of an NPC. Everything here is saved, including the current path,
+/// so a restarted server continues exactly where the committed state left off.
+/// </summary>
+public sealed class NpcRecord
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public Job Job { get; set; }
+    public int X { get; set; }
+    public int Z { get; set; }
+    public Point Home { get; set; }
+    public Point Work { get; set; }
+    public Phase Phase { get; set; }
+    public int Timer { get; set; }
+
+    /// <summary>Current walking goal and path. Path is null while not walking or when it must be replanned.</summary>
+    public Point? Goal { get; set; }
+    public List<Point>? Path { get; set; }
+    public int PathIndex { get; set; }
+    public long RetryTick { get; set; }
+
+    /// <summary>Job target: the tree a woodcutter fells.</summary>
+    public Point? Target { get; set; }
+    /// <summary>Where the NPC stands to work on its target.</summary>
+    public Point? Spot { get; set; }
+
+    public List<Memory> Memories { get; set; } = new();
+
+    public Point Pos => new(X, Z);
+}
+
+public sealed class PlayerState
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public int X { get; set; }
+    public int Z { get; set; }
+}
+
+public sealed class RepairTask
+{
+    public int Id { get; set; }
+    public int Structure { get; set; }
+    public long CreatedTick { get; set; }
+}
+
+public sealed class StructureState
+{
+    public int Id { get; set; }
+    public bool Damaged { get; set; }
+    public long LastRepairedTick { get; set; } = -1;
+}
+
+/// <summary>Everything of the simulation that is not voxels, inventories, commands or events. Serialized as one document.</summary>
+public sealed class SimState
+{
+    public long Tick { get; set; }
+    public ulong RngState { get; set; }
+    public long NextEventId { get; set; } = 1;
+    public int NextTaskId { get; set; } = 1;
+    public List<PlayerState> Players { get; set; } = new();
+    public List<NpcRecord> Npcs { get; set; } = new();
+    public List<RepairTask> RepairTasks { get; set; } = new();
+    public List<StructureState> Structures { get; set; } = new();
+}

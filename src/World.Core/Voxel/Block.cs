@@ -1,0 +1,36 @@
+namespace World.Core.Voxel;
+
+/// <summary>Block type ids. 0 is always air. Content will move to data files (data/) later.</summary>
+public static class Block
+{
+    public const ushort Air = 0;
+    public const ushort Stone = 1;
+    public const ushort Dirt = 2;
+    public const ushort Grass = 3;
+    public const ushort Sand = 4;
+    public const ushort Water = 5;
+    public const ushort Log = 6;
+    public const ushort Leaves = 7;
+    public const ushort Planks = 8;
+    public const ushort Gravel = 9;
+
+    /// <summary>Something one can stand on or attach a block to.</summary>
+    public static bool IsSolid(ushort b) => b is not (Air or Water or Leaves);
+
+    public static string Name(ushort b) => b switch
+    {
+        Air => "Luft", Stone => "Stein", Dirt => "Erde", Grass => "Gras", Sand => "Sand", Water => "Wasser",
+        Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", _ => $"Block {b}",
+    };
+}
+
+public readonly record struct Point(int X, int Z)
+{
+    public int Manhattan(Point o) => Math.Abs(X - o.X) + Math.Abs(Z - o.Z);
+    public int Chebyshev(Point o) => Math.Max(Math.Abs(X - o.X), Math.Abs(Z - o.Z));
+}
+
+public readonly record struct BlockPos(int X, int Y, int Z)
+{
+    public Point Column => new(X, Z);
+}

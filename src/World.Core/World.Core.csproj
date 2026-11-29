@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Engine-free game logic. No package references on purpose: the Godot client and the server both reference this. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="World.Persistence" />
+    <InternalsVisibleTo Include="World.Tests" />
+  </ItemGroup>
+</Project>

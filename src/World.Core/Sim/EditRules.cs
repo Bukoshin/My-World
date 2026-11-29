@@ -1,0 +1,32 @@
+using World.Core.Voxel;
+
+namespace World.Core.Sim;
+
+public enum EditError { None, UnknownActor, OutOfWorld, NotMineable, NotPlaceable, OutOfReach, NotEmpty, NoSupport, NoItem, Occupied }
+
+/// <summary>
+/// Building rules. Players and NPCs use exactly these, through <see cref="GameWorld.TryMine"/> and
+/// <see cref="GameWorld.TryPlace"/>: there is no other way to change a block.
+/// </summary>
+public static class EditRules
+{
+    public const int ReachHorizontal = 8;
+    public const int ReachVertical = 6;
+
+    public static bool IsPlaceable(ushort b) => b is Block.Stone or Block.Dirt or Block.Grass or Block.Sand or Block.Log or Block.Planks or Block.Gravel;
+
+    public static bool IsMineable(ushort b) => b is not (Block.Air or Block.Water);
+
+    /// <summary>Reach from the actor's feet (x, standY, z) to the block.</summary>
+    public static bool InReach(int ax, int standY, int az, BlockPos target)
+    {
+        long dx = target.X - ax, dz = target.Z - az;
+        return dx * dx + dz * dz <= ReachHorizontal * ReachHorizontal && Math.Abs(target.Y - standY) <= ReachVertical;
+    }
+
+    /// <summary>A new block must touch a solid block face (no floating blocks).</summary>
+    public static bool HasSupport(VoxelWorld world, BlockPos p) =>
+        Block.IsSolid(world.GetBlock(p.X + 1, p.Y, p.Z)) || Block.IsSolid(world.GetBlock(p.X - 1, p.Y, p.Z)) ||
+        Block.IsSolid(world.GetBlock(p.X, p.Y + 1, p.Z)) || Block.IsSolid(world.GetBlock(p.X, p.Y - 1, p.Z)) ||
+        Block.IsSolid(world.GetBlock(p.X, p.Y, p.Z + 1)) || Block.IsSolid(world.GetBlock(p.X, p.Y, p.Z - 1));
+}
