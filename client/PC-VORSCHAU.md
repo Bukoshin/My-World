@@ -13,6 +13,16 @@ Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für W
 
 3. Ersetzt die Beispieladresse durch die des Hosts und verwendet unterschiedliche IDs (2, 3, 4). Wenn Windows nach Netzwerkzugriff fragt, reicht der Zugriff im privaten Netzwerk. Der geschlossene Host beendet die gemeinsame Sitzung.
 
+## Tiefe Gruben und Tunnel in v3
+
+Grabe mit Rechtsklick oder B stufenweise in einen Hang. Mit C oder Steuerkreuz links blendest du das Gelände oberhalb der Schnittebene aus. Bild auf/ab beziehungsweise Steuerkreuz hoch/runter verschieben die Ebene. Mit V oder dem rechten Stick gräbst du unter deinen Füßen.
+
+Für eine Stütze brauchst du einen Stamm im Inventar. Wähle **Stütze** mit R oder Steuerkreuz rechts und setze sie mit Linksklick oder A auf tragfähigen Boden neben den geplanten Gang. Stützen lassen sich stapeln. Eine Stütze neben dem Gang sichert das benachbarte Feld, wenn sie auf Höhe der unteren oder oberen Gangzelle steht. Sichere den nächsten Abschnitt, bevor du tiefer gräbst.
+
+Ab drei Blöcken unter dem ursprünglichen Gelände kann loses Material lokal aus Decke oder Wand in einen ungestützten Gang oder eine Grube rutschen. Beim Entfernen einer Stütze wird die Umgebung neu geprüft. Baut eine Rampe mit Stufen von höchstens einem Block, damit ihr wieder herauskommt.
+
+Für den LAN-Beitritt brauchen Host und Gäste v3. Bestehende Spielstände können in v3 weiterverwendet werden.
+
 ## Was ihr ausprobieren könnt
 
 - WASD oder linker Stick zum Laufen. Rechtsklick oder B baut ab, Linksklick oder A setzt einen Block. Mit dem Mausrad oder den Triggern zoomst du. Mit V oder einem Druck auf den rechten Stick baust du direkt unter deiner Figur ab. F1 oder Start öffnet die Hilfe.

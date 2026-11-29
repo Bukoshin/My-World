@@ -13,7 +13,7 @@ public static class EditRules
     public const int ReachHorizontal = 8;
     public const int ReachVertical = 6;
 
-    public static bool IsPlaceable(ushort b) => b is Block.Stone or Block.Dirt or Block.Grass or Block.Sand or Block.Log or Block.Planks or Block.Gravel;
+    public static bool IsPlaceable(ushort b) => b is Block.Stone or Block.Dirt or Block.Grass or Block.Sand or Block.Log or Block.Planks or Block.Gravel or Block.Brace;
 
     public static bool IsMineable(ushort b) => b is not (Block.Air or Block.Water);
 

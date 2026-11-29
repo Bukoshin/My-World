@@ -13,6 +13,9 @@ public static class Block
     public const ushort Leaves = 7;
     public const ushort Planks = 8;
     public const ushort Gravel = 9;
+    public const ushort Brace = 10;
+
+    public static bool IsTerrain(ushort b) => b is Stone or Dirt or Grass or Sand or Gravel;
 
     /// <summary>Hides the faces of its neighbours (water does not, so the river bed stays visible).</summary>
     public static bool IsOpaque(ushort b) => b is not (Air or Water);
@@ -23,7 +26,7 @@ public static class Block
     public static string Name(ushort b) => b switch
     {
         Air => "Luft", Stone => "Stein", Dirt => "Erde", Grass => "Gras", Sand => "Sand", Water => "Wasser",
-        Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", _ => $"Block {b}",
+        Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", Brace => "Stütze", _ => $"Block {b}",
     };
 }
 

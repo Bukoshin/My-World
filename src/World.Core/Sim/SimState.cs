@@ -44,6 +44,7 @@ public sealed class PlayerState
     public string Name { get; set; } = "";
     public int X { get; set; }
     public int Z { get; set; }
+    public int? FeetY { get; set; }
 }
 
 public sealed class RepairTask

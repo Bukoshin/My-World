@@ -46,11 +46,12 @@ public sealed class ClientSession : IBlockReader, IDisposable
     public DisconnectReason? LastDisconnect { get; private set; }
     public float X { get; private set; }
     public float Z { get; private set; }
+    public short FeetY { get; private set; }
     public long ServerTick { get; private set; }
     public long BytesReceived => _net.Statistics.BytesReceived;
 
     public Dictionary<ChunkPos, ushort[]> Chunks { get; } = new();
-    public Dictionary<int, (float X, float Z)> Players { get; } = new();
+    public Dictionary<int, (float X, float Z, short FeetY)> Players { get; } = new();
     public Dictionary<int, (int X, int Z)> Npcs { get; } = new();
     public Dictionary<int, (Job Job, string Name)> Names { get; } = new();
     public Dictionary<ushort, int> Inventory { get; } = new();
@@ -133,7 +134,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
             case Msg.Welcome:
                 r.GetInt();
                 _lastId = Math.Max(_lastId, r.GetInt()); // ids keep increasing across sessions and restarts
-                (X, Z, ServerTick) = (r.GetFloat(), r.GetFloat(), r.GetLong());
+                (X, Z, FeetY, ServerTick) = (r.GetFloat(), r.GetFloat(), r.GetShort(), r.GetLong());
                 Welcomed = true;
                 foreach (var old in Chunks.Keys.ToList()) ChunkRemoved?.Invoke(old);
                 Chunks.Clear(); // the server streams the view again
@@ -181,7 +182,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
             {
                 ServerTick = r.GetLong();
                 Players.Clear();
-                for (int i = 0, n = r.GetByte(); i < n; i++) Players[r.GetInt()] = (r.GetFloat(), r.GetFloat());
+                for (int i = 0, n = r.GetByte(); i < n; i++) Players[r.GetInt()] = (r.GetFloat(), r.GetFloat(), r.GetShort());
                 Npcs.Clear();
                 for (int i = 0, n = r.GetUShort(); i < n; i++) Npcs[r.GetInt()] = (r.GetShort(), r.GetShort());
                 break;

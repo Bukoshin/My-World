@@ -27,6 +27,7 @@ public partial class Main : Node3D
     private MeshInstance3D _avatar = null!;
     private MeshInstance3D _cursor = null!;
     private Vector3 _pos;
+    private int _feetY;
     private Vector2 _facing = new(1, 0);
     private bool _placed;
     private int _selected;
@@ -101,7 +102,8 @@ public partial class Main : Node3D
         _session.Poll();
         if (_session.Connected && !_placed && _session.Chunks.Count > 0)
         {
-            _pos = new Vector3(_session.X, 0, _session.Z); // the server's spawn or last position
+            _feetY = _session.FeetY;
+            _pos = new Vector3(_session.X, _feetY, _session.Z);
             _placed = true;
         }
         if (_placed) Walk((float)delta);
@@ -137,26 +139,28 @@ public partial class Main : Node3D
             var dir = new Vector2(input.X, input.Y).Rotated(-_rig.Yaw);
             _facing = dir.Normalized();
             var next = new Vector2(_pos.X, _pos.Z) + dir * WalkSpeed * dt;
-            if (CanStand(next)) (_pos.X, _pos.Z) = (next.X, next.Y);
-            else if (CanStand(new Vector2(next.X, _pos.Z))) _pos.X = next.X; // slide along obstacles
-            else if (CanStand(new Vector2(_pos.X, next.Y))) _pos.Z = next.Y;
+            if (!TryWalk(next) && !TryWalk(new Vector2(next.X, _pos.Z)))
+                TryWalk(new Vector2(_pos.X, next.Y));
         }
-        var h = Walkability.StandHeight(_session, Mathf.FloorToInt(_pos.X), Mathf.FloorToInt(_pos.Z));
-        if (h != Walkability.NoGround) _pos.Y = Mathf.Lerp(_pos.Y, h, 1f - Mathf.Exp(-20f * dt));
+        var h = Walkability.SettleHeight(_session, Mathf.FloorToInt(_pos.X), Mathf.FloorToInt(_pos.Z), _feetY);
+        if (h != Walkability.NoGround) _feetY = h;
+        _pos.Y = Mathf.Lerp(_pos.Y, _feetY, 1f - Mathf.Exp(-20f * dt));
 
         _sendTimer -= dt;
         if (_sendTimer <= 0) { _session.Move(_pos.X, _pos.Z); _sendTimer = 1.0 / GameServer.TickHz; }
     }
 
-    private bool CanStand(Vector2 p)
+    private bool TryWalk(Vector2 next)
     {
-        int fromX = Mathf.FloorToInt(_pos.X), fromZ = Mathf.FloorToInt(_pos.Z);
-        int x = Mathf.FloorToInt(p.X), z = Mathf.FloorToInt(p.Y);
-        var to = Walkability.StandHeight(_session, x, z);
-        if (to == Walkability.NoGround) return false;
-        if (x == fromX && z == fromZ) return true;
-        var from = Walkability.StandHeight(_session, fromX, fromZ);
-        return from == Walkability.NoGround || Mathf.Abs(to - from) <= 1;
+        int x = Mathf.FloorToInt(next.X), z = Mathf.FloorToInt(next.Y);
+        if (x != Mathf.FloorToInt(_pos.X) || z != Mathf.FloorToInt(_pos.Z))
+        {
+            var height = Walkability.StepHeight(_session, x, z, _feetY);
+            if (height == Walkability.NoGround) return false;
+            _feetY = height;
+        }
+        (_pos.X, _pos.Z) = (next.X, next.Y);
+        return true;
     }
 
     /// <summary>Mouse in use: block under the mouse. Gamepad: the block two metres in front of the player.</summary>
@@ -181,7 +185,7 @@ public partial class Main : Node3D
     {
         var x = Mathf.FloorToInt(_pos.X);
         var z = Mathf.FloorToInt(_pos.Z);
-        var height = Walkability.StandHeight(_session, x, z);
+        var height = Walkability.SettleHeight(_session, x, z, _feetY);
         return height == Walkability.NoGround ? null : new BlockPos(x, height - 1, z);
     }
 
@@ -191,6 +195,7 @@ public partial class Main : Node3D
     private ushort? Selected()
     {
         var items = _session.Inventory.Where(kv => kv.Value > 0 && EditRules.IsPlaceable(kv.Key)).Select(kv => kv.Key).OrderBy(b => b).ToList();
+        if (_session.Inventory.TryGetValue(Block.Log, out var logs) && logs > 0) items.Add(Block.Brace);
         return items.Count == 0 ? null : items[_selected % items.Count];
     }
 

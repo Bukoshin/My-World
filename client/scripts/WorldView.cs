@@ -120,6 +120,7 @@ public partial class WorldView : Node3D
         Block.Leaves => new Color(0.2f, 0.45f, 0.2f),
         Block.Planks => new Color(0.75f, 0.58f, 0.34f),
         Block.Gravel => new Color(0.6f, 0.58f, 0.55f),
+        Block.Brace => new Color(0.76f, 0.47f, 0.24f),
         _ => new Color(1, 0, 1),
     };
 }

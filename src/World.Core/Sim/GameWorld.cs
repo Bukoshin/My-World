@@ -80,7 +80,7 @@ public sealed class GameWorld
         if (id <= 0 || id >= FirstNpcId) throw new ArgumentOutOfRangeException(nameof(id));
         var p = Player(id);
         if (p == null) Sim.Players.Add(p = new PlayerState { Id = id, Name = name });
-        (p.X, p.Z) = (at.X, at.Z);
+        (p.X, p.Z, p.FeetY) = (at.X, at.Z, StandHeight(at));
         Sim.Players.Sort((a, b) => a.Id.CompareTo(b.Id));
         return p;
     }
@@ -89,7 +89,22 @@ public sealed class GameWorld
     public void MovePlayer(int id, Point to)
     {
         var p = Player(id) ?? throw new InvalidOperationException($"Unknown player {id}.");
-        (p.X, p.Z) = (to.X, to.Z);
+        (p.X, p.Z, p.FeetY) = (to.X, to.Z, StandHeight(to));
+    }
+
+    public int PlayerHeight(PlayerState player) => player.FeetY ?? StandHeight(new Point(player.X, player.Z));
+
+    public bool TryStepPlayer(int id, Point to)
+    {
+        var player = Player(id) ?? throw new InvalidOperationException($"Unknown player {id}.");
+        if (player.X == to.X && player.Z == to.Z) return true;
+        var fromY = PlayerHeight(player);
+        var toY = fromY == Walkability.NoGround
+            ? StandHeight(to)
+            : Walkability.StepHeight(World, to.X, to.Z, fromY);
+        if (toY == Walkability.NoGround) return false;
+        (player.X, player.Z, player.FeetY) = (to.X, to.Z, toY);
+        return true;
     }
 
     /// <summary>Idempotent player command entry (ids per player, see <see cref="CommandLog"/>).</summary>
@@ -120,8 +135,12 @@ public sealed class GameWorld
         var exceptPlayer = actor < FirstNpcId ? actor : 0;
         if (AnyActor(a => a.X == p.X && a.Z == p.Z && a.Y - 1 == p.Y, exceptPlayer)) return EditError.Occupied;
         World.SetBlock(p.X, p.Y, p.Z, Block.Air);
-        Inventories.Add(actor, block, 1);
+        Inventories.Add(actor, block == Block.Brace ? Block.Log : block, 1);
         AfterEdit(actor, p, block, Block.Air);
+        if (block == Block.Brace || (Block.IsTerrain(block) &&
+            World.Generator.SurfaceHeight(p.X, p.Z) - p.Y >= Excavation.MinimumDepth - 1))
+            CollapseNear(actor, p);
+        SettlePlayers(p.Column);
         return EditError.None;
     }
 
@@ -130,15 +149,48 @@ public sealed class GameWorld
         if (!TryGetFeet(actor, out var feet)) return EditError.UnknownActor;
         if (!VoxelWorld.InBounds(p.X, p.Y, p.Z)) return EditError.OutOfWorld;
         if (!EditRules.IsPlaceable(block)) return EditError.NotPlaceable;
-        if (Inventories.Count(actor, block) <= 0) return EditError.NoItem;
+        var material = block == Block.Brace ? Block.Log : block;
+        if (Inventories.Count(actor, material) <= 0) return EditError.NoItem;
         if (World.GetBlock(p) != Block.Air) return EditError.NotEmpty;
         if (!EditRules.InReach(feet.X, feet.Y, feet.Z, p)) return EditError.OutOfReach;
-        if (!EditRules.HasSupport(World, p)) return EditError.NoSupport;
+        if (block == Block.Brace ? !Excavation.IsAnchored(World, p) : !EditRules.HasSupport(World, p))
+            return EditError.NoSupport;
         if (AnyActor(a => a.X == p.X && a.Z == p.Z && (p.Y == a.Y || p.Y == a.Y + 1))) return EditError.Occupied;
         World.SetBlock(p.X, p.Y, p.Z, block);
-        Inventories.Add(actor, block, -1);
+        Inventories.Add(actor, material, -1);
         AfterEdit(actor, p, Block.Air, block);
+        SettlePlayers(p.Column);
         return EditError.None;
+    }
+
+    private void CollapseNear(int actor, BlockPos edit)
+    {
+        foreach (var opening in Excavation.NearbyOpenings(edit))
+        {
+            if (Excavation.FindLooseMaterial(World, opening) is not { } source) continue;
+            if (AnyActor(a => a.Column == opening.Column && (opening.Y == a.Y || opening.Y == a.Y + 1)
+                || a.Column == source.Column && source.Y == a.Y - 1)) continue;
+
+            var material = World.GetBlock(source);
+            World.SetBlock(source.X, source.Y, source.Z, Block.Air);
+            World.SetBlock(opening.X, opening.Y, opening.Z, material);
+            AfterEdit(actor, source, material, Block.Air);
+            AfterEdit(actor, opening, Block.Air, material);
+            SettlePlayers(source.Column);
+            if (opening.Column != edit.Column) SettlePlayers(opening.Column);
+        }
+    }
+
+    private void SettlePlayers(Point column)
+    {
+        foreach (var player in Sim.Players)
+        {
+            if (player.X != column.X || player.Z != column.Z) continue;
+            var fromY = PlayerHeight(player);
+            if (fromY == Walkability.NoGround) continue;
+            var settled = Walkability.SettleHeight(World, column.X, column.Z, fromY);
+            if (settled != Walkability.NoGround) player.FeetY = settled;
+        }
     }
 
     private void AfterEdit(int actor, BlockPos p, ushort before, ushort after)
@@ -237,7 +289,7 @@ public sealed class GameWorld
         feet = default;
         Point? at = actor < FirstNpcId ? Player(actor) is { } pl ? new Point(pl.X, pl.Z) : null : Npc(actor)?.Pos;
         if (at is not { } a) return false;
-        var y = StandHeight(a);
+        var y = actor < FirstNpcId ? PlayerHeight(Player(actor)!) : StandHeight(a);
         if (y == Walkability.NoGround) return false;
         feet = new BlockPos(a.X, y, a.Z);
         return true;

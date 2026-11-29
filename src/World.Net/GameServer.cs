@@ -158,7 +158,7 @@ public sealed class GameServer : IDisposable
         m.AnchorTick = -1;
         var c = new Client(peer, id);
         _clients[peer.Id] = c;
-        _w.Reset(); _w.Put((byte)Msg.Welcome); _w.Put(id); _w.Put(World.Commands.LastId(id)); _w.Put(m.X); _w.Put(m.Z); _w.Put(World.Tick);
+        _w.Reset(); _w.Put((byte)Msg.Welcome); _w.Put(id); _w.Put(World.Commands.LastId(id)); _w.Put(m.X); _w.Put(m.Z); _w.Put((short)World.PlayerHeight(player)); _w.Put(World.Tick);
         peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
         SendInventory(c);
     }
@@ -221,9 +221,8 @@ public sealed class GameServer : IDisposable
         float dx = x - m.AnchorX, dz = z - m.AnchorZ, d = MathF.Sqrt(dx * dx + dz * dz);
         if (d > maxStep) { x = m.AnchorX + dx / d * maxStep; z = m.AnchorZ + dz / d * maxStep; PositionsClamped++; }
         var column = new Point((int)MathF.Floor(x), (int)MathF.Floor(z));
-        if (World.StandHeight(column) == Walkability.NoGround) { PositionsClamped++; return; }
+        if (!World.TryStepPlayer(player, column)) { PositionsClamped++; return; }
         (m.X, m.Z) = (x, z);
-        World.MovePlayer(player, column);
     }
 
     // ---- World data. ----
@@ -280,7 +279,7 @@ public sealed class GameServer : IDisposable
 
         _w.Reset(); _w.Put((byte)Msg.Entities); _w.Put(World.Tick);
         _w.Put((byte)players.Count);
-        foreach (var id in players) { var m = _motion[id]; _w.Put(id); _w.Put(m.X); _w.Put(m.Z); }
+        foreach (var id in players) { var m = _motion[id]; _w.Put(id); _w.Put(m.X); _w.Put(m.Z); _w.Put((short)World.PlayerHeight(World.Player(id)!)); }
         _w.Put((ushort)npcs.Count);
         foreach (var n in npcs) { _w.Put(n.Id); _w.Put((short)n.X); _w.Put((short)n.Z); }
         c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);

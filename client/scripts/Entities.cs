@@ -22,7 +22,7 @@ public partial class Entities : Node3D
         if (_session == null) return;
         var seen = new HashSet<int>();
         foreach (var (id, p) in _session.Npcs) { seen.Add(id); Place(id, p.X + 0.5f, p.Z + 0.5f, delta, isPlayer: false); }
-        foreach (var (id, p) in _session.Players) { seen.Add(id); Place(id, p.X, p.Z, delta, isPlayer: true); }
+        foreach (var (id, p) in _session.Players) { seen.Add(id); Place(id, p.X, p.Z, delta, isPlayer: true, p.FeetY); }
         foreach (var id in new List<int>(_figures.Keys))
         {
             if (seen.Contains(id)) continue;
@@ -44,11 +44,11 @@ public partial class Entities : Node3D
         return best;
     }
 
-    private void Place(int id, float x, float z, double delta, bool isPlayer)
+    private void Place(int id, float x, float z, double delta, bool isPlayer, short? height = null)
     {
         if (!_figures.TryGetValue(id, out var f)) f = _figures[id] = Create(id, isPlayer);
-        var h = Walkability.StandHeight(_session, Mathf.FloorToInt(x), Mathf.FloorToInt(z));
-        var y = h == Walkability.NoGround ? f.Node.Position.Y : h;
+        var h = height is { } feetY ? feetY : Walkability.StandHeight(_session, Mathf.FloorToInt(x), Mathf.FloorToInt(z));
+        var y = h < 1 ? f.Node.Position.Y : h;
         var target = new Vector3(x, y, z);
         f.Node.Position = f.Node.Position.DistanceTo(target) > 6 ? target : f.Node.Position.Lerp(target, 1f - Mathf.Exp(-6f * (float)delta));
         if (_session.Names.TryGetValue(id, out var n)) f.Label.Text = n.Name;

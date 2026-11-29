@@ -56,3 +56,11 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Mausrad auf einzelne Zoomschritte umgestellt. Trigger bleiben stufenlos.
 - [x] Abbau unter der eigenen Figur freigegeben und auf V sowie den rechten Stick gelegt.
 - [x] 36 xUnit-Tests bestanden. Exportierte EXE bestätigte den Abbau am lokalen Host und verarbeitete simulierte Radimpulse in beide Richtungen.
+
+## Spieltest-Feedback zur nächsten PC-Vorschau
+
+- [ ] Bodenbearbeitung an Valheim anlehnen. Oberfläche gezielt absenken, anheben und ebnen. Erde, Sand und Geröll als Gelände behandeln. Tiefe Gruben und Tunnel bleiben über eine eigene Grabaktion möglich (von Alex bestätigt).
+- [x] Stützpflicht für tiefe Gruben und Tunnel umgesetzt. Stützen sichern Decken und Wände, unzureichend gestützte Bereiche können einstürzen. Der Server berechnet die Folgen von Aushub und entfernten Stützen, damit alle Clients denselben Zustand sehen und Einstürze im Spielstand erhalten bleiben.
+- [x] Automatisierte Abnahme für den Tiefbau (40 xUnit-Tests bestanden): Eine ungestützte Öffnung stürzt ein, derselbe Aushub bleibt mit wirksamen Stützen sicher. Das Entfernen einer tragenden Stütze kann einen Einsturz auslösen. Im LAN und nach Neustart stimmen Gelände und verbleibende Stützen überein.
+- [ ] Bäume beim Fällen sichtbar und physisch kippen lassen. Der Baum löst sich am Stammfuß und kommt auf dem Gelände als liegender Stamm zum Stillstand. Der Stamm kann danach zu Holz weiterverarbeitet werden. Spieler und NPC-Holzfäller sollen denselben Ablauf nutzen.
+- [ ] Im PC-Spieltest die Geländewerkzeuge und einen Baumfall am Hang prüfen. Im LAN denselben gefällten Baum auf beiden Clients und nach Neustart prüfen.
