@@ -25,19 +25,20 @@ public static class GreedyMesher
     private const int S = Chunk.Size;
     private const int P = S + 2;
 
-    public static (MeshData Opaque, MeshData Water) Build(IBlockReader world, ChunkPos pos, int cutY = NoCut)
+    public static (MeshData Opaque, MeshData Water) Build(IBlockReader world, ChunkPos pos, int cutY = NoCut, bool smoothGround = false)
     {
         var padded = Pad(world, pos, cutY);
         var opaque = new MeshData();
         var water = new MeshData();
         var mask = new ushort[S * S];
+        var smoothing = smoothGround && cutY == NoCut ? new SurfaceSmoothing(world, pos) : null;
         for (var d = 0; d < 3; d++)
         {
             int u = (d + 1) % 3, v = (d + 2) % 3;
             foreach (var sign in stackalloc[] { 1, -1 })
                 for (var slice = 0; slice < S; slice++)
                 {
-                    FillMask(padded, mask, d, u, v, slice, sign);
+                    FillMask(padded, mask, d, u, v, slice, sign, opaque, smoothing);
                     EmitQuads(opaque, water, mask, d, u, v, slice, sign);
                 }
         }
@@ -64,7 +65,7 @@ public static class GreedyMesher
     internal static bool FaceVisible(ushort block, ushort neighbour) =>
         block != Block.Air && neighbour != block && !(Block.IsOpaque(neighbour) && block != Block.Water) && !(block == Block.Water && neighbour != Block.Air);
 
-    private static void FillMask(ushort[] padded, ushort[] mask, int d, int u, int v, int slice, int sign)
+    private static void FillMask(ushort[] padded, ushort[] mask, int d, int u, int v, int slice, int sign, MeshData opaque, SurfaceSmoothing? smoothing)
     {
         Span<int> a = stackalloc int[3];
         for (var j = 0; j < S; j++)
@@ -74,7 +75,8 @@ public static class GreedyMesher
             var block = padded[PIndex(a[0], a[1], a[2])];
             a[d] = slice + sign;
             var neighbour = padded[PIndex(a[0], a[1], a[2])];
-            mask[i + j * S] = FaceVisible(block, neighbour) ? block : Block.Air;
+            mask[i + j * S] = FaceVisible(block, neighbour) &&
+                smoothing?.TryEmit(opaque, d, u, v, slice, i, j, sign, block) != true ? block : Block.Air;
         }
     }
 

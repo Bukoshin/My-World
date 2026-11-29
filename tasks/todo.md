@@ -118,3 +118,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Bodenbearbeitung als standardmäßiges Flächenwerkzeug. Gezielter Einzelblockabbau bleibt im Baumodus.
 - [x] 68 xUnit-Tests einschließlich Flächenwirkung, geschützten Nachbarzellen, Materialbilanz und LAN-Persistenz bestanden.
 - [x] Einen festen Paketnamen und die Regeln zur Archivierung in [PC-BUILDS.md](../docs/PC-BUILDS.md) dokumentiert.
+
+## Geländeoberfläche
+
+- [x] Freie Höhenübergänge über einen Block visuell geglättet. Gemeinsame Eckpunkte verhindern Spalten an Chunkgrenzen, auch nach Änderungen.
+- [x] 70 xUnit-Tests bestanden. Meshing-Tests prüfen gemeinsame Hangkanten und erhaltene Kanten bei Bauwerken und Schnittebene.
+- [ ] Grafischer Spieltest, insbesondere das Gefühl beim Laufen an abgerundeten Kanten.

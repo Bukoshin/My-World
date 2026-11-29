@@ -33,7 +33,7 @@ Die Vorschau startet mit dem Flächenwerkzeug **Absenken**. Rechtsklick oder B a
 - **Ebnen** arbeitet pro Anwendung bis zu eine Schicht in Richtung Zielhöhe. **Rechtsklick / B** übernimmt die Höhe der anvisierten Oberfläche.
 - Im Modus **Bauen und Einzelblockabbau** kannst du einzelne Bauteile setzen und abbauen. **V / rechten Stick drücken** gräbt gezielt unter der Figur. Fels, Wasser und Bauwerke lassen sich mit den Flächenwerkzeugen nicht verändern.
 
-Die sichtbaren Stufen und der Tiefbau basieren weiterhin auf dem Voxelraster.
+Bei freiem Gelände werden Übergänge von einer Höhenstufe als schräge Flächen dargestellt. Steile Kanten, Bauwerke und die Schnittebene im Tiefbau behalten ihre klaren Kanten. Reichweite, Material, Kollision und Spielstände folgen weiterhin dem Voxelraster.
 
 ## Tiefe Gruben und Tunnel
 

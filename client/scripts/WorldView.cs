@@ -44,8 +44,12 @@ public partial class WorldView : Node3D
     public void Attach(ClientSession session)
     {
         _session = session;
-        session.ChunkChanged += p => _dirty.Add(p);
-        session.ChunkRemoved += Remove;
+        session.ChunkChanged += MarkSurfaceNeighbors;
+        session.ChunkRemoved += p =>
+        {
+            Remove(p);
+            MarkSurfaceNeighbors(p);
+        };
         session.TreeFell += AnimateFall;
     }
 
@@ -95,6 +99,18 @@ public partial class WorldView : Node3D
         tween.TweenCallback(Callable.From(pivot.QueueFree));
     }
 
+    private void MarkSurfaceNeighbors(ChunkPos center)
+    {
+        if (_session == null) return;
+        for (var z = -1; z <= 1; z++)
+        for (var x = -1; x <= 1; x++)
+        for (var y = 0; y < VoxelWorld.SizeY / Chunk.Size; y++)
+        {
+            var neighbor = new ChunkPos(center.X + x, y, center.Z + z);
+            if (_session.Chunks.ContainsKey(neighbor)) _dirty.Add(neighbor);
+        }
+    }
+
     public override void _Process(double delta)
     {
         if (_session == null || _dirty.Count == 0) return;
@@ -104,7 +120,7 @@ public partial class WorldView : Node3D
         {
             _dirty.Remove(pos);
             if (!_session.Chunks.ContainsKey(pos)) continue;
-            var (opaque, water) = GreedyMesher.Build(_session, pos, _cutY);
+            var (opaque, water) = GreedyMesher.Build(_session, pos, _cutY, smoothGround: true);
             Apply(pos, opaque, water);
         }
     }
