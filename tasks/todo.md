@@ -104,5 +104,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 ## Baumfäll-Vorschau v7
 
 - [x] Spieler und NPCs fällen am Stammfuß. Persistierte liegende Segmente liefern das Holz erst beim Zerlegen.
-- [x] 66 Tests bestanden. LAN-Abnahme prüft Wiederholung nach fehlgeschlagenem Commit, identischen Fallhinweis auf beiden Clients und persistenten Zustand.
+- [x] 67 Tests bestanden. Geprüft sind blockierte Fallrichtungen ohne Welt- oder Inventaränderung, Holzertrag beim Zerlegen ohne doppelte Vergabe, identische LAN-Fallhinweise nach erfolgreichem Commit und Persistenz.
 - [ ] Sicht- und Spieltest am PC, besonders fallende Bäume am Hang und neben Hindernissen.

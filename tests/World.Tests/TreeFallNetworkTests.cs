@@ -9,6 +9,36 @@ namespace World.Tests;
 public class TreeFallNetworkTests
 {
     [Fact]
+    public void BlockedFall_LeavesTheTreeAndInventoryUnchanged()
+    {
+        var w = GameWorld.CreateNew(42);
+        w.Sim.Npcs.Clear();
+        var generator = w.World.Generator;
+        var tree = generator.Trees().First();
+        var source = generator.TreeBlocks(tree).ToList();
+        var root = source[0].Pos;
+        var at = Enumerable.Range(2, 5).Select(dx => new Point(tree.X - dx, tree.Z))
+            .First(p => w.StandHeight(p) != Walkability.NoGround);
+        w.AddPlayer(1, "Alex", at);
+
+        Point[] directions = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
+        foreach (var direction in directions)
+        {
+            var column = new Point(root.X + direction.X, root.Z + direction.Z);
+            w.World.SetBlock(column.X, root.Y + 3, column.Z, Block.Stone);
+            w.Nav.UpdateColumn(column);
+        }
+
+        var before = StateCodec.Hash(w);
+        var emitted = false;
+        w.TreeFelled += (_, _, _) => emitted = true;
+        Assert.Equal(EditError.NoSupport, w.TryMine(1, root));
+        Assert.False(emitted);
+        Assert.Equal(before, StateCodec.Hash(w));
+        Assert.Empty(w.Sim.FelledTrees);
+    }
+
+    [Fact]
     public void FallCueAndSettledWood_ArePublishedOnlyAfterCommit()
     {
         using var f = new NetFixture();
@@ -47,6 +77,19 @@ public class TreeFallNetworkTests
         Assert.Equal(1, Math.Abs(fall.Direction.X) + Math.Abs(fall.Direction.Z));
         Assert.Equal(Block.Air, b.GetBlock(root.X, root.Y, root.Z));
         Assert.Equal(0, a.Inventory.GetValueOrDefault(Block.Log));
+
+        var segments = Assert.Single(w.Sim.FelledTrees).Segments;
+        Assert.Equal(fall.Segments, segments.Count);
+        Assert.All(segments, p => Assert.Equal(Block.FallenLog, w.World.GetBlock(p)));
+        var harvested = segments[0];
+        var harvest = a.Edit(CommandKind.Mine, harvested);
+        f.Run(until: () => a.Acks.ContainsKey(harvest) && a.Inventory.GetValueOrDefault(Block.Log) == 1
+            && b.GetBlock(harvested.X, harvested.Y, harvested.Z) == Block.Air);
+        Assert.Equal(AckFlags.Applied, a.Acks[harvest].Flags);
+        var repeated = a.Edit(CommandKind.Mine, harvested);
+        f.Run(until: () => a.Acks.ContainsKey(repeated));
+        Assert.Equal((AckFlags.None, EditError.NotMineable), a.Acks[repeated]);
+        Assert.Equal(1, a.Inventory.GetValueOrDefault(Block.Log));
 
         f.Run(ticks: 20);
         f.AssertConsistent(a);
