@@ -12,7 +12,8 @@ Gebaut auf den Steam-Frame-Budgets (D-012), ohne dass S0 schon gemessen ist. Der
 | `src/World.Persistence` | SQLite-Speicher (Design und Crash-Erkenntnisse aus S2): eine Transaktion pro Commit, exklusiver Schreiber, Acks erst nach Commit |
 | `src/World.Net` | Dedicated Server (D-014) und engine-freie Client-Sitzung auf LiteNetLib, Protokoll und Lehren aus S3 |
 | `src/World.Server` | Konsole: `serve` (Dedicated Server, 20 Hz), `lan` (Server plus Bots, Messung), `gate`, `crashtest N`, `paths` |
-| `tests/World.Tests` | 30 xUnit-Tests: Gate, Spielregeln, Persistenz, dazu 7 Netzwerk-Tests über echtes UDP (Loopback) |
+| `tests/World.Tests` | 35 xUnit-Tests: Gate, Spielregeln, Persistenz, 7 Netzwerk-Tests über echtes UDP (Loopback), 5 für Mesher und Raycast |
+| `client/` | Godot-4.7.2-Client, siehe `client/README.md` |
 
 ## Das Tal
 

@@ -11,7 +11,7 @@ public static class Walkability
     /// Leaves above count as canopy, not as ground: one walks under a tree crown, not on it.
     /// Water or a tree trunk on top makes the column unwalkable. Two air blocks of headroom are required.
     /// </summary>
-    public static int StandHeight(VoxelWorld world, int x, int z)
+    public static int StandHeight(IBlockReader world, int x, int z)
     {
         var air = 0;
         for (var y = VoxelWorld.SizeY - 1; y >= 0; y--)

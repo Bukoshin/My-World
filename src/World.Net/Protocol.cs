@@ -45,6 +45,8 @@ public static class Protocol
     public const string Key = "unwritten-realms-slice-1";
     public const int MaxNameLength = 32;
     public const int MaxTextLength = 400;
+    /// <summary>Job byte in <see cref="Msg.Names"/> that marks a player instead of an NPC.</summary>
+    public const byte PlayerJob = 255;
 
     public static void Put(this NetDataWriter w, ChunkPos p) { w.Put((short)p.X); w.Put((short)p.Y); w.Put((short)p.Z); }
     public static ChunkPos GetChunkPos(this NetDataReader r) => new(r.GetShort(), r.GetShort(), r.GetShort());

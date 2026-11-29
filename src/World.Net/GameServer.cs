@@ -269,11 +269,12 @@ public sealed class GameServer : IDisposable
         var players = _clients.Values.Where(o => o != c).Select(o => o.Player).ToList();
         var npcs = World.Sim.Npcs.Where(n => n.Pos.Chebyshev(here) <= EntityRadius).ToList();
 
-        var unnamed = npcs.Where(n => c.Named.Add(n.Id)).ToList();
+        var unnamed = npcs.Where(n => c.Named.Add(n.Id)).Select(n => (n.Id, Job: (byte)n.Job, n.Name))
+            .Concat(players.Where(id => c.Named.Add(id)).Select(id => (Id: id, Job: Protocol.PlayerJob, World.Player(id)!.Name))).ToList();
         if (unnamed.Count > 0)
         {
             _w.Reset(); _w.Put((byte)Msg.Names); _w.Put((ushort)unnamed.Count);
-            foreach (var n in unnamed) { _w.Put(n.Id); _w.Put((byte)n.Job); _w.Put(n.Name, Protocol.MaxNameLength); }
+            foreach (var n in unnamed) { _w.Put(n.Id); _w.Put(n.Job); _w.Put(n.Name, Protocol.MaxNameLength); }
             c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
         }
 

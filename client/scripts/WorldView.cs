@@ -1,0 +1,125 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using World.Core.Voxel;
+using World.Net;
+
+namespace UnwrittenRealms.Client;
+
+/// <summary>
+/// Turns the chunks the server streamed into meshes. Remeshing is queued and limited per frame,
+/// nearest chunks first, so a burst of chunks or deltas never blows the frame budget (11.1 ms on the Steam Frame).
+/// </summary>
+public partial class WorldView : Node3D
+{
+    public const int MeshesPerFrame = 4;
+
+    private readonly Dictionary<ChunkPos, (MeshInstance3D Opaque, MeshInstance3D Water)> _nodes = new();
+    private readonly HashSet<ChunkPos> _dirty = new();
+    private StandardMaterial3D _material = null!;
+    private StandardMaterial3D _waterMaterial = null!;
+    private ClientSession? _session;
+    private int _cutY = GreedyMesher.NoCut;
+
+    public int ChunkCount => _nodes.Count;
+    public int Pending => _dirty.Count;
+    public Vector3 Focus { get; set; }
+
+    public int CutY
+    {
+        get => _cutY;
+        set { _cutY = value; foreach (var p in _nodes.Keys) _dirty.Add(p); }
+    }
+
+    public override void _Ready()
+    {
+        _material = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 1f };
+        _waterMaterial = new StandardMaterial3D
+        {
+            VertexColorUseAsAlbedo = true, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            Roughness = 0.2f, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        };
+    }
+
+    public void Attach(ClientSession session)
+    {
+        _session = session;
+        session.ChunkChanged += p => _dirty.Add(p);
+        session.ChunkRemoved += Remove;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_session == null || _dirty.Count == 0) return;
+        var focus = ChunkPos.FromWorld((int)Focus.X, (int)Focus.Y, (int)Focus.Z);
+        var next = _dirty.OrderBy(p => Mathf.Abs(p.X - focus.X) + Mathf.Abs(p.Z - focus.Z)).Take(MeshesPerFrame).ToList();
+        foreach (var pos in next)
+        {
+            _dirty.Remove(pos);
+            if (!_session.Chunks.ContainsKey(pos)) continue;
+            var (opaque, water) = GreedyMesher.Build(_session, pos, _cutY);
+            Apply(pos, opaque, water);
+        }
+    }
+
+    private void Remove(ChunkPos pos)
+    {
+        _dirty.Remove(pos);
+        if (!_nodes.Remove(pos, out var n)) return;
+        n.Opaque.QueueFree();
+        n.Water.QueueFree();
+    }
+
+    private void Apply(ChunkPos pos, MeshData opaque, MeshData water)
+    {
+        if (!_nodes.TryGetValue(pos, out var n))
+        {
+            var origin = new Vector3(pos.X, pos.Y, pos.Z) * Chunk.Size;
+            n = (new MeshInstance3D { Position = origin }, new MeshInstance3D { Position = origin, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            AddChild(n.Opaque);
+            AddChild(n.Water);
+            _nodes[pos] = n;
+        }
+        n.Opaque.Mesh = ToMesh(opaque, _material);
+        n.Water.Mesh = ToMesh(water, _waterMaterial);
+    }
+
+    private static ArrayMesh? ToMesh(MeshData data, Material material)
+    {
+        if (data.Indices.Count == 0) return null;
+        var count = data.Positions.Count / 3;
+        var vertices = new Vector3[count];
+        var normals = new Vector3[count];
+        var colors = new Color[count];
+        for (var i = 0; i < count; i++)
+        {
+            vertices[i] = new Vector3(data.Positions[i * 3], data.Positions[i * 3 + 1], data.Positions[i * 3 + 2]);
+            normals[i] = new Vector3(data.Normals[i * 3], data.Normals[i * 3 + 1], data.Normals[i * 3 + 2]);
+            colors[i] = ColorOf(data.BlockIds[i]);
+        }
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices;
+        arrays[(int)Mesh.ArrayType.Normal] = normals;
+        arrays[(int)Mesh.ArrayType.Color] = colors;
+        arrays[(int)Mesh.ArrayType.Index] = data.Indices.ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.SurfaceSetMaterial(0, material);
+        return mesh;
+    }
+
+    public static Color ColorOf(ushort block) => block switch
+    {
+        Block.Grass => new Color(0.36f, 0.62f, 0.28f),
+        Block.Dirt => new Color(0.48f, 0.34f, 0.22f),
+        Block.Stone => new Color(0.5f, 0.5f, 0.52f),
+        Block.Sand => new Color(0.86f, 0.8f, 0.58f),
+        Block.Water => new Color(0.2f, 0.45f, 0.8f, 0.6f),
+        Block.Log => new Color(0.42f, 0.3f, 0.18f),
+        Block.Leaves => new Color(0.2f, 0.45f, 0.2f),
+        Block.Planks => new Color(0.75f, 0.58f, 0.34f),
+        Block.Gravel => new Color(0.6f, 0.58f, 0.55f),
+        _ => new Color(1, 0, 1),
+    };
+}

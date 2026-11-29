@@ -12,7 +12,7 @@ namespace World.Net;
 /// (same ids, so the server answers with the stored result instead of applying twice).
 /// Call <see cref="Poll"/> regularly from one thread.
 /// </summary>
-public sealed class ClientSession : IDisposable
+public sealed class ClientSession : IBlockReader, IDisposable
 {
     private readonly NetManager _net;
     private readonly NetDataWriter _w = new();
@@ -58,8 +58,11 @@ public sealed class ClientSession : IDisposable
     public List<(int Npc, string Text)> Answers { get; } = new();
     public int UnackedCount => _unacked.Count;
 
-    /// <summary>Raised when a chunk arrives or changes (for remeshing in the client).</summary>
+    /// <summary>Raised when a chunk must be remeshed: it arrived or changed, or a neighbour arrived or changed at the shared border.</summary>
     public event Action<ChunkPos>? ChunkChanged;
+
+    /// <summary>Raised when the server unloads a chunk (out of view) or the view is reset.</summary>
+    public event Action<ChunkPos>? ChunkRemoved;
 
     public void Connect()
     {
@@ -132,6 +135,7 @@ public sealed class ClientSession : IDisposable
                 _lastId = Math.Max(_lastId, r.GetInt()); // ids keep increasing across sessions and restarts
                 (X, Z, ServerTick) = (r.GetFloat(), r.GetFloat(), r.GetLong());
                 Welcomed = true;
+                foreach (var old in Chunks.Keys.ToList()) ChunkRemoved?.Invoke(old);
                 Chunks.Clear(); // the server streams the view again
                 foreach (var c in _unacked.Values) Send(c); // in order, same ids
                 break;
@@ -140,11 +144,15 @@ public sealed class ClientSession : IDisposable
                 var pos = r.GetChunkPos();
                 Chunks[pos] = Protocol.Decode(r.GetBytesWithLength());
                 ChunkChanged?.Invoke(pos);
+                foreach (var n in Neighbours(pos)) if (Chunks.ContainsKey(n)) ChunkChanged?.Invoke(n);
                 break;
             }
             case Msg.ChunkUnload:
-                Chunks.Remove(r.GetChunkPos());
+            {
+                var pos = r.GetChunkPos();
+                if (Chunks.Remove(pos)) ChunkRemoved?.Invoke(pos);
                 break;
+            }
             case Msg.BlockDelta:
             {
                 ServerTick = r.GetLong();
@@ -157,6 +165,7 @@ public sealed class ClientSession : IDisposable
                     if (!Chunks.TryGetValue(pos, out var blocks)) continue;
                     blocks[Protocol.Index(x, y, z)] = b;
                     ChunkChanged?.Invoke(pos);
+                    foreach (var nb in BorderNeighbours(x, y, z)) if (Chunks.ContainsKey(nb)) ChunkChanged?.Invoke(nb);
                 }
                 break;
             }
@@ -188,6 +197,26 @@ public sealed class ClientSession : IDisposable
                 Answers.Add((r.GetInt(), r.GetString(Protocol.MaxTextLength)));
                 break;
         }
+    }
+
+    private static IEnumerable<ChunkPos> Neighbours(ChunkPos p) =>
+    [
+        p with { X = p.X - 1 }, p with { X = p.X + 1 }, p with { Y = p.Y - 1 },
+        p with { Y = p.Y + 1 }, p with { Z = p.Z - 1 }, p with { Z = p.Z + 1 },
+    ];
+
+    /// <summary>Chunks whose border faces depend on this block.</summary>
+    private static IEnumerable<ChunkPos> BorderNeighbours(int x, int y, int z)
+    {
+        var p = ChunkPos.FromWorld(x, y, z);
+        int lx = ChunkPos.Local(x), ly = ChunkPos.Local(y), lz = ChunkPos.Local(z);
+        const int last = Chunk.Size - 1;
+        if (lx == 0) yield return p with { X = p.X - 1 };
+        if (lx == last) yield return p with { X = p.X + 1 };
+        if (ly == 0) yield return p with { Y = p.Y - 1 };
+        if (ly == last) yield return p with { Y = p.Y + 1 };
+        if (lz == 0) yield return p with { Z = p.Z - 1 };
+        if (lz == last) yield return p with { Z = p.Z + 1 };
     }
 
     public void Dispose() => _net.Stop();

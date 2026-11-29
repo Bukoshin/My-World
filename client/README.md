@@ -1,0 +1,54 @@
+# Client „Das Tal“ (Godot 4.7.2 .NET)
+
+Der Client des Vertical Slice: zeigt das Tal in der isometrischen 2,5D-Ansicht, steuert die eigene Figur, baut Blöcke ab und setzt sie, zeigt NPCs und Mitspieler und spricht mit NPCs. Die ganze Spiellogik liegt auf dem Server (`src/`), der Client zeichnet nur und schickt Eingaben.
+
+## Starten am PC
+
+1. Server starten (eigenes Terminal, im Repo-Ordner):
+   `dotnet run --project src/World.Server -c Release -- serve welt.db 7777`
+2. `client/project.godot` in Godot 4.7.2 .NET öffnen, oben rechts **Build**, dann **F5**. Ohne Argumente verbindet sich der Client mit `127.0.0.1:7777` als Spieler 1.
+3. Zweiter Spieler (anderer PC im LAN oder zweites Fenster): Godot mit Argumenten starten, z. B.
+   `Godot --path client -- --server=192.168.1.20:7777 --id=2 --name=Bea`
+   (im Editor unter *Projekt → Projekteinstellungen → Editor → Run → Main Run Args*).
+4. Ohne eigenen Server: `-- --local` startet den Server im Client (lokaler Host nach D-014, Welt in `user://welt.db`).
+
+Jeder Spieler braucht eine eigene `--id` (1 bis 999). Mit derselben Id wird ein zweiter Login abgelehnt.
+
+## Bedienung
+
+| Aktion | Tastatur/Maus | Gamepad |
+|---|---|---|
+| Gehen | WASD | linker Stick |
+| Kamera drehen | Q / E | LB / RB |
+| Zoom | Mausrad | Trigger |
+| Abbauen | Rechtsklick | B |
+| Setzen | Linksklick | A |
+| Block wählen | R | Steuerkreuz rechts |
+| Mit NPC sprechen (bis 6 m) | T, dann Frage tippen und Enter | X (fragt „Was ist passiert?“) |
+| Schnittebene an/aus, verschieben | C, Bild auf/ab | Steuerkreuz links, hoch/runter |
+| Foveation (VRS) an/aus | F | Back |
+| Hilfe | F1 | Start |
+
+Mit der Maus zielt der Cursor auf den Block unter dem Mauszeiger, mit dem Gamepad auf den Block zwei Meter vor der Figur. Gelb heißt in Reichweite, rot heißt zu weit weg.
+
+## Das Brücken-Szenario selbst spielen
+
+Die Brücke liegt östlich vom Dorf (vom Start aus rund 80 m nach Osten). Baut die Bretter in der Mitte über die ganze Breite ab: Der Fischer am Westufer sieht zu, das Dorf schickt einen Holzfäller über die Furt im Süden, der Säger macht Bretter, der Baumeister repariert. Das dauert rund 9 Minuten. Danach den Fischer mit T fragen, was passiert ist.
+
+## Was geprüft ist und was nicht
+
+- Kompiliert gegen Godot.NET.Sdk 4.7.2 ohne Fehler und Warnungen.
+- **Rauchtest mit echtem Godot 4.7.2 (headless)** gegen den Dedicated Server: verbunden, alle 98 Chunks des Sichtbereichs empfangen und gemesht, 24 NPCs mit Namen, ein Abbau-Befehl bestätigt. Derselbe Test mit `--local` (Server und SQLite im Client) ebenfalls bestanden. Aufruf: `-- --smoke=10`, Ergebnis steht in der Konsole als `SMOKE …`, Exit-Code 0 bei Erfolg.
+- **Nicht geprüft:** wie es aussieht, wie es sich spielt, FPS mit echter GPU, Gamepad mit echter Hardware, Steam Frame. Das braucht dich am PC und später das Gerät (S0/S1).
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `scripts/Main.cs` | Verbindung, eigene Figur (gleiche Laufregeln wie der Server), Zielen, Bauen, Sprechen, `--smoke` |
+| `scripts/WorldView.cs` | Chunks meshen (Greedy Mesher aus `World.Core`), höchstens 4 pro Frame, nächste zuerst, Wasser transparent |
+| `scripts/CameraRig.cs` | Isometrische Kamera, folgt der Figur |
+| `scripts/Entities.cs` | NPCs und Mitspieler, interpoliert, mit Namen |
+| `scripts/Hud.cs` | Status, Inventar, Hilfe, Fragefeld, Antworten |
+| `scripts/LocalServer.cs` | Lokaler Host im Hintergrund-Thread |
+| `scripts/InputSetup.cs`, `scripts/Foveation.cs` | Eingabeaktionen und VRS aus S1 |

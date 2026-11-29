@@ -14,6 +14,9 @@ public static class Block
     public const ushort Planks = 8;
     public const ushort Gravel = 9;
 
+    /// <summary>Hides the faces of its neighbours (water does not, so the river bed stays visible).</summary>
+    public static bool IsOpaque(ushort b) => b is not (Air or Water);
+
     /// <summary>Something one can stand on or attach a block to.</summary>
     public static bool IsSolid(ushort b) => b is not (Air or Water or Leaves);
 
@@ -33,4 +36,10 @@ public readonly record struct Point(int X, int Z)
 public readonly record struct BlockPos(int X, int Y, int Z)
 {
     public Point Column => new(X, Z);
+}
+
+/// <summary>Read access to blocks: the server world and the client's chunk cache both provide it. Unknown space reads as air.</summary>
+public interface IBlockReader
+{
+    ushort GetBlock(int x, int y, int z);
 }
