@@ -13,7 +13,16 @@ Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für W
 
 3. Ersetzt die Beispieladresse durch die des Hosts und verwendet unterschiedliche IDs (2, 3, 4). Wenn Windows nach Netzwerkzugriff fragt, reicht der Zugriff im privaten Netzwerk. Der geschlossene Host beendet die gemeinsame Sitzung.
 
-## Tiefe Gruben und Tunnel in v3
+## Gelände formen in v4
+
+Drück **F2** oder den **linken Stick**, um zwischen **Bauen**, **Absenken**, **Anheben** und **Ebnen** zu wechseln. Linksklick oder **A** wendet das ausgewählte Werkzeug auf die anvisierte Spalte an.
+
+- **Absenken** nimmt den obersten Block aus Erde, Gras, Sand oder Kies ab und legt ihn ins Inventar.
+- **Anheben** setzt einen Block passendes Füllmaterial aus dem Inventar auf die Oberfläche. Wenn du mit R oder Steuerkreuz rechts ein Bodenmaterial auswählst, wird es als Füllmaterial verwendet.
+- **Ebnen** bewegt die Oberfläche pro Klick einen Block in Richtung der Zielhöhe. Anfangs gilt die Höhe unter deinen Füßen. **Rechtsklick** oder **B** auf einen Bodenblock übernimmt dessen Höhe.
+- Dach, Bauwerk, Wasser und freiliegender Fels werden von den Oberflächenwerkzeugen ausgespart. Im Baumodus kannst du wie bisher gezielt einzelne Blöcke abbauen oder setzen.
+
+## Tiefe Gruben und Tunnel
 
 Grabe mit Rechtsklick oder B stufenweise in einen Hang. Mit C oder Steuerkreuz links blendest du das Gelände oberhalb der Schnittebene aus. Bild auf/ab beziehungsweise Steuerkreuz hoch/runter verschieben die Ebene. Mit V oder dem rechten Stick gräbst du unter deinen Füßen.
 
@@ -21,7 +30,7 @@ Für eine Stütze brauchst du einen Stamm im Inventar. Wähle **Stütze** mit R 
 
 Ab drei Blöcken unter dem ursprünglichen Gelände kann loses Material lokal aus Decke oder Wand in einen ungestützten Gang oder eine Grube rutschen. Beim Entfernen einer Stütze wird die Umgebung neu geprüft. Baut eine Rampe mit Stufen von höchstens einem Block, damit ihr wieder herauskommt.
 
-Für den LAN-Beitritt brauchen Host und Gäste v3. Bestehende Spielstände können in v3 weiterverwendet werden.
+Für den LAN-Beitritt brauchen Host und Gäste dieselbe Version. Bestehende Spielstände können weiterverwendet werden.
 
 ## Was ihr ausprobieren könnt
 
@@ -34,7 +43,7 @@ Dies ist eine PC-Vorschau. Sichtprüfung, Gamepad-Spielgefühl und eine Partie a
 
 ## Tier-Spieltest für die nächste Vorschau
 
-Dieser Abschnitt gilt für einen Build mit dem Kreaturenpaket aus PR #25. In der veröffentlichten v3 sind die Tiere noch nicht enthalten.
+Dieser Abschnitt gilt für einen Build mit dem Kreaturenpaket aus PR #25. Diese Werkzeug-Vorschau enthält das Kreaturenpaket noch nicht.
 
 - Geh zu einem Huhn am Hof. **G** oder **Y** am Gamepad interagiert mit dem nächsten Tier. Nimm ein herrenloses Huhn an und sammle später Eier.
 - Suche die Schafe auf der Weide am Ostufer. Nimm ein Schaf an, sammle Wolle und schau, wie es auf Wölfe aus dem Wald reagiert.

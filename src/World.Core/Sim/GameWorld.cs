@@ -108,12 +108,45 @@ public sealed class GameWorld
     }
 
     /// <summary>Idempotent player command entry (ids per player, see <see cref="CommandLog"/>).</summary>
-    public CommandResult Apply(Command c) =>
-        Commands.Process(c, cmd => Player(cmd.Player) == null
-            ? EditError.UnknownActor
-            : cmd.Kind == CommandKind.Mine
-                ? TryMine(cmd.Player, new BlockPos(cmd.X, cmd.Y, cmd.Z))
-                : TryPlace(cmd.Player, new BlockPos(cmd.X, cmd.Y, cmd.Z), cmd.Block));
+    public CommandResult Apply(Command c) => Commands.Process(c, ApplyEdit);
+
+    private EditError ApplyEdit(Command command)
+    {
+        if (Player(command.Player) == null) return EditError.UnknownActor;
+        var target = new BlockPos(command.X, command.Y, command.Z);
+        return command.Kind switch
+        {
+            CommandKind.Mine => TryMine(command.Player, target),
+            CommandKind.Place => TryPlace(command.Player, target, command.Block),
+            CommandKind.LowerGround or CommandKind.RaiseGround or CommandKind.LevelGround => ShapeGround(command, target.Column),
+            _ => EditError.UnknownCommand,
+        };
+    }
+
+    private EditError ShapeGround(Command command, Point column)
+    {
+        if (!VoxelWorld.InBounds(column.X, command.Y, column.Z)) return EditError.OutOfWorld;
+        if (!TryGetFeet(command.Player, out var feet)) return EditError.UnknownActor;
+        if (!EditRules.InReach(feet.X, feet.Y, feet.Z, new BlockPos(column.X, feet.Y, column.Z)))
+            return EditError.OutOfReach;
+
+        var top = new BlockPos(column.X, VoxelWorld.SizeY - 1, column.Z);
+        while (top.Y >= 0 && World.GetBlock(top) == Block.Air) top = top with { Y = top.Y - 1 };
+        var surface = World.GetBlock(top);
+        if (!EditRules.IsShapeableGround(surface)) return EditError.NoTerrainSurface;
+
+        if (command.Kind == CommandKind.LevelGround)
+        {
+            if (!EditRules.InReach(feet.X, feet.Y, feet.Z, top with { Y = command.Y })) return EditError.OutOfReach;
+            if (top.Y == command.Y) return EditError.AlreadyLevel;
+        }
+        if (command.Kind == CommandKind.LowerGround || command.Kind == CommandKind.LevelGround && top.Y > command.Y)
+            return TryMine(command.Player, top);
+
+        var fill = command.Block == Block.Air ? surface : command.Block;
+        if (!EditRules.IsShapeableGround(fill)) return EditError.NotPlaceable;
+        return TryPlace(command.Player, top with { Y = top.Y + 1 }, fill);
+    }
 
     public void Step()
     {

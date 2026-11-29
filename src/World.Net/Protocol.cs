@@ -42,7 +42,7 @@ public static class Channels
 
 public static class Protocol
 {
-    public const string Key = "unwritten-realms-slice-2";
+    public const string Key = "unwritten-realms-slice-4-terrain";
     public const int MaxNameLength = 32;
     public const int MaxTextLength = 400;
     /// <summary>Job byte in <see cref="Msg.Names"/> that marks a player instead of an NPC.</summary>

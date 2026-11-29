@@ -1,6 +1,13 @@
 namespace World.Core.Sim;
 
-public enum CommandKind { Mine, Place }
+public enum CommandKind
+{
+    Mine = 0,
+    Place = 1,
+    LowerGround = 10,
+    RaiseGround = 11,
+    LevelGround = 12,
+}
 
 /// <summary>A player edit. Ids increase per player; the network client keeps unacked commands and resends them.</summary>
 public readonly record struct Command(int Player, int Id, CommandKind Kind, int X, int Y, int Z, ushort Block = 0);
