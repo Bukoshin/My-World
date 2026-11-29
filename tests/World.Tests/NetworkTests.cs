@@ -1,3 +1,5 @@
+using World.Ai;
+using World.Core.Dialog;
 using World.Core.Scenarios;
 using World.Core.Sim;
 using World.Core.Voxel;
@@ -10,12 +12,16 @@ namespace World.Tests;
 /// <summary>Server and clients in one process over loopback UDP.</summary>
 public sealed class NetFixture : IDisposable
 {
-    public NetFixture(int stepEvery = 10, string? db = null)
+    private readonly Func<DialogQueue>? _dialogs;
+
+    /// <param name="dialogs">Creates the LLM dialog queue for each server start (also after a crash); null: template answers only.</param>
+    public NetFixture(int stepEvery = 10, string? db = null, Func<DialogQueue>? dialogs = null)
     {
+        _dialogs = dialogs;
         Dir = db == null ? new TempDir() : null;
         DbPath = db ?? Dir!.Db;
         Store = new SqliteWorldStore(DbPath);
-        Server = new GameServer(Store, 42, stepEvery: stepEvery);
+        Server = new GameServer(Store, 42, stepEvery: stepEvery, dialogs: _dialogs?.Invoke());
     }
 
     public TempDir? Dir { get; }
@@ -52,7 +58,7 @@ public sealed class NetFixture : IDisposable
         Server.Dispose();
         Store.Dispose();
         Store = new SqliteWorldStore(DbPath);
-        Server = new GameServer(Store, 42, port, stepEvery); // same port, so clients find it again
+        Server = new GameServer(Store, 42, port, stepEvery, _dialogs?.Invoke()); // same port, so clients find it again
     }
 
     /// <summary>Every chunk a client holds equals the server's chunk.</summary>
@@ -256,6 +262,7 @@ public class NetworkTests
             return bea.Answers.Count > 0;
         }, maxTicks: 2000);
         Assert.Contains("Alex", bea.Answers[0].Text);
+        Assert.Equal(DialogSource.Fallback, bea.Answers[0].Source); // no model configured
         f.Run(ticks: 10);
         f.AssertConsistent(alex);
         f.AssertConsistent(bea);

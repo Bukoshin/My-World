@@ -1,6 +1,7 @@
 using LiteNetLib;
 using LiteNetLib.Utils;
 using World.Core.Sim;
+using World.Core.Dialog;
 using World.Core.Voxel;
 
 namespace World.Net;
@@ -55,7 +56,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
     public Dictionary<int, (Job Job, string Name)> Names { get; } = new();
     public Dictionary<ushort, int> Inventory { get; } = new();
     public Dictionary<int, (AckFlags Flags, EditError Error)> Acks { get; } = new();
-    public List<(int Npc, string Text)> Answers { get; } = new();
+    public List<(int Npc, DialogSource Source, string Text)> Answers { get; } = new();
     public int UnackedCount => _unacked.Count;
 
     /// <summary>Raised when a chunk must be remeshed: it arrived or changed, or a neighbour arrived or changed at the shared border.</summary>
@@ -194,7 +195,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 for (int i = 0, n = r.GetUShort(); i < n; i++) Inventory[r.GetUShort()] = r.GetInt();
                 break;
             case Msg.Answer:
-                Answers.Add((r.GetInt(), r.GetString(Protocol.MaxTextLength)));
+                Answers.Add((r.GetInt(), (DialogSource)r.GetByte(), r.GetString(Protocol.MaxTextLength)));
                 break;
         }
     }

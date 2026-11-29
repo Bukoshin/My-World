@@ -20,7 +20,7 @@ public enum Msg : byte
     Entities = 15,  // sequenced: long tick, players and NPCs in view
     Names = 16,     // reliable ordered: ushort n, n × (int id, byte job, string name)
     Inventory = 17, // reliable ordered: ushort n, n × (ushort block, int count)
-    Answer = 18,    // reliable ordered: int npc, string text
+    Answer = 18,    // reliable ordered: int npc, byte source (DialogSource), string text
 }
 
 [Flags]
