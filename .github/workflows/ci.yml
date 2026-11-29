@@ -36,3 +36,16 @@ jobs:
       - name: Build against Godot.NET.Sdk
         if: hashFiles('client/Unwritten Realms.csproj') != ''
         run: dotnet build "client/Unwritten Realms.csproj" -c Debug
+      - name: Headless smoke tests (2.5D and VR diorama with scripted hands)
+        if: hashFiles('client/Unwritten Realms.csproj') != ''
+        run: |
+          curl -sSfL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_linux_x86_64.zip
+          unzip -q godot.zip
+          GODOT="$PWD/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64"
+          cd client
+          timeout 300 "$GODOT" --headless --path . --import || true
+          timeout 180 "$GODOT" --headless --path . -- --local --smoke=20 | tee smoke.log
+          grep -q "SMOKE connected=True" smoke.log
+          rm -f ~/.local/share/godot/app_userdata/*/welt.db*
+          timeout 180 "$GODOT" --headless --path . -- --local --xr-sim --smoke=60 | tee smoke-xr.log
+          grep -q "SMOKE-XR grab=ok scale=ok ray=ok ack=Applied" smoke-xr.log

@@ -23,6 +23,10 @@ public partial class Hud : CanvasLayer
 
     public bool Typing => _input.Visible;
 
+    /// <summary>Same text for the VR board (2D layers are not drawn in the headset).</summary>
+    public string StatusText => _status.Text;
+    public string AnswerText => _answer.Text;
+
     public override void _Ready()
     {
         _status = new Label { Position = new Vector2(16, 12) };
