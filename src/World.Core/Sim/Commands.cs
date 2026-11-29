@@ -4,12 +4,13 @@ public enum CommandKind
 {
     Mine = 0,
     Place = 1,
+    Interact = 2, // X is the creature ID.
     LowerGround = 10,
     RaiseGround = 11,
     LevelGround = 12,
 }
 
-/// <summary>A player edit. Ids increase per player; the network client keeps unacked commands and resends them.</summary>
+/// <summary>A player edit or interaction. Ids increase per player; the network client keeps unacked commands and resends them.</summary>
 public readonly record struct Command(int Player, int Id, CommandKind Kind, int X, int Y, int Z, ushort Block = 0);
 
 public readonly record struct CommandResult(bool Applied, bool Duplicate, bool Expired = false, bool Invalid = false, EditError Error = EditError.None);

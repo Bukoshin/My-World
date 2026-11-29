@@ -5,6 +5,7 @@ namespace World.Core.Sim;
 public enum EditError
 {
     None, UnknownActor, OutOfWorld, NotMineable, NotPlaceable, OutOfReach, NotEmpty, NoSupport, NoItem, Occupied,
+    NoCreature = 10, Wild = 11, NotYours = 12,
     NoTerrainSurface = 20, AlreadyLevel = 21, UnknownCommand = 22,
 }
 

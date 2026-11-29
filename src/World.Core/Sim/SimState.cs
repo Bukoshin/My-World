@@ -72,4 +72,11 @@ public sealed class SimState
     public List<NpcRecord> Npcs { get; set; } = new();
     public List<RepairTask> RepairTasks { get; set; } = new();
     public List<StructureState> Structures { get; set; } = new();
+
+    /// <summary>Animals (docs/KREATUREN.md). Old saves have none; they are added once on load.</summary>
+    public List<CreatureRecord> Creatures { get; set; } = new();
+    public int NextCreatureId { get; set; } = 1;
+    public bool CreaturesSeeded { get; set; }
+    /// <summary>Own random sequence for animals, so they do not change what the village does.</summary>
+    public ulong CreatureRng { get; set; } = 0x5EED_C0FF_EE00_0001ul;
 }

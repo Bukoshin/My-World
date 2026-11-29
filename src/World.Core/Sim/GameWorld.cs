@@ -39,6 +39,7 @@ public sealed class GameWorld
             _blueprintIndex[pos] = (bp.Id, block);
         Village = new Village(this);
         Village.StockpileSpot = ValleySetup.StockpileSpot(this);
+        Creatures.EnsureSeeded(this); // new worlds, and saves from before the animals existed
     }
 
     public VoxelWorld World { get; }
@@ -118,6 +119,7 @@ public sealed class GameWorld
         {
             CommandKind.Mine => TryMine(command.Player, target),
             CommandKind.Place => TryPlace(command.Player, target, command.Block),
+            CommandKind.Interact => Creatures.Interact(this, command.Player, command.X),
             CommandKind.LowerGround or CommandKind.RaiseGround or CommandKind.LevelGround => ShapeGround(command, target.Column),
             _ => EditError.UnknownCommand,
         };
@@ -154,6 +156,7 @@ public sealed class GameWorld
         Village.Tick();
         DiscoverDamage();
         Village.Plan();
+        Creatures.Step(this);
     }
 
     // ---- Edits: the only two ways a block changes. ----

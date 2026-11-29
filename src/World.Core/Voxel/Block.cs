@@ -15,6 +15,10 @@ public static class Block
     public const ushort Gravel = 9;
     public const ushort Brace = 10;
 
+    // Items: inventory only, never placed, never in a chunk.
+    public const ushort Egg = 200;
+    public const ushort Wool = 201;
+
     public static bool IsTerrain(ushort b) => b is Stone or Dirt or Grass or Sand or Gravel;
 
     /// <summary>Hides the faces of its neighbours (water does not, so the river bed stays visible).</summary>
@@ -26,7 +30,8 @@ public static class Block
     public static string Name(ushort b) => b switch
     {
         Air => "Luft", Stone => "Stein", Dirt => "Erde", Grass => "Gras", Sand => "Sand", Water => "Wasser",
-        Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", Brace => "Stütze", _ => $"Block {b}",
+        Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", Brace => "Stütze",
+        Egg => "Ei", Wool => "Wolle", _ => $"Block {b}",
     };
 }
 

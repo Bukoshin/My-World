@@ -120,7 +120,8 @@ public partial class Main : Node3D
         _world.Focus = _pos;
         UpdateCursor(out var hit);
         _hud.ShowAim(_placed && _rig.FirstPerson && !_rig.PointerReleased && !_hud.Typing);
-        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus());
+        var animal = _entities.NearestAnimal(_pos, 2.5f) is { } a ? _entities.AnimalLabel(_session.Creatures[a]) : null;
+        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal);
         if (_hud.Typing) return;
 
         if (Input.IsActionJustPressed("terrain_mode"))
@@ -138,6 +139,8 @@ public partial class Main : Node3D
 
         var captureClick = _rig.TakeCaptureClick();
         if (_placed && !captureClick && !_rig.PointerReleased) EditAtCursor(hit);
+        if (!_rig.PointerReleased && Input.IsActionJustPressed("interact") && _entities.NearestAnimal(_pos, 2.5f) is { } target)
+            _session.Interact(target);
         if (Input.IsActionJustPressed("next_block")) _selected++;
         if (Input.IsActionJustPressed("talk") && _entities.NearestNpc(_pos, 6) != null)
         {
@@ -293,8 +296,8 @@ public partial class Main : Node3D
         if (_smoke > 0) return;
         var ack = _smokeEdit > 0 && _session.Acks.TryGetValue(_smokeEdit, out var a) ? a.Flags.ToString() : "keins";
         GD.Print($"SMOKE connected={_session.Connected} chunks={_session.Chunks.Count} meshed={_world.ChunkCount} pending={_world.Pending} " +
-                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} ack={ack} wheel={_smokeZoom} camera={_smokeCamera} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
-        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true && _smokeCamera ? 0 : 1);
+                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} animals={_session.Creatures.Count}/{_entities.AnimalCount} ack={ack} wheel={_smokeZoom} camera={_smokeCamera} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
+        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true && _smokeCamera && _entities.AnimalCount > 0 ? 0 : 1);
         _smoke = double.MaxValue;
     }
 
