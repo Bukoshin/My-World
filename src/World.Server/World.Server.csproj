@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../World.Core/World.Core.csproj" />
+    <ProjectReference Include="../World.Persistence/World.Persistence.csproj" />
+  </ItemGroup>
+</Project>

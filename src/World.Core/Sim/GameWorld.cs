@@ -1,0 +1,263 @@
+using World.Core.Nav;
+using World.Core.Voxel;
+
+namespace World.Core.Sim;
+
+/// <summary>
+/// The authoritative game state of the valley and its only mutation entry points.
+/// Single threaded: the server calls <see cref="Apply"/> for player commands and <see cref="Step"/>
+/// for the simulation; nothing else changes state. Deterministic: the same committed state and the
+/// same inputs give the same result on every machine.
+/// </summary>
+public sealed class GameWorld
+{
+    /// <summary>Actor id of the village stockpile (an inventory without a body).</summary>
+    public const int Stockpile = 0;
+    /// <summary>Player ids are 1..999, NPC ids start here.</summary>
+    public const int FirstNpcId = 1000;
+    public const int PerceptionRadius = 24;
+    public const int DiscoveryRadius = 6;
+    public const int NavWindow = 384;
+    public const int BridgeId = 1;
+
+    private readonly Dictionary<BlockPos, (int Structure, ushort Block)> _blueprintIndex = new();
+    private readonly List<WorldEvent> _newEvents = new();
+
+    internal GameWorld(VoxelWorld world, SimState sim, Inventories inventories, CommandLog commands, List<WorldEvent> events)
+    {
+        World = world;
+        Sim = sim;
+        Inventories = inventories;
+        Commands = commands;
+        Events = events;
+        var rx = world.Generator.RiverX(ValleyGenerator.BridgeZ);
+        Nav = new NavGrid(world, rx - 200, 384, NavWindow);
+        Paths = new Pathfinder(Nav);
+        Blueprints = [new Blueprint(BridgeId, "Brücke", world.Generator.BridgeBlocks().Select(p => (p, Block.Planks)).ToList())];
+        foreach (var bp in Blueprints)
+        foreach (var (pos, block) in bp.Blocks)
+            _blueprintIndex[pos] = (bp.Id, block);
+        Village = new Village(this);
+        Village.StockpileSpot = ValleySetup.StockpileSpot(this);
+    }
+
+    public VoxelWorld World { get; }
+    public SimState Sim { get; }
+    public Inventories Inventories { get; }
+    public CommandLog Commands { get; }
+    public List<WorldEvent> Events { get; }
+    public NavGrid Nav { get; }
+    public Pathfinder Paths { get; }
+    public IReadOnlyList<Blueprint> Blueprints { get; }
+    public Village Village { get; }
+    public int Seed => World.Generator.Seed;
+    public long Tick => Sim.Tick;
+
+    /// <summary>Raised after every applied block change (actor, position, old block, new block). The network layer sends deltas from this.</summary>
+    public event Action<int, BlockPos, ushort, ushort>? BlockChanged;
+
+    /// <summary>Events created since the last commit, to be written by it.</summary>
+    public IReadOnlyList<WorldEvent> NewEvents => _newEvents;
+
+    /// <summary>A fresh valley with its village.</summary>
+    public static GameWorld CreateNew(int seed)
+    {
+        var world = new VoxelWorld(new ValleyGenerator(seed));
+        var sim = new SimState { RngState = (ulong)seed * 0x9E3779B97F4A7C15ul + 1 };
+        var game = new GameWorld(world, sim, new Inventories(), new CommandLog(), new List<WorldEvent>());
+        ValleySetup.Populate(game);
+        return game;
+    }
+
+    public NpcRecord? Npc(int id) => Sim.Npcs.FirstOrDefault(n => n.Id == id);
+    public PlayerState? Player(int id) => Sim.Players.FirstOrDefault(p => p.Id == id);
+
+    public string ActorName(int id) =>
+        id == Stockpile ? "Dorflager" : Player(id)?.Name ?? Npc(id)?.Name ?? $"#{id}";
+
+    public PlayerState AddPlayer(int id, string name, Point at)
+    {
+        if (id <= 0 || id >= FirstNpcId) throw new ArgumentOutOfRangeException(nameof(id));
+        var p = Player(id);
+        if (p == null) Sim.Players.Add(p = new PlayerState { Id = id, Name = name });
+        (p.X, p.Z) = (at.X, at.Z);
+        Sim.Players.Sort((a, b) => a.Id.CompareTo(b.Id));
+        return p;
+    }
+
+    /// <summary>Server-validated position (the network layer limits speed, see S3 MoveTo).</summary>
+    public void MovePlayer(int id, Point to)
+    {
+        var p = Player(id) ?? throw new InvalidOperationException($"Unknown player {id}.");
+        (p.X, p.Z) = (to.X, to.Z);
+    }
+
+    /// <summary>Idempotent player command entry (ids per player, see <see cref="CommandLog"/>).</summary>
+    public CommandResult Apply(Command c) =>
+        Commands.Process(c, cmd => Player(cmd.Player) == null
+            ? EditError.UnknownActor
+            : cmd.Kind == CommandKind.Mine
+                ? TryMine(cmd.Player, new BlockPos(cmd.X, cmd.Y, cmd.Z))
+                : TryPlace(cmd.Player, new BlockPos(cmd.X, cmd.Y, cmd.Z), cmd.Block));
+
+    public void Step()
+    {
+        Sim.Tick++;
+        Village.Tick();
+        DiscoverDamage();
+        Village.Plan();
+    }
+
+    // ---- Edits: the only two ways a block changes. ----
+
+    public EditError TryMine(int actor, BlockPos p)
+    {
+        if (!TryGetFeet(actor, out var feet)) return EditError.UnknownActor;
+        if (!VoxelWorld.InBounds(p.X, p.Y, p.Z)) return EditError.OutOfWorld;
+        var block = World.GetBlock(p);
+        if (!EditRules.IsMineable(block)) return EditError.NotMineable;
+        if (!EditRules.InReach(feet.X, feet.Y, feet.Z, p)) return EditError.OutOfReach;
+        if (AnyActor(a => a.X == p.X && a.Z == p.Z && a.Y - 1 == p.Y)) return EditError.Occupied; // nobody loses the ground under their feet
+        World.SetBlock(p.X, p.Y, p.Z, Block.Air);
+        Inventories.Add(actor, block, 1);
+        AfterEdit(actor, p, block, Block.Air);
+        return EditError.None;
+    }
+
+    public EditError TryPlace(int actor, BlockPos p, ushort block)
+    {
+        if (!TryGetFeet(actor, out var feet)) return EditError.UnknownActor;
+        if (!VoxelWorld.InBounds(p.X, p.Y, p.Z)) return EditError.OutOfWorld;
+        if (!EditRules.IsPlaceable(block)) return EditError.NotPlaceable;
+        if (Inventories.Count(actor, block) <= 0) return EditError.NoItem;
+        if (World.GetBlock(p) != Block.Air) return EditError.NotEmpty;
+        if (!EditRules.InReach(feet.X, feet.Y, feet.Z, p)) return EditError.OutOfReach;
+        if (!EditRules.HasSupport(World, p)) return EditError.NoSupport;
+        if (AnyActor(a => a.X == p.X && a.Z == p.Z && (p.Y == a.Y || p.Y == a.Y + 1))) return EditError.Occupied;
+        World.SetBlock(p.X, p.Y, p.Z, block);
+        Inventories.Add(actor, block, -1);
+        AfterEdit(actor, p, Block.Air, block);
+        return EditError.None;
+    }
+
+    private void AfterEdit(int actor, BlockPos p, ushort before, ushort after)
+    {
+        Nav.UpdateColumn(p.Column);
+        foreach (var npc in Sim.Npcs)
+        {
+            if (npc.Path == null) continue;
+            for (var i = npc.PathIndex; i < npc.Path.Count; i++)
+                if (npc.Path[i] == p.Column) { npc.Path = null; break; } // replan to the same goal
+        }
+
+        if (_blueprintIndex.TryGetValue(p, out var bp))
+        {
+            var state = StructureStateOf(bp.Structure);
+            if (before == bp.Block && after != bp.Block)
+            {
+                state.Damaged = true;
+                var e = AddEvent(EventKind.StructureDamaged, actor, bp.Structure, p);
+                foreach (var npc in NpcsNear(p.Column, PerceptionRadius))
+                    if (!KnowsOpenDamage(npc, bp.Structure, actor))
+                        npc.Memories.Add(new Memory(e.Id, e.Tick, MemoryKind.WitnessedDamage, bp.Structure, actor, 8));
+            }
+            else if (after == bp.Block && state.Damaged && MissingBlocks(bp.Structure).Count == 0)
+            {
+                state.Damaged = false;
+                state.LastRepairedTick = Sim.Tick;
+                var e = AddEvent(EventKind.StructureRepaired, actor, bp.Structure, p);
+                foreach (var npc in NpcsNear(p.Column, PerceptionRadius))
+                    npc.Memories.Add(new Memory(e.Id, e.Tick, MemoryKind.WitnessedRepair, bp.Structure, actor, 3));
+            }
+        }
+
+        BlockChanged?.Invoke(actor, p, before, after);
+    }
+
+    // ---- Structures and knowledge. ----
+
+    public StructureState StructureStateOf(int id)
+    {
+        var s = Sim.Structures.FirstOrDefault(x => x.Id == id);
+        if (s == null) Sim.Structures.Add(s = new StructureState { Id = id });
+        return s;
+    }
+
+    public Blueprint BlueprintOf(int id) => Blueprints.First(b => b.Id == id);
+
+    public List<(BlockPos Pos, ushort Block)> MissingBlocks(int structure) =>
+        BlueprintOf(structure).Blocks.Where(b => World.GetBlock(b.Pos) != b.Block).ToList();
+
+    /// <summary>Does the NPC know that the structure is damaged now (a memory newer than the last repair)? With culprit: by that actor.</summary>
+    public bool KnowsOpenDamage(NpcRecord npc, int structure, int? culprit = null)
+    {
+        var since = StructureStateOf(structure).LastRepairedTick;
+        return npc.Memories.Any(m => m.Structure == structure && m.Tick > since &&
+                                     m.Kind is MemoryKind.WitnessedDamage or MemoryKind.FoundDamage &&
+                                     (culprit == null || m.Culprit == culprit));
+    }
+
+    /// <summary>NPCs passing a damaged structure notice it, without knowing who did it.</summary>
+    private void DiscoverDamage()
+    {
+        foreach (var state in Sim.Structures)
+        {
+            if (!state.Damaged) continue;
+            var missing = MissingBlocks(state.Id);
+            foreach (var npc in Sim.Npcs)
+            {
+                if (KnowsOpenDamage(npc, state.Id)) continue;
+                var near = missing.FirstOrDefault(m => m.Pos.Column.Manhattan(npc.Pos) <= DiscoveryRadius);
+                if (near == default) continue;
+                var e = AddEvent(EventKind.StructureFoundDamaged, npc.Id, state.Id, near.Pos);
+                npc.Memories.Add(new Memory(e.Id, e.Tick, MemoryKind.FoundDamage, state.Id, null, 5));
+            }
+        }
+    }
+
+    private WorldEvent AddEvent(EventKind kind, int actor, int structure, BlockPos p)
+    {
+        var e = new WorldEvent(Sim.NextEventId++, Sim.Tick, kind, actor, structure, p.X, p.Y, p.Z);
+        Events.Add(e);
+        _newEvents.Add(e);
+        return e;
+    }
+
+    private IEnumerable<NpcRecord> NpcsNear(Point p, int radius) =>
+        Sim.Npcs.Where(n => (long)(n.X - p.X) * (n.X - p.X) + (long)(n.Z - p.Z) * (n.Z - p.Z) <= (long)radius * radius);
+
+    // ---- Actors. ----
+
+    public int StandHeight(Point p) =>
+        Nav.Contains(p) ? Nav.StandHeight(p) : Walkability.StandHeight(World, p.X, p.Z);
+
+    private bool TryGetFeet(int actor, out BlockPos feet)
+    {
+        feet = default;
+        Point? at = actor < FirstNpcId ? Player(actor) is { } pl ? new Point(pl.X, pl.Z) : null : Npc(actor)?.Pos;
+        if (at is not { } a) return false;
+        var y = StandHeight(a);
+        if (y == Walkability.NoGround) return false;
+        feet = new BlockPos(a.X, y, a.Z);
+        return true;
+    }
+
+    private bool AnyActor(Func<BlockPos, bool> test)
+    {
+        foreach (var p in Sim.Players)
+            if (TryGetFeet(p.Id, out var f) && test(f)) return true;
+        foreach (var n in Sim.Npcs)
+            if (StandHeight(n.Pos) is var y && y != Walkability.NoGround && test(new BlockPos(n.X, y, n.Z))) return true;
+        return false;
+    }
+
+    // ---- Commit bookkeeping (called by the store after a successful transaction). ----
+
+    internal IReadOnlyList<CommandRecord> MarkCommitted()
+    {
+        World.ClearDirty();
+        Inventories.ClearDirty();
+        _newEvents.Clear();
+        return Commands.Committed();
+    }
+}
