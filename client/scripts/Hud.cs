@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text;
 using Godot;
+using World.Core.Dialog;
 using World.Core.Voxel;
 using World.Net;
 
@@ -74,8 +75,9 @@ public partial class Hud : CanvasLayer
         if (s.Answers.Count != _answers)
         {
             _answers = s.Answers.Count;
-            var (npc, text) = s.Answers[^1];
-            _answer.Text = $"{(s.Names.TryGetValue(npc, out var who) ? who.Name : "NPC")}: {text}";
+            var (npc, source, text) = s.Answers[^1];
+            // Template answers are marked, so a playtest can tell them from model answers.
+            _answer.Text = $"{(s.Names.TryGetValue(npc, out var who) ? who.Name : "NPC")}: {text}{(source == DialogSource.Llm ? "" : " (Vorlage)")}";
         }
     }
 }

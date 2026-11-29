@@ -10,8 +10,9 @@ Gebaut auf den Steam-Frame-Budgets (D-012), ohne dass S0 schon gemessen ist. Der
 |---|---|
 | `src/World.Core` | Voxel-Tal (1 × 1 km, 64 m hoch, Chunks 32³ werden erst bei Zugriff erzeugt), Bauregeln, Befehle mit Idempotenz-Journal (aus S2), Inventare, Ereignisse mit stabiler ID, NPC-Datensätze, Dorfverhalten, Fallback-Dialog, Zustands-Hash |
 | `src/World.Persistence` | SQLite-Speicher (Design und Crash-Erkenntnisse aus S2): eine Transaktion pro Commit, exklusiver Schreiber, Acks erst nach Commit |
+| `src/World.Ai` | NPC-Dialog mit lokalem LLM (S5): Prompt mit eingezäunten Fakten, Schema-Prüfung, FactCheck, ActionGate, begrenzte asynchrone Warteschlange |
 | `src/World.Net` | Dedicated Server (D-014) und engine-freie Client-Sitzung auf LiteNetLib, Protokoll und Lehren aus S3 |
-| `src/World.Server` | Konsole: `serve` (Dedicated Server, 20 Hz), `lan` (Server plus Bots, Messung), `gate`, `crashtest N`, `paths` |
+| `src/World.Server` | Konsole: `serve` (Dedicated Server, 20 Hz, optional `--llm=URL`), `llmbench N` (Dialog-Latenz gegen echten llama-server), `lan` (Server plus Bots, Messung), `gate`, `crashtest N`, `paths` |
 | `tests/World.Tests` | 35 xUnit-Tests: Gate, Spielregeln, Persistenz, 7 Netzwerk-Tests über echtes UDP (Loopback), 5 für Mesher und Raycast |
 | `client/` | Godot-4.7.2-Client, siehe `client/README.md` |
 
@@ -48,11 +49,31 @@ Ein Prozess hostet die Welt (`World.Server serve [db] [port]`), Clients verbinde
 - **Bewegung** wie in S3 mit Tempolimit 8 m/s pro Tick-Anker, zusätzlich kann niemand in den Fluss oder in einen Baumstamm laufen.
 - **Befehle** haben eine Id pro Spieler. Der Client hält jeden Befehl bis zum Ack und sendet nach einem Reconnect oder Server-Neustart alle offenen in derselben Reihenfolge mit denselben Ids, der Server antwortet dann mit dem gespeicherten Ergebnis.
 - **Anmeldung** im Slice nur über Schlüssel, Spieler-Id und Name (LAN). Ein zweiter Login desselben Spielers wird abgelehnt. Echte Konten kommen mit Internet-Multiplayer.
-- **Dialog:** `Ask` an einen NPC in höchstens 8 m Entfernung, Antwort vorerst aus dem Fallback.
+- **Dialog:** `Ask` an einen NPC in höchstens 8 m Entfernung. Ohne `--llm` antwortet sofort die Vorlage, mit `--llm` das Modell über die Warteschlange (siehe unten). Jede Antwort trägt ihre Quelle (`DialogSource`), der Client markiert Vorlagen.
 
 Netzwerk-Tests (echtes UDP über Loopback): 4 Spieler mit vollem Sichtbereich und konsistenten Chunks nach Edits, Tempolimit und Flussgrenze, kein Ack und kein Delta bei fehlgeschlagenem Commit, Reconnect ohne doppelte Wirkung, doppelter Login abgelehnt, kaputte Pakete trennen nur den Absender, Server-Absturz mit Neustart (bestätigte Edits sind da, Ids laufen weiter), und das ganze Gate-Szenario über das Netz bis zur Antwort des Fischers. 8 Wiederholungen der Netzwerk-Tests liefen ohne Fehler. Gegenprobe: veröffentlicht der Server trotz gescheitertem Commit, schlägt der Commit-Test fehl.
 
 LAN-Messung (`lan 4 60`, 4 Bots laufen 5 m/s und bauen alle 0,5 s, Cloud-VM, Loopback): Server-Tick p50 0,62 ms, p99 5,5 ms, Maximum 28 ms bei 50 ms Budget. Commit p50 0,75 ms, Maximum 15 ms. Upload 26 kbit/s pro Spieler. Echte Netze mit Verlust hat S3 schon gemessen.
+
+## LLM-Dialog
+
+`World.Server serve [db] [port] --llm=http://127.0.0.1:8080` bindet einen laufenden llama-server an (Modell und Messwerte aus S5). Der Tick wartet nie auf das Modell:
+
+1. Der Tick nimmt eine Momentaufnahme: nur die eigenen Fakten des NPCs, jede mit ihrer Ereignis-ID, dazu die Vornamen aller Bewohner und Spieler für die Namensprüfung. Fremde Erinnerungen gehen nie in den Prompt.
+2. Die Warteschlange (`DialogQueue`) lässt höchstens 2 Anfragen gleichzeitig und 8 insgesamt zu. Ist sie voll oder wartet der Spieler schon auf eine Antwort, antwortet sofort die Vorlage (`Busy`). Wer länger als 2 s wartet, bekommt ebenfalls die Vorlage.
+3. Gesprochener Text muss nach 1,5 s beginnen, die ganze Antwort nach 4 s fertig sein, sonst `Timeout`. Gezeigt wird nur eine vollständige Antwort, die Schema und FactCheck besteht (bekannte Ereignis-IDs, Text erwähnt die zitierten Fakten, keine fremden Zahlen oder Namen).
+4. Kommt die Antwort an, prüft der Tick erneut: Haben sich die Fakten des NPCs inzwischen geändert, ist die Antwort veraltet (`Stale`) und die Vorlage antwortet aus dem aktuellen Stand.
+5. Die vorgeschlagene Aktion läuft durch `ActionGate` und wird im Slice immer zu `none`. Ein Dialog ändert nie die Welt.
+
+| Vertrag | Prüfung | Test |
+| --- | --- | --- |
+| I06 Ereignis-IDs über Neustart | Nach Absturz und Neustart validiert dieselbe Modellantwort mit derselben ID | `Server_AnswersFromModel_CitingStableEventIds_AcrossRestart` |
+| I07 Fremde Fakten, Widerspruch, Injection | Erfundene oder fremde IDs, falsche Namen und Zahlen werden verworfen; Injection und vorgeschlagener Angriff ändern den Zustands-Hash nicht | `Validate_…`, `FactCheck_…`, `Server_InjectionAndSuggestedAttack_ChangeNothing` |
+| I08 Zustand ändert sich während der Anfrage | Antwort verworfen, Vorlage aus dem aktuellen Stand | `Server_NpcLearnsSomethingDuringRequest_AnswerIsDiscarded` |
+| I09 20 parallele Dialoge, Modell hängt | 8 angenommen, 12 sofort Vorlage, alle nach unter 3 s beantwortet; Server-Tick dabei unter 100 ms | `Queue_TwentyAtOnce_…`, `Server_ModelHangs_…` |
+| I10 echte Latenz | Gemessen von der Frage bis zur validierten Antwort beim Client; mit Test-Modell p95 rund 540 ms. Auf der RTX 2070: `World.Server llmbench 20 --llm=URL` | `Server_MeasuresValidatedLatency` |
+
+Offen: Messung mit echtem Modell auf der RTX 2070 (Ziel p95 unter 2 s für validierte Antworten), Sprachausgabe (TTS), Tierwechsel aus S4 (der Slice hat nur einen NPC-Tier).
 
 ## Bewusste Vereinfachungen (für spätere PRs)
 

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- NPC dialog with a local LLM (S5, D-005): prompt, validation, fact check, bounded async queue.
+       No packages: talks to llama-server's OpenAI-compatible HTTP endpoint with HttpClient. -->
+  <ItemGroup>
+    <ProjectReference Include="../World.Core/World.Core.csproj" />
+  </ItemGroup>
+</Project>

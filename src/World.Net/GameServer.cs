@@ -1,5 +1,6 @@
 using LiteNetLib;
 using LiteNetLib.Utils;
+using World.Ai;
 using World.Core.Dialog;
 using World.Core.Nav;
 using World.Core.Sim;
@@ -33,11 +34,17 @@ public sealed class GameServer : IDisposable
     private readonly List<(Client Client, Command Cmd)> _edits = new();
     private readonly List<(BlockPos Pos, ushort Block)> _pendingDeltas = new();
     private readonly Dictionary<ChunkPos, (int Version, byte[] Data)> _encoded = new();
+    private readonly DialogQueue? _dialogs;
+    private readonly Dictionary<long, PendingAsk> _asks = new();
+    private readonly List<double> _dialogMs = new();
+    private long _nextTicket;
     private bool _stepped;
 
-    public GameServer(SqliteWorldStore store, int seed, int port = 0, int stepEvery = 10)
+    /// <param name="dialogs">LLM dialog queue (owned by the server from now on); null answers from the template only.</param>
+    public GameServer(SqliteWorldStore store, int seed, int port = 0, int stepEvery = 10, DialogQueue? dialogs = null)
     {
         _store = store;
+        _dialogs = dialogs;
         StepEvery = stepEvery;
         World = store.LoadOrCreate(seed);
         World.BlockChanged += (_, pos, _, after) => _pendingDeltas.Add((pos, after));
@@ -62,6 +69,10 @@ public sealed class GameServer : IDisposable
     public long PositionsClamped { get; private set; }
     public long CommitFailures { get; private set; }
     public double LastCommitMs { get; private set; }
+    /// <summary>Answers sent, by source.</summary>
+    public Dictionary<DialogSource, int> AnswersBySource { get; } = new();
+    /// <summary>Server side dialog latency: question received until the validated answer is sent (I10), last 1000.</summary>
+    public IReadOnlyList<double> DialogLatenciesMs => _dialogMs;
 
     /// <summary>Test hook, forwarded to the store.</summary>
     public Action? CommitFault { set => _store.FaultInjection = value; }
@@ -69,6 +80,7 @@ public sealed class GameServer : IDisposable
     public void Tick()
     {
         _net.PollEvents();
+        DeliverAnswers();
         foreach (var (c, cmd) in _edits) World.Apply(cmd);
         var hadEdits = _edits.Count > 0;
         _edits.Clear();
@@ -191,11 +203,7 @@ public sealed class GameServer : IDisposable
             case Msg.Ask when r.AvailableBytes >= 4 + 2:
                 var npcId = r.GetInt();
                 if (!r.TryGetString(out var question) || question.Length > Protocol.MaxTextLength) return false;
-                var npc = World.Npc(npcId);
-                var me = World.Player(c.Player)!;
-                if (npc == null || npc.Pos.Chebyshev(new Point(me.X, me.Z)) > 8) return true; // too far away to talk: ignored
-                _w.Reset(); _w.Put((byte)Msg.Answer); _w.Put(npcId); _w.Put(FallbackDialog.Answer(World, npc, question), Protocol.MaxTextLength);
-                c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+                Ask(c, npcId, question);
                 return true;
             default:
                 return false;
@@ -224,6 +232,64 @@ public sealed class GameServer : IDisposable
         if (World.StandHeight(column) == Walkability.NoGround) { PositionsClamped++; return; }
         (m.X, m.Z) = (x, z);
         World.MovePlayer(player, column);
+    }
+
+    // ---- Dialog (S5 in the slice, integration contracts I06–I10). ----
+
+    private sealed record PendingAsk(int Player, int Npc, string Question, string FactsKey, long Received);
+
+    /// <summary>
+    /// A question never blocks the tick: without a model it is answered from the template at once;
+    /// with a model it is queued with an immutable snapshot of the NPC's own facts, and the answer
+    /// is sent by a later tick (<see cref="DeliverAnswers"/>). Dialog never changes the world.
+    /// </summary>
+    private void Ask(Client c, int npcId, string question)
+    {
+        var npc = World.Npc(npcId);
+        var me = World.Player(c.Player)!;
+        if (npc == null || npc.Pos.Chebyshev(new Point(me.X, me.Z)) > 8) return; // too far away to talk: ignored
+        var received = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (_dialogs == null) { SendAnswer(c, npc, FallbackDialog.Answer(World, npc, question), DialogSource.Fallback, received); return; }
+        if (_asks.Values.Any(a => a.Player == c.Player)) { SendAnswer(c, npc, FallbackDialog.Answer(World, npc, question), DialogSource.Busy, received); return; }
+
+        var request = DialogRequest.For(World, npc, me.Name, question);
+        var ticket = ++_nextTicket;
+        if (!_dialogs.TrySubmit(ticket, request)) { SendAnswer(c, npc, FallbackDialog.Answer(World, npc, question), DialogSource.Busy, received); return; }
+        _asks[ticket] = new PendingAsk(c.Player, npcId, question, FactsKey(request.Facts), received);
+    }
+
+    /// <summary>
+    /// Finished model answers, checked again against the NPC as it is now (I08): if its facts
+    /// changed while the model was writing, the answer is outdated and the template answers from
+    /// the current state. The suggested action goes through <see cref="ActionGate"/> and is not executed.
+    /// </summary>
+    private void DeliverAnswers()
+    {
+        while (_dialogs != null && _dialogs.TryTake(out var o))
+        {
+            if (!_asks.Remove(o.Ticket, out var ask)) continue;
+            var c = _clients.Values.FirstOrDefault(x => x.Player == ask.Player);
+            var npc = World.Npc(ask.Npc);
+            if (c == null || npc == null) continue; // left meanwhile: nobody to answer
+            if (o.Response is { } r && FactsKey(FallbackDialog.Facts(World, npc)) == ask.FactsKey)
+            {
+                _ = ActionGate.Authorize(r.Action); // always "none" in the slice: dialog cannot act
+                SendAnswer(c, npc, r.Say, DialogSource.Llm, ask.Received);
+            }
+            else
+                SendAnswer(c, npc, FallbackDialog.Answer(World, npc, ask.Question), o.Response != null ? DialogSource.Stale : o.Source, ask.Received);
+        }
+    }
+
+    private static string FactsKey(IReadOnlyList<MemoryFact> facts) => string.Join("|", facts.Select(f => $"{f.EventId}:{f.Text}"));
+
+    private void SendAnswer(Client c, NpcRecord npc, string text, DialogSource source, long received)
+    {
+        _w.Reset(); _w.Put((byte)Msg.Answer); _w.Put(npc.Id); _w.Put((byte)source); _w.Put(PromptBuilder.Clean(text), Protocol.MaxTextLength);
+        c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+        AnswersBySource[source] = AnswersBySource.GetValueOrDefault(source) + 1;
+        if (_dialogMs.Count == 1000) _dialogMs.RemoveAt(0);
+        _dialogMs.Add(System.Diagnostics.Stopwatch.GetElapsedTime(received).TotalMilliseconds);
     }
 
     // ---- World data. ----
@@ -299,9 +365,14 @@ public sealed class GameServer : IDisposable
     {
         try { _store.Commit(World); } catch (Exception e) when (e is not OutOfMemoryException) { CommitFailures++; }
         _net.Stop();
+        _dialogs?.Dispose();
     }
 
-    public void Dispose() => _net.Stop();
+    public void Dispose()
+    {
+        _net.Stop();
+        _dialogs?.Dispose();
+    }
 
     private sealed class Client(NetPeer peer, int player)
     {

@@ -17,7 +17,7 @@ Begonnen vor dem S0-Gate auf Wunsch von Alex (2026-11-29), gebaut auf den Steam-
 - [x] Headless-Spielkern: Tal, Bauregeln, Befehle, Persistenz, Dorf, Gate-Schritte 1–5 und 7, Fallback für 6 (`src/README.md`)
 - [x] Dedicated Server: LiteNetLib-Protokoll aus S3 auf `GameWorld`, Chunk-Versand, Bewegung, Acks nach Commit, 2–4 Spieler im LAN
 - [x] Godot-Client: 2,5D-Kamera, Gamepad, Meshing aus S1, Blöcke abbauen/setzen, NPCs interpoliert (Sichtprüfung am PC offen)
-- [ ] LLM-Dialog: S5 an die Ereignis-IDs anbinden (Vertrag S4/S5 aus `docs/INTEGRATION_CONTRACTS.md`)
+- [x] LLM-Dialog: S5 an die Ereignis-IDs anbinden, begrenzte Warteschlange, Prüfungen I06–I10 (`src/README.md`, Messung auf RTX 2070 offen)
 - [ ] VR-Diorama (braucht S6/Steam Frame)
 - [ ] Gate-Abnahme mit 2–4 echten Spielern
 
@@ -44,3 +44,7 @@ Begonnen vor dem S0-Gate auf Wunsch von Alex (2026-11-29), gebaut auf den Steam-
 ## Review Godot-Client
 
 Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless gegen den Server und im lokalen Host bestanden (98 Chunks gemesht, Edit bestätigt). Offen: Sichtprüfung, Spielgefühl und FPS am PC, Gamepad-Hardware, Steam Frame.
+
+## Review LLM-Dialog
+
+53 Tests grün, Dialog- und Netzwerk-Tests 3× wiederholt ohne Fehler, Godot-Client baut. Die Warteschlange bleibt bei 20 gleichzeitigen Fragen und hängendem Modell begrenzt, der Server-Tick läuft weiter. Offen: echte Latenz mit Modell auf der RTX 2070 (`llmbench`), TTS, Tierwechsel.
