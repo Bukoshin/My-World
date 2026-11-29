@@ -1,0 +1,81 @@
+using System;
+using System.Linq;
+using System.Text;
+using Godot;
+using World.Core.Voxel;
+using World.Net;
+
+namespace UnwrittenRealms.Client;
+
+/// <summary>Status, inventory, help and the question box for NPC dialogs.</summary>
+public partial class Hud : CanvasLayer
+{
+    public const string DefaultQuestion = "Was ist passiert?";
+
+    private Label _status = null!;
+    private Label _help = null!;
+    private Label _answer = null!;
+    private LineEdit _input = null!;
+    private int _answers;
+
+    public event Action<string>? Question;
+
+    public bool Typing => _input.Visible;
+
+    public override void _Ready()
+    {
+        _status = new Label { Position = new Vector2(16, 12) };
+        _help = new Label
+        {
+            Position = new Vector2(16, 420), Visible = true,
+            Text = "WASD/Stick: gehen · Q/E, LB/RB: drehen · Mausrad/Trigger: Zoom\n" +
+                   "Rechtsklick/B: abbauen · Linksklick/A: setzen · R/Steuerkreuz rechts: Block wählen\n" +
+                   "T/X: mit NPC sprechen · C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
+                   "F/Back: Foveation · F1/Start: Hilfe",
+        };
+        _answer = new Label { Position = new Vector2(16, 300), AutowrapMode = TextServer.AutowrapMode.WordSmart, Size = new Vector2(700, 100) };
+        _input = new LineEdit { Position = new Vector2(16, 260), Size = new Vector2(500, 32), Visible = false, PlaceholderText = DefaultQuestion };
+        _input.TextSubmitted += t =>
+        {
+            Question?.Invoke(string.IsNullOrWhiteSpace(t) ? DefaultQuestion : t.Trim());
+            _input.Visible = false;
+            _input.Text = "";
+        };
+        AddChild(_status);
+        AddChild(_help);
+        AddChild(_answer);
+        AddChild(_input);
+    }
+
+    /// <summary>Keyboard: free text. Gamepad: the default question right away (no on-screen keyboard in the slice).</summary>
+    public void OpenQuestion(bool gamepad)
+    {
+        if (gamepad) { Question?.Invoke(DefaultQuestion); return; }
+        _input.Visible = true;
+        _input.GrabFocus();
+    }
+
+    public void ToggleHelp() => _help.Visible = !_help.Visible;
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (Typing && e is InputEventKey { Pressed: true, Keycode: Key.Escape }) { _input.Visible = false; GetViewport().SetInputAsHandled(); }
+    }
+
+    public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(s.Connected ? $"Verbunden{(local ? " (lokaler Host)" : "")} · Tick {s.ServerTick} · {fps:F0} FPS · Foveation {(foveation ? "an" : "aus")}" : "Verbinde …");
+        sb.AppendLine($"Chunks {world.ChunkCount} (+{world.Pending}) · offene Befehle {s.UnackedCount}{(world.CutY == GreedyMesher.NoCut ? "" : $" · Schnitt bei {world.CutY}")}");
+        sb.AppendLine("Inventar: " + (s.Inventory.Count == 0 ? "leer" : string.Join(", ", s.Inventory.Where(kv => kv.Value > 0)
+            .Select(kv => (kv.Key == selected ? "▶" : "") + $"{Block.Name(kv.Key)} {kv.Value}"))));
+        if (nearNpc is { } id && s.Names.TryGetValue(id, out var n)) sb.AppendLine($"In der Nähe: {n.Name} (T/X zum Sprechen)");
+        _status.Text = sb.ToString();
+        if (s.Answers.Count != _answers)
+        {
+            _answers = s.Answers.Count;
+            var (npc, text) = s.Answers[^1];
+            _answer.Text = $"{(s.Names.TryGetValue(npc, out var who) ? who.Name : "NPC")}: {text}";
+        }
+    }
+}

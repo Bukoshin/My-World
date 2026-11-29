@@ -5,7 +5,7 @@ namespace World.Core.Voxel;
 /// only holds what was touched. Chunks that were ever changed are tracked: only those are stored
 /// (everything else is regenerated) and only those enter the state hash.
 /// </summary>
-public sealed class VoxelWorld
+public sealed class VoxelWorld : IBlockReader
 {
     public const int SizeX = 1024;
     public const int SizeY = 64;

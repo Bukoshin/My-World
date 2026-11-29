@@ -1,0 +1,218 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using Godot;
+using World.Core.Nav;
+using World.Core.Sim;
+using World.Core.Voxel;
+using World.Net;
+
+namespace UnwrittenRealms.Client;
+
+/// <summary>
+/// Client of the vertical slice: connects to the dedicated server (or starts a local one),
+/// shows the valley in 2.5D, moves the player, mines and places blocks, talks to NPCs.
+/// Command line (after "--"): --server=HOST[:PORT] | --local, --id=N, --name=TEXT.
+/// </summary>
+public partial class Main : Node3D
+{
+    public const float WalkSpeed = 5f; // m/s, server allows up to 8
+
+    private ClientSession _session = null!;
+    private LocalServer? _local;
+    private WorldView _world = null!;
+    private Entities _entities = null!;
+    private CameraRig _rig = null!;
+    private Hud _hud = null!;
+    private MeshInstance3D _avatar = null!;
+    private MeshInstance3D _cursor = null!;
+    private Vector3 _pos;
+    private Vector2 _facing = new(1, 0);
+    private bool _placed;
+    private int _selected;
+    private bool _foveation = true;
+    private double _sendTimer;
+    private double _smoke = -1;
+    private int _smokeEdit;
+
+    public override void _Ready()
+    {
+        InputSetup.Register();
+        var args = OS.GetCmdlineUserArgs();
+        var id = (int)Number(args, "--id=", 1);
+        var name = Text(args, "--name=", $"Spieler{id}");
+        var (host, port) = ("127.0.0.1", 7777);
+        if (Text(args, "--server=", "") is { Length: > 0 } server)
+        {
+            var parts = server.Split(':');
+            host = parts[0];
+            if (parts.Length > 1) port = int.Parse(parts[1], CultureInfo.InvariantCulture);
+        }
+        _smoke = Number(args, "--smoke=", -1);
+        if (args.Contains("--local")) _local = new LocalServer(ProjectSettings.GlobalizePath("user://welt.db"), port);
+
+        AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55, -30, 0), ShadowEnabled = true });
+        AddChild(new WorldEnvironment
+        {
+            Environment = new Godot.Environment
+            {
+                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.62f, 0.76f, 0.9f),
+                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.55f, 0.55f, 0.6f),
+            },
+        });
+
+        _world = new WorldView();
+        _entities = new Entities();
+        _rig = new CameraRig();
+        _hud = new Hud();
+        AddChild(_world);
+        AddChild(_entities);
+        AddChild(_rig);
+        AddChild(_hud);
+        _avatar = new MeshInstance3D
+        {
+            Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.7f },
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.45f, 0.15f) },
+        };
+        AddChild(_avatar);
+        _cursor = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = Vector3.One * 1.04f },
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(1, 1, 0, 0.35f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            },
+            Visible = false,
+        };
+        AddChild(_cursor);
+
+        _session = new ClientSession(host, port, id, name);
+        _world.Attach(_session);
+        _entities.Attach(_session);
+        _hud.Question += q => { if (_entities.NearestNpc(_pos, 6) is { } npc) _session.Ask(npc, q); };
+        Foveation.Apply(GetViewport(), _foveation);
+    }
+
+    public override void _Process(double delta)
+    {
+        _session.Poll();
+        if (_session.Connected && !_placed && _session.Chunks.Count > 0)
+        {
+            _pos = new Vector3(_session.X, 0, _session.Z); // the server's spawn or last position
+            _placed = true;
+        }
+        if (_placed) Walk((float)delta);
+        if (_smoke >= 0) Smoke(delta);
+        _avatar.Position = _pos + new Vector3(0, 0.85f, 0);
+        _rig.Target = _pos;
+        _world.Focus = _pos;
+        UpdateCursor(out var hit);
+        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null);
+        if (_hud.Typing) return;
+
+        if (Input.IsActionJustPressed("remove_block") && hit is { } h && InReach(h.Block))
+            _session.Edit(CommandKind.Mine, h.Block);
+        if (Input.IsActionJustPressed("place_block") && hit is { } p && Selected() is { } block && InReach(p.PlaceTarget))
+            _session.Edit(CommandKind.Place, p.PlaceTarget, block);
+        if (Input.IsActionJustPressed("next_block")) _selected++;
+        if (Input.IsActionJustPressed("talk") && _entities.NearestNpc(_pos, 6) != null) _hud.OpenQuestion(gamepad: Input.GetConnectedJoypads().Count > 0 && !_rig.MouseActive);
+        if (Input.IsActionJustPressed("cut_toggle")) _world.CutY = _world.CutY == GreedyMesher.NoCut ? (int)_pos.Y : GreedyMesher.NoCut;
+        if (_world.CutY != GreedyMesher.NoCut && Input.IsActionJustPressed("cut_up")) _world.CutY++;
+        if (_world.CutY != GreedyMesher.NoCut && Input.IsActionJustPressed("cut_down")) _world.CutY--;
+        if (Input.IsActionJustPressed("toggle_foveation")) { _foveation = !_foveation; Foveation.Apply(GetViewport(), _foveation); }
+        if (Input.IsActionJustPressed("toggle_help")) _hud.ToggleHelp();
+    }
+
+    /// <summary>Camera-relative walking with the server's rules: no water, no tree trunks, at most one block up or down per step.</summary>
+    private void Walk(float dt)
+    {
+        var input = _hud.Typing ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back");
+        if (input.LengthSquared() > 0.01f)
+        {
+            var dir = new Vector2(input.X, input.Y).Rotated(-_rig.Yaw);
+            _facing = dir.Normalized();
+            var next = new Vector2(_pos.X, _pos.Z) + dir * WalkSpeed * dt;
+            if (CanStand(next)) (_pos.X, _pos.Z) = (next.X, next.Y);
+            else if (CanStand(new Vector2(next.X, _pos.Z))) _pos.X = next.X; // slide along obstacles
+            else if (CanStand(new Vector2(_pos.X, next.Y))) _pos.Z = next.Y;
+        }
+        var h = Walkability.StandHeight(_session, Mathf.FloorToInt(_pos.X), Mathf.FloorToInt(_pos.Z));
+        if (h != Walkability.NoGround) _pos.Y = Mathf.Lerp(_pos.Y, h, 1f - Mathf.Exp(-20f * dt));
+
+        _sendTimer -= dt;
+        if (_sendTimer <= 0) { _session.Move(_pos.X, _pos.Z); _sendTimer = 1.0 / GameServer.TickHz; }
+    }
+
+    private bool CanStand(Vector2 p)
+    {
+        int fromX = Mathf.FloorToInt(_pos.X), fromZ = Mathf.FloorToInt(_pos.Z);
+        int x = Mathf.FloorToInt(p.X), z = Mathf.FloorToInt(p.Y);
+        var to = Walkability.StandHeight(_session, x, z);
+        if (to == Walkability.NoGround) return false;
+        if (x == fromX && z == fromZ) return true;
+        var from = Walkability.StandHeight(_session, fromX, fromZ);
+        return from == Walkability.NoGround || Mathf.Abs(to - from) <= 1;
+    }
+
+    /// <summary>Mouse in use: block under the mouse. Gamepad: the block two metres in front of the player.</summary>
+    private void UpdateCursor(out VoxelHit? hit)
+    {
+        Vector3 o, d;
+        if (_rig.MouseActive) (o, d) = _rig.RayThrough(GetViewport().GetMousePosition());
+        else
+        {
+            var front = new Vector3(_pos.X + _facing.X * 2f, _pos.Y + 0.5f, _pos.Z + _facing.Y * 2f);
+            d = _rig.ViewDirection;
+            o = front - d * 40f;
+        }
+        hit = VoxelRaycast.Cast(_session, o.X, o.Y, o.Z, d.X, d.Y, d.Z, 300, _world.CutY);
+        _cursor.Visible = hit != null;
+        if (hit is not { } h) return;
+        _cursor.GlobalPosition = new Vector3(h.Block.X + 0.5f, h.Block.Y + 0.5f, h.Block.Z + 0.5f);
+        ((StandardMaterial3D)_cursor.MaterialOverride).AlbedoColor = InReach(h.Block) ? new Color(1, 1, 0, 0.35f) : new Color(1, 0.2f, 0.2f, 0.3f);
+    }
+
+    private bool InReach(BlockPos b) =>
+        EditRules.InReach(Mathf.FloorToInt(_pos.X), Mathf.RoundToInt(_pos.Y), Mathf.FloorToInt(_pos.Z), b);
+
+    private ushort? Selected()
+    {
+        var items = _session.Inventory.Where(kv => kv.Value > 0 && EditRules.IsPlaceable(kv.Key)).Select(kv => kv.Key).OrderBy(b => b).ToList();
+        return items.Count == 0 ? null : items[_selected % items.Count];
+    }
+
+    /// <summary>
+    /// --smoke=N: automatic check without a person (also headless): after connecting it mines the block
+    /// under a nearby column, waits for the ack, and after N seconds prints the state and quits.
+    /// </summary>
+    private void Smoke(double delta)
+    {
+        _smoke -= delta;
+        if (_placed && _smokeEdit == 0 && _world.Pending == 0 && _world.ChunkCount > 0)
+        {
+            var x = Mathf.FloorToInt(_pos.X) + 2;
+            var z = Mathf.FloorToInt(_pos.Z);
+            var h = Walkability.StandHeight(_session, x, z);
+            if (h != Walkability.NoGround) _smokeEdit = _session.Edit(CommandKind.Mine, new BlockPos(x, h - 2, z));
+        }
+        if (_smoke > 0) return;
+        var ack = _smokeEdit > 0 && _session.Acks.TryGetValue(_smokeEdit, out var a) ? a.Flags.ToString() : "keins";
+        GD.Print($"SMOKE connected={_session.Connected} chunks={_session.Chunks.Count} meshed={_world.ChunkCount} pending={_world.Pending} " +
+                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} ack={ack} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
+        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") ? 0 : 1);
+        _smoke = double.MaxValue;
+    }
+
+    public override void _ExitTree()
+    {
+        _session.Dispose();
+        _local?.Stop();
+    }
+
+    private static string Text(string[] args, string prefix, string fallback) =>
+        args.FirstOrDefault(a => a.StartsWith(prefix, StringComparison.Ordinal))?[prefix.Length..] ?? fallback;
+
+    private static double Number(string[] args, string prefix, double fallback) =>
+        double.TryParse(Text(args, prefix, ""), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
+}
