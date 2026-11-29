@@ -23,11 +23,20 @@ public partial class CameraRig : Node3D
     public float Yaw => Mathf.DegToRad(_yawDeg);
 
     public bool MouseActive => _mouseActiveFor > 0;
+    internal float ZoomSize => _size;
 
     public override void _Ready()
     {
         _camera = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Far = IsoDistance * 2f, Current = true };
         AddChild(_camera);
+    }
+
+    public override void _Input(InputEvent e)
+    {
+        if (e is not InputEventMouseButton wheel) return;
+        var steps = wheel.Factor > 0 ? wheel.Factor : 1f;
+        if (wheel.IsActionPressed("zoom_step_in")) ChangeZoom(Mathf.Pow(1.15f, -steps));
+        if (wheel.IsActionPressed("zoom_step_out")) ChangeZoom(Mathf.Pow(1.15f, steps));
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -43,12 +52,15 @@ public partial class CameraRig : Node3D
         _mouseActiveFor -= delta;
         var targetYaw = 45f + _yawStep * 90f;
         _yawDeg = Mathf.RadToDeg(Mathf.LerpAngle(Mathf.DegToRad(_yawDeg), Mathf.DegToRad(targetYaw), 1f - Mathf.Exp(-12f * dt)));
-        _size = Mathf.Clamp(_size * (1f + (Input.GetActionStrength("zoom_out") - Input.GetActionStrength("zoom_in")) * 2f * dt), 12f, 128f);
+        var zoom = Input.GetActionStrength("zoom_out") - Input.GetActionStrength("zoom_in");
+        ChangeZoom(Mathf.Exp(2f * zoom * dt));
         var offset = Basis.FromEuler(new Vector3(-Mathf.DegToRad(IsoPitchDeg), Yaw, 0)) * new Vector3(0, 0, IsoDistance);
         _camera.GlobalPosition = Target + offset;
         _camera.LookAt(Target, Vector3.Up);
         _camera.Size = _size;
     }
+
+    private void ChangeZoom(float factor) => _size = Mathf.Clamp(_size * factor, 12f, 128f);
 
     public (Vector3 Origin, Vector3 Direction) RayThrough(Vector2 screenPoint) =>
         (_camera.ProjectRayOrigin(screenPoint), _camera.ProjectRayNormal(screenPoint));

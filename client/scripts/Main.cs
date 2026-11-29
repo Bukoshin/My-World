@@ -34,6 +34,7 @@ public partial class Main : Node3D
     private double _sendTimer;
     private double _smoke = -1;
     private int _smokeEdit;
+    private bool? _smokeZoom;
 
     public override void _Ready()
     {
@@ -112,7 +113,9 @@ public partial class Main : Node3D
         _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null);
         if (_hud.Typing) return;
 
-        if (Input.IsActionJustPressed("remove_block") && hit is { } h && InReach(h.Block))
+        if (Input.IsActionJustPressed("mine_below") && GroundBelow() is { } ground)
+            _session.Edit(CommandKind.Mine, ground);
+        else if (Input.IsActionJustPressed("remove_block") && hit is { } h && InReach(h.Block))
             _session.Edit(CommandKind.Mine, h.Block);
         if (Input.IsActionJustPressed("place_block") && hit is { } p && Selected() is { } block && InReach(p.PlaceTarget))
             _session.Edit(CommandKind.Place, p.PlaceTarget, block);
@@ -174,6 +177,14 @@ public partial class Main : Node3D
         ((StandardMaterial3D)_cursor.MaterialOverride).AlbedoColor = InReach(h.Block) ? new Color(1, 1, 0, 0.35f) : new Color(1, 0.2f, 0.2f, 0.3f);
     }
 
+    private BlockPos? GroundBelow()
+    {
+        var x = Mathf.FloorToInt(_pos.X);
+        var z = Mathf.FloorToInt(_pos.Z);
+        var height = Walkability.StandHeight(_session, x, z);
+        return height == Walkability.NoGround ? null : new BlockPos(x, height - 1, z);
+    }
+
     private bool InReach(BlockPos b) =>
         EditRules.InReach(Mathf.FloorToInt(_pos.X), Mathf.RoundToInt(_pos.Y), Mathf.FloorToInt(_pos.Z), b);
 
@@ -185,24 +196,31 @@ public partial class Main : Node3D
 
     /// <summary>
     /// --smoke=N: automatic check without a person (also headless): after connecting it mines the block
-    /// under a nearby column, waits for the ack, and after N seconds prints the state and quits.
+    /// directly under the player and verifies wheel zoom in both directions before reporting the result.
     /// </summary>
     private void Smoke(double delta)
     {
+        _smokeZoom ??= SmokeZoom();
         _smoke -= delta;
-        if (_placed && _smokeEdit == 0 && _world.Pending == 0 && _world.ChunkCount > 0)
-        {
-            var x = Mathf.FloorToInt(_pos.X) + 2;
-            var z = Mathf.FloorToInt(_pos.Z);
-            var h = Walkability.StandHeight(_session, x, z);
-            if (h != Walkability.NoGround) _smokeEdit = _session.Edit(CommandKind.Mine, new BlockPos(x, h - 2, z));
-        }
+        if (_placed && _smokeEdit == 0 && _world.Pending == 0 && _world.ChunkCount > 0 && GroundBelow() is { } ground)
+            _smokeEdit = _session.Edit(CommandKind.Mine, ground);
         if (_smoke > 0) return;
         var ack = _smokeEdit > 0 && _session.Acks.TryGetValue(_smokeEdit, out var a) ? a.Flags.ToString() : "keins";
         GD.Print($"SMOKE connected={_session.Connected} chunks={_session.Chunks.Count} meshed={_world.ChunkCount} pending={_world.Pending} " +
-                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} ack={ack} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
-        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") ? 0 : 1);
+                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} ack={ack} wheel={_smokeZoom} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
+        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true ? 0 : 1);
         _smoke = double.MaxValue;
+    }
+
+    private bool SmokeZoom()
+    {
+        var before = _rig.ZoomSize;
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, Factor = 1 });
+        Input.FlushBufferedEvents();
+        var closer = _rig.ZoomSize;
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true, Factor = 1 });
+        Input.FlushBufferedEvents();
+        return closer < before && _rig.ZoomSize > closer;
     }
 
     public override void _ExitTree()

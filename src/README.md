@@ -12,7 +12,7 @@ Gebaut auf den Steam-Frame-Budgets (D-012), ohne dass S0 schon gemessen ist. Der
 | `src/World.Persistence` | SQLite-Speicher (Design und Crash-Erkenntnisse aus S2): eine Transaktion pro Commit, exklusiver Schreiber, Acks erst nach Commit |
 | `src/World.Net` | Dedicated Server (D-014) und engine-freie Client-Sitzung auf LiteNetLib, Protokoll und Lehren aus S3 |
 | `src/World.Server` | Konsole: `serve` (Dedicated Server, 20 Hz), `lan` (Server plus Bots, Messung), `gate`, `crashtest N`, `paths` |
-| `tests/World.Tests` | 35 xUnit-Tests: je einer pro Gate-Schritt, 7 Netzwerk-Tests über echtes UDP (Loopback), 5 für Mesher und Raycast |
+| `tests/World.Tests` | 36 xUnit-Tests: je einer pro Gate-Schritt, 7 Netzwerk-Tests über echtes UDP (Loopback), 5 für Mesher und Raycast |
 | `client/` | Godot-4.7.2-Client, siehe `client/README.md` |
 
 ## Das Tal
@@ -25,7 +25,7 @@ Fluss in Nord-Süd-Richtung (Achse 520 ± 40 m, 9 m breit), Holzbrücke bei z = 
 
 | Schritt | Umsetzung | Nachweis (Test) |
 |---|---|---|
-| 1 Spieler zerstört die Brücke | Alex baut 6 Bretter über die ganze Breite ab, mit denselben Regeln wie alle (Reichweite 8 m, nicht unter eigenen oder fremden Füßen) | `Step1_…` |
+| 1 Spieler zerstört die Brücke | Alex baut 6 Bretter über die ganze Breite ab, mit denselben Regeln wie alle (Reichweite 8 m, fremder Standblock bleibt geschützt) | `Step1_…` |
 | 2 NPC merkt sich den Täter | Der Fischer sieht es (24 m Wahrnehmung) und speichert eine Erinnerung mit Ereignis-ID und Täter. Wer später vorbeikommt, weiß nur „kaputt, Täter unbekannt“ | `Step2_…` |
 | 3 Dorf plant Reparatur und beschafft Holz | Reparaturauftrag, sobald ein Bewohner davon weiß. Bedarf wird jeden Schritt aus dem Zustand abgeleitet: fehlende Bretter, Lagerbestand, Stämme. Holzfäller fällt einen Baum, Säger macht 4 Bretter pro Stamm, Baumeister holt sie | `Step3_…` |
 | 4 Umweg | Pfade über die zerstörte Stelle werden verworfen, Bauern laufen über die Furt. Neuplanung aller betroffenen NPCs in ≤ 1 s Spielzeit | `Step4_…` |

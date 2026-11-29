@@ -28,6 +28,7 @@ Jeder Spieler braucht eine eigene `--id` (1 bis 999). Mit derselben Id wird ein 
 | Kamera drehen | Q / E | LB / RB |
 | Zoom | Mausrad | Trigger |
 | Abbauen | Rechtsklick | B |
+| Unter der eigenen Figur abbauen | V | Rechten Stick drücken |
 | Setzen | Linksklick | A |
 | Block wählen | R | Steuerkreuz rechts |
 | Mit NPC sprechen (bis 6 m) | T, dann Frage tippen und Enter | X (fragt „Was ist passiert?“) |

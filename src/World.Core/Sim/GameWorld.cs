@@ -117,7 +117,8 @@ public sealed class GameWorld
         var block = World.GetBlock(p);
         if (!EditRules.IsMineable(block)) return EditError.NotMineable;
         if (!EditRules.InReach(feet.X, feet.Y, feet.Z, p)) return EditError.OutOfReach;
-        if (AnyActor(a => a.X == p.X && a.Z == p.Z && a.Y - 1 == p.Y)) return EditError.Occupied; // nobody loses the ground under their feet
+        var exceptPlayer = actor < FirstNpcId ? actor : 0;
+        if (AnyActor(a => a.X == p.X && a.Z == p.Z && a.Y - 1 == p.Y, exceptPlayer)) return EditError.Occupied;
         World.SetBlock(p.X, p.Y, p.Z, Block.Air);
         Inventories.Add(actor, block, 1);
         AfterEdit(actor, p, block, Block.Air);
@@ -242,10 +243,10 @@ public sealed class GameWorld
         return true;
     }
 
-    private bool AnyActor(Func<BlockPos, bool> test)
+    private bool AnyActor(Func<BlockPos, bool> test, int exceptPlayer = 0)
     {
         foreach (var p in Sim.Players)
-            if (TryGetFeet(p.Id, out var f) && test(f)) return true;
+            if (p.Id != exceptPlayer && TryGetFeet(p.Id, out var f) && test(f)) return true;
         foreach (var n in Sim.Npcs)
             if (StandHeight(n.Pos) is var y && y != Walkability.NoGround && test(new BlockPos(n.X, y, n.Z))) return true;
         return false;

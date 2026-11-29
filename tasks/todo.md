@@ -50,3 +50,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Spielkern-Fixes in separatem Branch mit Dedicated Server und Godot-Client zusammengeführt
 - [x] 35 xUnit-Tests und Export-Rauchtests für lokalen Host, Dedicated Server und zweiten Client bestanden
 - [x] Startbare Windows-Vorschau mit LAN-Anleitung als ZIP erstellt
+
+## PC-Vorschau v2
+
+- [x] Mausrad auf einzelne Zoomschritte umgestellt. Trigger bleiben stufenlos.
+- [x] Abbau unter der eigenen Figur freigegeben und auf V sowie den rechten Stick gelegt.
+- [x] 36 xUnit-Tests bestanden. Exportierte EXE bestätigte den Abbau am lokalen Host und verarbeitete simulierte Radimpulse in beide Richtungen.

@@ -30,12 +30,27 @@ public class EditRuleTests
     }
 
     [Fact]
+    public void MineOwnGround_LowersStandingHeightAndGrantsBlock()
+    {
+        var (w, p, y) = Setup();
+        var ground = new BlockPos(p.X, y - 1, p.Z);
+        var block = w.World.GetBlock(ground);
+        Assert.True(w.Apply(new Command(1, 1, CommandKind.Mine, ground.X, ground.Y, ground.Z)).Applied);
+        Assert.Equal(Block.Air, w.World.GetBlock(ground));
+        Assert.Equal(y - 1, w.StandHeight(new Point(p.X, p.Z)));
+        Assert.Equal(1, w.Inventories.Count(1, block));
+    }
+
+    [Fact]
     public void Rules_RejectInvalidEdits()
     {
         var (w, p, y) = Setup();
         Assert.Equal(EditError.OutOfReach, w.TryMine(1, new BlockPos(p.X + 9, y - 1, p.Z)));
         Assert.Equal(EditError.OutOfReach, w.TryMine(1, new BlockPos(p.X, y - 8, p.Z + 1)));
-        Assert.Equal(EditError.Occupied, w.TryMine(1, new BlockPos(p.X, y - 1, p.Z))); // own ground
+        w.AddPlayer(2, "Bea", new Point(p.X + 1, p.Z));
+        var otherGround = new BlockPos(p.X + 1, w.StandHeight(new Point(p.X + 1, p.Z)) - 1, p.Z);
+        Assert.Equal(EditError.Occupied, w.TryMine(1, otherGround));
+        w.MovePlayer(2, new Point(p.X + 4, p.Z));
         Assert.Equal(EditError.NotMineable, w.TryMine(1, new BlockPos(p.X + 1, y + 3, p.Z))); // air
         Assert.Equal(EditError.NoItem, w.TryPlace(1, new BlockPos(p.X + 1, y, p.Z), Block.Planks));
         w.Inventories.Add(1, Block.Planks, 1);

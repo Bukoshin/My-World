@@ -14,12 +14,15 @@ public static class InputSetup
         Add("move_back", Key.S, axis: (JoyAxis.LeftY, 1));
         Add("move_left", Key.A, axis: (JoyAxis.LeftX, -1));
         Add("move_right", Key.D, axis: (JoyAxis.LeftX, 1));
-        Add("zoom_in", null, axis: (JoyAxis.TriggerRight, 1), mouse: MouseButton.WheelUp);
-        Add("zoom_out", null, axis: (JoyAxis.TriggerLeft, 1), mouse: MouseButton.WheelDown);
+        Add("zoom_in", null, axis: (JoyAxis.TriggerRight, 1));
+        Add("zoom_out", null, axis: (JoyAxis.TriggerLeft, 1));
+        Add("zoom_step_in", null, mouse: MouseButton.WheelUp);
+        Add("zoom_step_out", null, mouse: MouseButton.WheelDown);
         Add("rotate_left", Key.Q, JoyButton.LeftShoulder);
         Add("rotate_right", Key.E, JoyButton.RightShoulder);
         Add("place_block", null, JoyButton.A, mouse: MouseButton.Left);
         Add("remove_block", null, JoyButton.B, mouse: MouseButton.Right);
+        Add("mine_below", Key.V, JoyButton.RightStick);
         Add("next_block", Key.R, JoyButton.DpadRight);
         Add("talk", Key.T, JoyButton.X);
         Add("cut_toggle", Key.C, JoyButton.DpadLeft);

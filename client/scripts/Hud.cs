@@ -30,6 +30,7 @@ public partial class Hud : CanvasLayer
             Position = new Vector2(16, 420), Visible = true,
             Text = "WASD/Stick: gehen · Q/E, LB/RB: drehen · Mausrad/Trigger: Zoom\n" +
                    "Rechtsklick/B: abbauen · Linksklick/A: setzen · R/Steuerkreuz rechts: Block wählen\n" +
+                   "V/Rechter Stick drücken: unter dir abbauen\n" +
                    "T/X: mit NPC sprechen · C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
                    "F/Back: Foveation · F1/Start: Hilfe",
         };
