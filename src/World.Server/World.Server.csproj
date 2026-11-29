@@ -5,5 +5,6 @@
   <ItemGroup>
     <ProjectReference Include="../World.Core/World.Core.csproj" />
     <ProjectReference Include="../World.Persistence/World.Persistence.csproj" />
+    <ProjectReference Include="../World.Net/World.Net.csproj" />
   </ItemGroup>
 </Project>

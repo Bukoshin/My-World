@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Protocol, server host and client session. The Godot client references this and World.Core. -->
+  <ItemGroup>
+    <ProjectReference Include="../World.Core/World.Core.csproj" />
+    <ProjectReference Include="../World.Persistence/World.Persistence.csproj" />
+    <!-- MIT licensed (D-003), measured in S3. -->
+    <PackageReference Include="LiteNetLib" Version="2.1.5" />
+  </ItemGroup>
+</Project>

@@ -11,5 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/World.Core/World.Core.csproj" />
     <ProjectReference Include="../../src/World.Persistence/World.Persistence.csproj" />
+    <ProjectReference Include="../../src/World.Net/World.Net.csproj" />
   </ItemGroup>
 </Project>

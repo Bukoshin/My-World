@@ -1,0 +1,13 @@
+78098b89c88a74ebe8c20117b8754620
+::res://::1795947587
+icon.svg::CompressedTexture2D::3853081591321245276::1795947359::1795947687::1::::<><><>0<>0<>30fad1f9e3ecad3effefcd4e98a82d6c<>res://.godot/imported/icon.svg-218a8f2b3041327d8a5756f3a245f83b.ctex::
+main.tscn::PackedScene::-1::1795947484::0::1::::<><><>0<>0<><>::res://scripts/Main.cs
+::res://scripts/::1795947585
+CameraRig.cs::CSharpScript::6738267943236819997::1795947505::0::1::::<>Node3D<><>0<>0<><>::
+Entities.cs::CSharpScript::9102986345470174121::1795947585::0::1::::<>Node3D<><>0<>0<><>::
+Foveation.cs::CSharpScript::757210431993175174::1795947505::0::1::::<><><>0<>0<><>::
+Hud.cs::CSharpScript::2154365508597489489::1795947585::0::1::::<>CanvasLayer<><>0<>0<><>::
+InputSetup.cs::CSharpScript::1695626628621110313::1795947505::0::1::::<><><>0<>0<><>::
+LocalServer.cs::CSharpScript::2752608592827072262::1795947585::0::1::::<><><>0<>0<><>::
+Main.cs::CSharpScript::6965754958328640601::1795947655::0::1::::<>Node3D<><>0<>0<><>::
+WorldView.cs::CSharpScript::6819337024844787957::1795947533::0::1::::<>Node3D<><>0<>0<><>::

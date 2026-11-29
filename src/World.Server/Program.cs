@@ -4,6 +4,7 @@ using World.Core.Scenarios;
 using World.Core.Sim;
 using World.Core.Voxel;
 using World.Persistence;
+using World.Net;
 
 var mode = args.Length > 0 ? args[0] : "gate";
 switch (mode)
@@ -12,7 +13,9 @@ switch (mode)
     case "paths": Bench.Paths(); break;
     case "run-db": Crash.RunDb(args[1], int.Parse(args[2]), args.Length > 3 ? int.Parse(args[3]) : null); break;
     case "crashtest": Crash.Test(args.Length > 1 ? int.Parse(args[1]) : 20); break;
-    default: Console.WriteLine("usage: World.Server gate [ticks] | paths | crashtest [runs] | run-db <db> <ticks>"); break;
+    case "serve": Host.Serve(args.Length > 1 ? args[1] : "world.db", args.Length > 2 ? int.Parse(args[2]) : 7777); break;
+    case "lan": Host.Lan(args.Length > 1 ? int.Parse(args[1]) : 4, args.Length > 2 ? int.Parse(args[2]) : 60); break;
+    default: Console.WriteLine("usage: World.Server serve [db] [port] | lan [players] [seconds] | gate [ticks] | paths | crashtest [runs] | run-db <db> <ticks>"); break;
 }
 
 static void Gate(int ticks)
@@ -172,5 +175,87 @@ static class Crash
             if (!child.HasExited) child.Kill();
             child.WaitForExit();
         }
+    }
+}
+
+static class Host
+{
+    /// <summary>Dedicated server: 20 Hz until Ctrl+C, then a final commit.</summary>
+    public static void Serve(string db, int port)
+    {
+        using var store = new SqliteWorldStore(db);
+        using var server = new GameServer(store, 42, port);
+        var stop = false;
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop = true; };
+        Console.WriteLine($"Das Tal: port {server.Port}, world {db}, tick {server.World.Tick}. Ctrl+C beendet.");
+        var clock = Stopwatch.StartNew();
+        var next = 0.0;
+        while (!stop)
+        {
+            server.Tick();
+            if (server.TickCount % (GameServer.TickHz * 30) == 0)
+                Console.WriteLine($"tick {server.TickCount}: {server.ClientCount} Spieler, Upload {server.BytesSent / clock.Elapsed.TotalSeconds * 8 / 1000:F0} kbit/s, Commit {server.LastCommitMs:F1} ms");
+            next += 1000.0 / GameServer.TickHz;
+            var wait = next - clock.Elapsed.TotalMilliseconds;
+            if (wait > 0) Thread.Sleep(TimeSpan.FromMilliseconds(wait));
+        }
+        server.Shutdown();
+        Console.WriteLine("Gespeichert.");
+    }
+
+    /// <summary>Server plus bot players in one process over loopback, in real time: tick budget, commit time, bandwidth.</summary>
+    public static void Lan(int players, int seconds)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "slice-lan-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            using var store = new SqliteWorldStore(Path.Combine(dir, "world.db"));
+            using var server = new GameServer(store, 42);
+            var bots = Enumerable.Range(1, players).Select(i => new ClientSession("127.0.0.1", server.Port, i, $"Bot{i}")).ToList();
+            var rng = new Random(1);
+            var tickMs = new List<double>();
+            var commitMs = new List<double>();
+            var heading = bots.Select(_ => rng.NextDouble() * Math.PI * 2).ToArray();
+            var clock = Stopwatch.StartNew();
+            var next = 0.0;
+            var edits = 0;
+            for (var t = 0; t < seconds * GameServer.TickHz; t++)
+            {
+                for (var i = 0; i < bots.Count; i++)
+                {
+                    var b = bots[i];
+                    b.Poll();
+                    if (!b.Connected) continue;
+                    if (rng.Next(40) == 0) heading[i] += rng.NextDouble() - 0.5;
+                    b.Move(b.X + (float)Math.Cos(heading[i]) * 0.25f, b.Z + (float)Math.Sin(heading[i]) * 0.25f); // 5 m/s
+                    if (t % 10 == i % 10 && b.UnackedCount < 4) // one edit per bot every 0.5 s
+                    {
+                        var x = (int)b.X + rng.Next(-3, 4);
+                        var z = (int)b.Z + rng.Next(-3, 4);
+                        var top = Enumerable.Range(0, 64).Reverse().FirstOrDefault(y => World.Core.Voxel.Block.IsSolid(b.GetBlock(x, y, z)));
+                        b.Edit(rng.Next(2) == 0 || b.Inventory.Count == 0 ? CommandKind.Mine : CommandKind.Place,
+                            new BlockPos(x, rng.Next(2) == 0 ? top : top + 1, z), b.Inventory.Keys.FirstOrDefault());
+                        edits++;
+                    }
+                }
+                var t0 = Stopwatch.GetTimestamp();
+                var commitsBefore = server.LastCommitMs;
+                server.Tick();
+                tickMs.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+                commitMs.Add(server.LastCommitMs);
+                next += 1000.0 / GameServer.TickHz;
+                var wait = next - clock.Elapsed.TotalMilliseconds;
+                if (wait > 0) Thread.Sleep(TimeSpan.FromMilliseconds(wait));
+            }
+            double P(List<double> v, double q) { var s = v.Order().ToList(); return s[(int)Math.Min(s.Count - 1, s.Count * q)]; }
+            var secs = clock.Elapsed.TotalSeconds;
+            Console.WriteLine($"{players} Spieler, {secs:F0} s, {edits} Edits, Server-Tick p50 {P(tickMs, 0.5):F2} ms, p99 {P(tickMs, 0.99):F2} ms, max {tickMs.Max():F1} ms (Budget 50 ms)");
+            Console.WriteLine($"Commit p50 {P(commitMs, 0.5):F2} ms, max {commitMs.Max():F1} ms; Upload gesamt {server.BytesSent * 8 / secs / 1e6:F2} Mbit/s, pro Spieler {server.BytesSent * 8 / secs / 1e3 / players:F0} kbit/s; Clamps {server.PositionsClamped}, Commit-Fehler {server.CommitFailures}");
+            var consistent = bots.All(b => b.Chunks.All(kv => server.World.World.GetChunk(kv.Key)!.Blocks.SequenceEqual(kv.Value)));
+            Console.WriteLine($"Clients konsistent (ohne Ruhephase gemessen, kann um laufende Deltas abweichen): {consistent}");
+            foreach (var b in bots) b.Dispose();
+        }
+        finally { Directory.Delete(dir, true); }
     }
 }
