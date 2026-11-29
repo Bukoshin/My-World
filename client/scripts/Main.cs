@@ -112,7 +112,8 @@ public partial class Main : Node3D
         _rig.Target = _pos;
         _world.Focus = _pos;
         UpdateCursor(out var hit);
-        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null);
+        var animal = _entities.NearestAnimal(_pos, 2.5f) is { } a ? _entities.AnimalLabel(_session.Creatures[a]) : null;
+        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, animal);
         if (_hud.Typing) return;
 
         if (Input.IsActionJustPressed("mine_below") && GroundBelow() is { } ground)
@@ -122,6 +123,7 @@ public partial class Main : Node3D
         if (Input.IsActionJustPressed("place_block") && hit is { } p && Selected() is { } block && InReach(p.PlaceTarget))
             _session.Edit(CommandKind.Place, p.PlaceTarget, block);
         if (Input.IsActionJustPressed("next_block")) _selected++;
+        if (Input.IsActionJustPressed("interact") && _entities.NearestAnimal(_pos, 2.5f) is { } target) _session.Interact(target);
         if (Input.IsActionJustPressed("talk") && _entities.NearestNpc(_pos, 6) != null) _hud.OpenQuestion(gamepad: Input.GetConnectedJoypads().Count > 0 && !_rig.MouseActive);
         if (Input.IsActionJustPressed("cut_toggle")) _world.CutY = _world.CutY == GreedyMesher.NoCut ? (int)_pos.Y : GreedyMesher.NoCut;
         if (_world.CutY != GreedyMesher.NoCut && Input.IsActionJustPressed("cut_up")) _world.CutY++;
@@ -212,8 +214,8 @@ public partial class Main : Node3D
         if (_smoke > 0) return;
         var ack = _smokeEdit > 0 && _session.Acks.TryGetValue(_smokeEdit, out var a) ? a.Flags.ToString() : "keins";
         GD.Print($"SMOKE connected={_session.Connected} chunks={_session.Chunks.Count} meshed={_world.ChunkCount} pending={_world.Pending} " +
-                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} ack={ack} wheel={_smokeZoom} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
-        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true ? 0 : 1);
+                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} animals={_session.Creatures.Count}/{_entities.AnimalCount} ack={ack} wheel={_smokeZoom} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
+        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true && _entities.AnimalCount > 0 ? 0 : 1);
         _smoke = double.MaxValue;
     }
 

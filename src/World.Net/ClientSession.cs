@@ -54,6 +54,8 @@ public sealed class ClientSession : IBlockReader, IDisposable
     public Dictionary<int, (float X, float Z, short FeetY)> Players { get; } = new();
     public Dictionary<int, (int X, int Z)> Npcs { get; } = new();
     public Dictionary<int, (Job Job, string Name)> Names { get; } = new();
+    /// <summary>Animals in view, by creature id (own id space, separate from players and NPCs).</summary>
+    public Dictionary<int, CreatureView> Creatures { get; } = new();
     public Dictionary<ushort, int> Inventory { get; } = new();
     public Dictionary<int, (AckFlags Flags, EditError Error)> Acks { get; } = new();
     public List<(int Npc, string Text)> Answers { get; } = new();
@@ -110,6 +112,9 @@ public sealed class ClientSession : IBlockReader, IDisposable
         if (Connected) Send(c);
         return c.Id;
     }
+
+    /// <summary>Claim an ownerless farm animal or collect from an own one; journaled like an edit.</summary>
+    public int Interact(int creature) => Edit(CommandKind.Interact, new BlockPos(creature, 0, 0));
 
     public void Ask(int npc, string question)
     {
@@ -185,6 +190,9 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 for (int i = 0, n = r.GetByte(); i < n; i++) Players[r.GetInt()] = (r.GetFloat(), r.GetFloat(), r.GetShort());
                 Npcs.Clear();
                 for (int i = 0, n = r.GetUShort(); i < n; i++) Npcs[r.GetInt()] = (r.GetShort(), r.GetShort());
+                Creatures.Clear();
+                for (int i = 0, n = r.GetUShort(); i < n; i++)
+                    Creatures[r.GetInt()] = new CreatureView((Species)r.GetByte(), r.GetShort(), r.GetShort(), r.GetInt(), r.GetByte(), r.GetByte());
                 break;
             }
             case Msg.Names:
@@ -222,3 +230,6 @@ public sealed class ClientSession : IBlockReader, IDisposable
 
     public void Dispose() => _net.Stop();
 }
+
+/// <summary>An animal as the server last sent it. Owner 0 means nobody.</summary>
+public readonly record struct CreatureView(Species Species, int X, int Z, int Owner, int Bond, int Produce);

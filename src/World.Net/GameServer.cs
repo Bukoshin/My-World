@@ -185,7 +185,7 @@ public sealed class GameServer : IDisposable
             case Msg.Edit when r.AvailableBytes == 4 + 1 + 4 + 2 + 4 + 2:
                 var id = r.GetInt();
                 var kind = r.GetByte();
-                if (kind > (byte)CommandKind.Place) return false;
+                if (kind > (byte)CommandKind.Interact) return false;
                 _edits.Add((c, new Command(c.Player, id, (CommandKind)kind, r.GetInt(), r.GetShort(), r.GetInt(), r.GetUShort())));
                 return _edits.Count(e => e.Client == c) <= 64; // bounded input queue per tick
             case Msg.Ask when r.AvailableBytes >= 4 + 2:
@@ -282,6 +282,13 @@ public sealed class GameServer : IDisposable
         foreach (var id in players) { var m = _motion[id]; _w.Put(id); _w.Put(m.X); _w.Put(m.Z); _w.Put((short)World.PlayerHeight(World.Player(id)!)); }
         _w.Put((ushort)npcs.Count);
         foreach (var n in npcs) { _w.Put(n.Id); _w.Put((short)n.X); _w.Put((short)n.Z); }
+        var animals = World.Sim.Creatures.Where(a => a.Pos.Chebyshev(here) <= EntityRadius).ToList();
+        _w.Put((ushort)animals.Count);
+        foreach (var a in animals)
+        {
+            _w.Put(a.Id); _w.Put((byte)a.Species); _w.Put((short)a.X); _w.Put((short)a.Z);
+            _w.Put(a.Owner ?? 0); _w.Put((byte)a.Bond); _w.Put((byte)a.Produce);
+        }
         c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 

@@ -32,6 +32,7 @@ Jeder Spieler braucht eine eigene `--id` (1 bis 999). Mit derselben Id wird ein 
 | Setzen | Linksklick | A |
 | Block wählen | R | Steuerkreuz rechts |
 | Mit NPC sprechen (bis 6 m) | T, dann Frage tippen und Enter | X (fragt „Was ist passiert?“) |
+| Tier annehmen, Eier oder Wolle holen (bis 2,5 m) | G | Y |
 | Schnittebene an/aus, verschieben | C, Bild auf/ab | Steuerkreuz links, hoch/runter |
 | Foveation (VRS) an/aus | F | Back |
 | Hilfe | F1 | Start |

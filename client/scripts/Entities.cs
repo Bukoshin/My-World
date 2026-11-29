@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Godot;
 using World.Core.Nav;
 using World.Core.Sim;
+using World.Core.Voxel;
 using World.Net;
 
 namespace UnwrittenRealms.Client;
@@ -9,11 +10,15 @@ namespace UnwrittenRealms.Client;
 /// <summary>
 /// Other players and NPCs as simple figures with name labels. The server sends NPC positions twice per
 /// second (one block per simulation step) and player positions every tick; the client interpolates.
+/// Animals are placeholder boxes per species, labelled with owner, bond and what is ready to collect.
 /// </summary>
 public partial class Entities : Node3D
 {
     private readonly Dictionary<int, (Node3D Node, Label3D Label)> _figures = new();
+    private readonly Dictionary<int, (Node3D Node, Label3D Label)> _animals = new();
     private ClientSession _session = null!;
+
+    public int AnimalCount => _animals.Count;
 
     public void Attach(ClientSession session) => _session = session;
 
@@ -29,6 +34,69 @@ public partial class Entities : Node3D
             _figures[id].Node.QueueFree();
             _figures.Remove(id);
         }
+
+        foreach (var (id, a) in _session.Creatures)
+        {
+            if (!_animals.TryGetValue(id, out var f)) f = _animals[id] = CreateAnimal(a.Species);
+            var h = Walkability.StandHeight(_session, a.X, a.Z);
+            var target = new Vector3(a.X + 0.5f, h < 1 ? f.Node.Position.Y : h, a.Z + 0.5f);
+            f.Node.Position = f.Node.Position.DistanceTo(target) > 6 ? target : f.Node.Position.Lerp(target, 1f - Mathf.Exp(-6f * (float)delta));
+            f.Label.Text = AnimalLabel(a);
+        }
+        foreach (var id in new List<int>(_animals.Keys))
+        {
+            if (_session.Creatures.ContainsKey(id)) continue; // out of view, or taken by a wolf
+            _animals[id].Node.QueueFree();
+            _animals.Remove(id);
+        }
+    }
+
+    /// <summary>Nearest animal within the radius (for interacting), or null.</summary>
+    public int? NearestAnimal(Vector3 at, float radius)
+    {
+        int? best = null;
+        var bestD = radius;
+        foreach (var (id, a) in _session.Creatures)
+        {
+            var d = new Vector2(a.X + 0.5f - at.X, a.Z + 0.5f - at.Z).Length();
+            if (d <= bestD) { best = id; bestD = d; }
+        }
+        return best;
+    }
+
+    public string AnimalLabel(CreatureView a)
+    {
+        var text = Creatures.Name(a.Species);
+        if (a.Owner != 0)
+            text += a.Owner == _session.PlayerId ? $" (deins, Bindung {a.Bond})"
+                : $" ({(_session.Names.TryGetValue(a.Owner, out var n) ? n.Name : $"Spieler {a.Owner}")})";
+        if (a.Produce > 0) text += $" · {a.Produce} {Block.Name(Creatures.ProduceItem(a.Species))}";
+        return text;
+    }
+
+    private (Node3D, Label3D) CreateAnimal(Species s)
+    {
+        var (size, color) = s switch
+        {
+            Species.Chicken => (new Vector3(0.35f, 0.4f, 0.45f), new Color(0.95f, 0.95f, 0.9f)),
+            Species.Sheep => (new Vector3(0.6f, 0.7f, 1.0f), new Color(0.85f, 0.85f, 0.8f)),
+            Species.Deer => (new Vector3(0.45f, 1.1f, 1.1f), new Color(0.6f, 0.4f, 0.25f)),
+            _ => (new Vector3(0.45f, 0.8f, 1.2f), new Color(0.35f, 0.35f, 0.38f)),
+        };
+        var node = new Node3D();
+        node.AddChild(new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = size }, Position = new Vector3(0, size.Y / 2, 0),
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = color },
+        });
+        var label = new Label3D
+        {
+            Position = new Vector3(0, size.Y + 0.5f, 0), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            FontSize = 40, PixelSize = 0.01f, NoDepthTest = true,
+        };
+        node.AddChild(label);
+        AddChild(node);
+        return (node, label);
     }
 
     /// <summary>Nearest NPC within the radius (for talking), or null.</summary>

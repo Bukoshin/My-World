@@ -2,7 +2,7 @@ using World.Core.Voxel;
 
 namespace World.Core.Sim;
 
-public enum EditError { None, UnknownActor, OutOfWorld, NotMineable, NotPlaceable, OutOfReach, NotEmpty, NoSupport, NoItem, Occupied }
+public enum EditError { None, UnknownActor, OutOfWorld, NotMineable, NotPlaceable, OutOfReach, NotEmpty, NoSupport, NoItem, Occupied, NoCreature, Wild, NotYours }
 
 /// <summary>
 /// Building rules. Players and NPCs use exactly these, through <see cref="GameWorld.TryMine"/> and

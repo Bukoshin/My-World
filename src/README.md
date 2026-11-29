@@ -12,7 +12,7 @@ Gebaut auf den Steam-Frame-Budgets (D-012), ohne dass S0 schon gemessen ist. Der
 | `src/World.Persistence` | SQLite-Speicher (Design und Crash-Erkenntnisse aus S2): eine Transaktion pro Commit, exklusiver Schreiber, Acks erst nach Commit |
 | `src/World.Net` | Dedicated Server (D-014) und engine-freie Client-Sitzung auf LiteNetLib, Protokoll und Lehren aus S3 |
 | `src/World.Server` | Konsole: `serve` (Dedicated Server, 20 Hz), `lan` (Server plus Bots, Messung), `gate`, `crashtest N`, `paths` |
-| `tests/World.Tests` | 36 xUnit-Tests: je einer pro Gate-Schritt, 7 Netzwerk-Tests über echtes UDP (Loopback), 5 für Mesher und Raycast |
+| `tests/World.Tests` | 50 xUnit-Tests (davon 10 für Tiere): je einer pro Gate-Schritt, 7 Netzwerk-Tests über echtes UDP (Loopback), 5 für Mesher und Raycast |
 | `client/` | Godot-4.7.2-Client, siehe `client/README.md` |
 
 ## Das Tal
@@ -53,6 +53,23 @@ Ein Prozess hostet die Welt (`World.Server serve [db] [port]`), Clients verbinde
 Netzwerk-Tests (echtes UDP über Loopback): 4 Spieler mit vollem Sichtbereich und konsistenten Chunks nach Edits, Tempolimit und Flussgrenze, kein Ack und kein Delta bei fehlgeschlagenem Commit, Reconnect ohne doppelte Wirkung, doppelter Login abgelehnt, kaputte Pakete trennen nur den Absender, Server-Absturz mit Neustart (bestätigte Edits sind da, Ids laufen weiter), und das ganze Gate-Szenario über das Netz bis zur Antwort des Fischers. 8 Wiederholungen der Netzwerk-Tests liefen ohne Fehler. Gegenprobe: veröffentlicht der Server trotz gescheitertem Commit, schlägt der Commit-Test fehl.
 
 LAN-Messung (`lan 4 60`, 4 Bots laufen 5 m/s und bauen alle 0,5 s, Cloud-VM, Loopback): Server-Tick p50 0,62 ms, p99 5,5 ms, Maximum 28 ms bei 50 ms Budget. Commit p50 0,75 ms, Maximum 15 ms. Upload 26 kbit/s pro Spieler. Echte Netze mit Verlust hat S3 schon gemessen.
+
+## Tiere (erstes Paket)
+
+Huhn, Schaf, Reh und Wolf aus [`docs/KREATUREN.md`](../docs/KREATUREN.md), serverseitig in `src/World.Core/Sim/Creatures.cs`. Ganzzahlig und mit eigenem Zufallsgenerator, das Dorf verhält sich also genau wie vorher. Jedes Tier bewegt sich wie die NPCs eine Spalte pro Simulationsschritt über begehbaren Boden.
+
+| Art | Start | Verhalten | Nutzen |
+| --- | --- | --- | --- |
+| Huhn (4) | Hof südlich vom Dorfplatz | scharrt in 5 m Umkreis, flieht vor dem Wolf | alle 60 s ein Ei, höchstens 3 |
+| Schaf (4) | Weide am Ostufer zwischen Feldern und Wald | grast in 10 m Umkreis, flieht vor dem Wolf | Wolle wächst in 2 min nach, 2 pro Schur |
+| Reh (3) | Waldrand | flieht früh vor Spielern (7 m) und Wölfen | noch keiner (Vertrauen aus Distanz folgt) |
+| Wolf (2) | Wald | streift im Revier; 5 min nach einer Mahlzeit jagt er Huhn oder Schaf ohne Spieler daneben; hält 5 m Abstand zu Spielern | Gegenaufgabe: Herde schützen |
+
+**Besitz und Bindung:** Der Befehl `Interact` (läuft über das Befehlsjournal, ist also idempotent wie Abbauen und Setzen) macht ein herrenloses Nutztier zum eigenen Tier (Bindung 10). Beim eigenen Tier sammelt er Eier oder Wolle ein und erhöht die Bindung um 5. Wildtiere antworten mit `Wild`, fremde Tiere mit `NotYours`. Id, Besitzer, Bindung und Ertrag liegen im Sim-Dokument und überstehen einen Neustart. Ältere Spielstände bekommen die Tiere einmalig beim Laden.
+
+**Netz:** `Entities` enthält zusätzlich alle Tiere im Umkreis (Id, Art, Position, Besitzer, Bindung, Ertrag). Handshake-Schlüssel `unwritten-realms-slice-3`.
+
+**Bewusst noch nicht drin:** Tag und Nacht mit Stall, Füttern, Bindung bei Wildtieren, Tierknoten im Nav-Gitter (Tiere blockieren keine Bauaktion), Ereignisse und Erinnerungen zu gerissenen Tieren.
 
 ## Bewusste Vereinfachungen (für spätere PRs)
 

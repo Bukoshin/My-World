@@ -25,6 +25,7 @@ public static class InputSetup
         Add("mine_below", Key.V, JoyButton.RightStick);
         Add("next_block", Key.R, JoyButton.DpadRight);
         Add("talk", Key.T, JoyButton.X);
+        Add("interact", Key.G, JoyButton.Y);
         Add("cut_toggle", Key.C, JoyButton.DpadLeft);
         Add("cut_up", Key.Pageup, JoyButton.DpadUp);
         Add("cut_down", Key.Pagedown, JoyButton.DpadDown);
