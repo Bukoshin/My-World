@@ -14,6 +14,12 @@ public static class InputSetup
         Add("move_back", Key.S, axis: (JoyAxis.LeftY, 1));
         Add("move_left", Key.A, axis: (JoyAxis.LeftX, -1));
         Add("move_right", Key.D, axis: (JoyAxis.LeftX, 1));
+        Add("look_left", null, axis: (JoyAxis.RightX, -1));
+        Add("look_right", null, axis: (JoyAxis.RightX, 1));
+        Add("look_up", null, axis: (JoyAxis.RightY, -1));
+        Add("look_down", null, axis: (JoyAxis.RightY, 1));
+        Add("toggle_camera", Key.F3, JoyButton.Back);
+        Add("release_pointer", Key.Escape);
         Add("zoom_in", null, axis: (JoyAxis.TriggerRight, 1));
         Add("zoom_out", null, axis: (JoyAxis.TriggerLeft, 1));
         Add("zoom_step_in", null, mouse: MouseButton.WheelUp);
@@ -29,7 +35,7 @@ public static class InputSetup
         Add("cut_toggle", Key.C, JoyButton.DpadLeft);
         Add("cut_up", Key.Pageup, JoyButton.DpadUp);
         Add("cut_down", Key.Pagedown, JoyButton.DpadDown);
-        Add("toggle_foveation", Key.F, JoyButton.Back);
+        Add("toggle_foveation", Key.F);
         Add("toggle_help", Key.F1, JoyButton.Start);
     }
 

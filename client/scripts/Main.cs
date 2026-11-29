@@ -11,7 +11,7 @@ namespace UnwrittenRealms.Client;
 
 /// <summary>
 /// Client of the vertical slice: connects to the dedicated server (or starts a local one),
-/// shows the valley in 2.5D, moves the player, mines and places blocks, talks to NPCs.
+/// shows the valley in first person or overview, moves the player, edits terrain and talks to NPCs.
 /// Command line (after "--"): --server=HOST[:PORT] | --local, --id=N, --name=TEXT.
 /// </summary>
 public partial class Main : Node3D
@@ -39,6 +39,7 @@ public partial class Main : Node3D
     private double _smoke = -1;
     private int _smokeEdit;
     private bool? _smokeZoom;
+    private bool _smokeCamera;
 
     public override void _Ready()
     {
@@ -109,12 +110,16 @@ public partial class Main : Node3D
             _pos = new Vector3(_session.X, _feetY, _session.Z);
             _placed = true;
         }
+        _rig.SetDialogOpen(_hud.Typing);
         if (_placed) Walk((float)delta);
-        if (_smoke >= 0) Smoke(delta);
         _avatar.Position = _pos + new Vector3(0, 0.85f, 0);
         _rig.Target = _pos;
+        _rig.UpdatePose();
+        if (_smoke >= 0) Smoke(delta);
+        _avatar.Visible = _placed && !_rig.FirstPerson;
         _world.Focus = _pos;
         UpdateCursor(out var hit);
+        _hud.ShowAim(_placed && _rig.FirstPerson && !_rig.PointerReleased && !_hud.Typing);
         _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus());
         if (_hud.Typing) return;
 
@@ -131,9 +136,14 @@ public partial class Main : Node3D
             _terrainEdit = 0;
         }
 
-        if (_placed) EditAtCursor(hit);
+        var captureClick = _rig.TakeCaptureClick();
+        if (_placed && !captureClick && !_rig.PointerReleased) EditAtCursor(hit);
         if (Input.IsActionJustPressed("next_block")) _selected++;
-        if (Input.IsActionJustPressed("talk") && _entities.NearestNpc(_pos, 6) != null) _hud.OpenQuestion(gamepad: Input.GetConnectedJoypads().Count > 0 && !_rig.MouseActive);
+        if (Input.IsActionJustPressed("talk") && _entities.NearestNpc(_pos, 6) != null)
+        {
+            _hud.OpenQuestion(gamepad: Input.GetConnectedJoypads().Count > 0 && !_rig.MouseActive);
+            _rig.SetDialogOpen(_hud.Typing);
+        }
         if (Input.IsActionJustPressed("cut_toggle")) _world.CutY = _world.CutY == GreedyMesher.NoCut ? (int)_pos.Y : GreedyMesher.NoCut;
         if (_world.CutY != GreedyMesher.NoCut && Input.IsActionJustPressed("cut_up")) _world.CutY++;
         if (_world.CutY != GreedyMesher.NoCut && Input.IsActionJustPressed("cut_down")) _world.CutY--;
@@ -144,7 +154,7 @@ public partial class Main : Node3D
     /// <summary>Camera-relative walking with the server's rules: no water, no tree trunks, at most one block up or down per step.</summary>
     private void Walk(float dt)
     {
-        var input = _hud.Typing ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back");
+        var input = _hud.Typing || _rig.PointerReleased ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back");
         if (input.LengthSquared() > 0.01f)
         {
             var dir = new Vector2(input.X, input.Y).Rotated(-_rig.Yaw);
@@ -174,19 +184,21 @@ public partial class Main : Node3D
         return true;
     }
 
-    /// <summary>Mouse in use: block under the mouse. Gamepad: the block two metres in front of the player.</summary>
+    /// <summary>Aim from the eyes in first person and at the pointer or forward cell in overview.</summary>
     private void UpdateCursor(out VoxelHit? hit)
     {
         Vector3 o, d;
-        if (_rig.MouseActive) (o, d) = _rig.RayThrough(GetViewport().GetMousePosition());
+        if (_rig.FirstPerson) (o, d) = (_rig.EyePosition, _rig.ViewDirection);
+        else if (_rig.MouseActive) (o, d) = _rig.RayThrough(GetViewport().GetMousePosition());
         else
         {
             var front = new Vector3(_pos.X + _facing.X * 2f, _pos.Y + 0.5f, _pos.Z + _facing.Y * 2f);
             d = _rig.ViewDirection;
             o = front - d * 40f;
         }
-        hit = VoxelRaycast.Cast(_session, o.X, o.Y, o.Z, d.X, d.Y, d.Z, 300, _world.CutY);
-        _cursor.Visible = hit != null;
+        var rayLength = _rig.FirstPerson ? 12 : 300;
+        hit = VoxelRaycast.Cast(_session, o.X, o.Y, o.Z, d.X, d.Y, d.Z, rayLength, _world.CutY);
+        _cursor.Visible = _placed && hit != null && !_rig.PointerReleased && !_hud.Typing;
         if (hit is not { } h) return;
         _cursor.GlobalPosition = new Vector3(h.Block.X + 0.5f, h.Block.Y + 0.5f, h.Block.Z + 0.5f);
         ((StandardMaterial3D)_cursor.MaterialOverride).AlbedoColor = InReach(h.Block) ? new Color(1, 1, 0, 0.35f) : new Color(1, 0.2f, 0.2f, 0.3f);
@@ -270,16 +282,39 @@ public partial class Main : Node3D
     /// </summary>
     private void Smoke(double delta)
     {
-        _smokeZoom ??= SmokeZoom();
+        if (_smokeZoom == null)
+        {
+            _smokeCamera = SmokeCamera();
+            _smokeZoom = SmokeZoom();
+        }
         _smoke -= delta;
         if (_placed && _smokeEdit == 0 && _world.Pending == 0 && _world.ChunkCount > 0 && GroundBelow() is { } ground)
             _smokeEdit = _session.Edit(CommandKind.Mine, ground);
         if (_smoke > 0) return;
         var ack = _smokeEdit > 0 && _session.Acks.TryGetValue(_smokeEdit, out var a) ? a.Flags.ToString() : "keins";
         GD.Print($"SMOKE connected={_session.Connected} chunks={_session.Chunks.Count} meshed={_world.ChunkCount} pending={_world.Pending} " +
-                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} ack={ack} wheel={_smokeZoom} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
-        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true ? 0 : 1);
+                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} ack={ack} wheel={_smokeZoom} camera={_smokeCamera} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
+        GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true && _smokeCamera ? 0 : 1);
         _smoke = double.MaxValue;
+    }
+
+    private bool SmokeCamera()
+    {
+        var camera = GetViewport().GetCamera3D();
+        if (!_rig.FirstPerson || camera?.Projection != Camera3D.ProjectionType.Perspective ||
+            !Mathf.IsEqualApprox(_rig.EyePosition.DistanceTo(_rig.Target), 1.65f)) return false;
+
+        var startingYaw = _rig.Yaw;
+        Input.ParseInputEvent(new InputEventMouseMotion { ScreenRelative = new Vector2(40, 0) });
+        Input.FlushBufferedEvents();
+        _rig.UpdatePose();
+        var turned = _rig.Yaw < startingYaw;
+
+        _rig.SetFirstPerson(false);
+        var overview = camera.Projection == Camera3D.ProjectionType.Orthogonal;
+        var overviewZoom = SmokeZoom();
+        _rig.SetFirstPerson(true);
+        return turned && overview && overviewZoom && camera.Projection == Camera3D.ProjectionType.Perspective;
     }
 
     private bool SmokeZoom()

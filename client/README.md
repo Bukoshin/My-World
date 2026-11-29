@@ -1,6 +1,6 @@
 # Client „Das Tal“ (Godot 4.7.2 .NET)
 
-Der Client des Vertical Slice: zeigt das Tal in der isometrischen 2,5D-Ansicht, steuert die eigene Figur, baut Blöcke ab und setzt sie, zeigt NPCs und Mitspieler und spricht mit NPCs. Die ganze Spiellogik liegt auf dem Server (`src/`), der Client zeichnet nur und schickt Eingaben.
+Der Client des Vertical Slice: zeigt das Tal standardmäßig in Ego-Perspektive und optional isometrisch, steuert die eigene Figur, baut Blöcke ab und setzt sie, zeigt NPCs und Mitspieler und spricht mit NPCs. Die ganze Spiellogik liegt auf dem Server (`src/`), der Client zeichnet nur und schickt Eingaben.
 
 ## Windows-PC-Vorschau
 
@@ -25,7 +25,9 @@ Jeder Spieler braucht eine eigene `--id` (1 bis 999). Mit derselben Id wird ein 
 | Aktion | Tastatur/Maus | Gamepad |
 |---|---|---|
 | Gehen | WASD | linker Stick |
-| Kamera drehen | Q / E | LB / RB |
+| Umsehen in Ego | Maus | rechter Stick |
+| Ansicht wechseln | F3 | Back |
+| Kamera in der Übersicht drehen | Q / E | LB / RB |
 | Zoom | Mausrad | Trigger |
 | Abbauen | Rechtsklick | B |
 | Unter der eigenen Figur abbauen | V | Rechten Stick drücken |
@@ -36,7 +38,7 @@ Jeder Spieler braucht eine eigene `--id` (1 bis 999). Mit derselben Id wird ein 
 | Foveation (VRS) an/aus | F | Back |
 | Hilfe | F1 | Start |
 
-Mit der Maus zielt der Cursor auf den Block unter dem Mauszeiger, mit dem Gamepad auf den Block zwei Meter vor der Figur. Gelb heißt in Reichweite, rot heißt zu weit weg.
+In Ego zielen Maus und Gamepad über das Fadenkreuz in Bildschirmmitte. In der Übersicht zielt die Maus auf den Block unter dem Zeiger und das Gamepad auf den Block zwei Meter vor der Figur. Gelb heißt in Reichweite, rot heißt zu weit weg.
 
 ## Das Brücken-Szenario selbst spielen
 
