@@ -1,3 +1,5 @@
+using System;
+
 namespace VoxelCore;
 
 /// <summary>A cube of Size³ voxels, 1 m each. Plain array storage; compression is a persistence concern (S2).</summary>
@@ -27,6 +29,18 @@ public sealed class Chunk
 
     /// <summary>Fills during generation without counting as a change.</summary>
     internal void SetRaw(int x, int y, int z, ushort block) => _blocks[Index(x, y, z)] = block;
+
+    /// <summary>Copy of all blocks, for persistence.</summary>
+    public ushort[] Snapshot() => (ushort[])_blocks.Clone();
+
+    /// <summary>Restores a chunk from <see cref="Snapshot"/> data.</summary>
+    public static Chunk FromSnapshot(ChunkPos position, ReadOnlySpan<ushort> blocks)
+    {
+        if (blocks.Length != Volume) throw new ArgumentException($"Expected {Volume} blocks.", nameof(blocks));
+        var chunk = new Chunk(position);
+        blocks.CopyTo(chunk._blocks);
+        return chunk;
+    }
 
     public static bool InBounds(int x, int y, int z) =>
         (uint)x < Size && (uint)y < Size && (uint)z < Size;
