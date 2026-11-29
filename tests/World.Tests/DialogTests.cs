@@ -123,10 +123,11 @@ public class DialogTests(ITestOutputHelper log)
     [Fact]
     public void Queue_ModelOff_Malformed_Ungrounded_FallBack()
     {
-        using (var off = new DialogQueue(new LlmClient(new HttpClient(), $"http://127.0.0.1:{FakeLlamaServer.FreePort()}/")))
+        // Long deadline: Windows retries a refused localhost connection for about 2 s before failing.
+        using (var off = new DialogQueue(new LlmClient(new HttpClient(), $"http://127.0.0.1:{FakeLlamaServer.FreePort()}/"), new DialogOptions { FirstSayDeadline = TimeSpan.FromSeconds(10) }))
         {
             Assert.True(off.TrySubmit(1, Request(Witnessed)));
-            Assert.Equal(DialogSource.Unavailable, Drain(off, 1, TimeSpan.FromSeconds(5)).Single().Source);
+            Assert.Equal(DialogSource.Unavailable, Drain(off, 1, TimeSpan.FromSeconds(15)).Single().Source);
         }
         using var fake = new FakeLlamaServer(_ => "") { FirstTokenDelay = TimeSpan.Zero, RawStream = "data: {kaputt\n\n" };
         using (var q = Queue(fake, new DialogOptions()))
@@ -274,7 +275,7 @@ public class DialogTests(ITestOutputHelper log)
         Assert.Equal(DialogSource.Timeout, bea.Answers[1].Source);
         Assert.Contains("Alex", bea.Answers[1].Text);
         log.WriteLine($"{ticks.Count} ticks while waiting, max {ticks.Max():F1} ms");
-        Assert.True(ticks.Count > 100, "the server kept ticking");
+        Assert.True(ticks.Count > 20, $"the server kept ticking ({ticks.Count} ticks)"); // Thread.Sleep(1) is ~15 ms on Windows
         Assert.True(ticks.Max() < 100, $"slowest tick {ticks.Max():F1} ms");
     }
 
