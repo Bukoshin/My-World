@@ -2,9 +2,9 @@
 
 Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für Windows x64. Sie öffnet das Tal mit einem eingebauten Host und speichert unter `%APPDATA%\Unwritten Realms - Tal PC Preview\welt.db`.
 
-## Bäume fällen in v7
+## Bäume fällen in v8
 
-Suche einen Baum im Wald östlich vom Dorf. Ziele auf den untersten Stammblock und baue ihn mit **Rechtsklick / B** im Baumodus ab. Der Baum kippt, wenn er in einer der vier Richtungen Platz zum Landen hat. Zerlege danach die liegenden Stammstücke, um Holz zu erhalten. NPC-Holzfäller nutzen dieselbe Regel. Für das LAN benötigen Host und Gäste v7.
+Suche einen Baum im Wald östlich vom Dorf. Ziele auf den untersten Stammblock und baue ihn mit **Rechtsklick / B** im Baumodus ab. Der Baum kippt, wenn er in einer der vier Richtungen Platz zum Landen hat. Zerlege danach die liegenden Stammstücke, um Holz zu erhalten. NPC-Holzfäller nutzen dieselbe Regel. Die Animation folgt den tatsächlichen Landeplätzen, auch an Hängen. Für das LAN benötigen Host und Gäste v8.
 
 ## Charakter auswählen
 

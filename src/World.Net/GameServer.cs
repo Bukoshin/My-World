@@ -32,7 +32,7 @@ public sealed class GameServer : IDisposable
     private readonly Dictionary<int, Motion> _motion = new();           // by player id, survives reconnects
     private readonly List<(Client Client, Command Cmd)> _edits = new();
     private readonly List<(BlockPos Pos, ushort Block)> _pendingDeltas = new();
-    private readonly List<(BlockPos Trunk, Point Direction, int Segments)> _pendingFalls = new();
+    private readonly List<(BlockPos Trunk, Point Direction, IReadOnlyList<BlockPos> Landing)> _pendingFalls = new();
     private readonly Dictionary<ChunkPos, (int Version, byte[] Data)> _encoded = new();
     private bool _stepped;
 
@@ -130,7 +130,11 @@ public sealed class GameServer : IDisposable
             var chunk = ChunkPos.FromWorld(trunk.X, trunk.Y, trunk.Z);
             _w.Reset(); _w.Put((byte)Msg.TreeFall); _w.Put(World.Tick);
             _w.Put((short)trunk.X); _w.Put((short)trunk.Y); _w.Put((short)trunk.Z);
-            _w.Put((sbyte)direction.X); _w.Put((sbyte)direction.Z); _w.Put((byte)segments);
+            _w.Put((sbyte)direction.X); _w.Put((sbyte)direction.Z); _w.Put((byte)segments.Count);
+            foreach (var segment in segments)
+            {
+                _w.Put((short)segment.X); _w.Put((short)segment.Y); _w.Put((short)segment.Z);
+            }
             foreach (var c in _clients.Values.Where(c => c.Sent.Contains(chunk)))
                 c.Peer.Send(_w, Channels.Of(chunk), DeliveryMethod.ReliableOrdered);
         }

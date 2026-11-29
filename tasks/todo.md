@@ -106,3 +106,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Spieler und NPCs fällen am Stammfuß. Persistierte liegende Segmente liefern das Holz erst beim Zerlegen.
 - [x] 67 Tests bestanden. Geprüft sind blockierte Fallrichtungen ohne Welt- oder Inventaränderung, Holzertrag beim Zerlegen ohne doppelte Vergabe, identische LAN-Fallhinweise nach erfolgreichem Commit und Persistenz.
 - [ ] Sicht- und Spieltest am PC, besonders fallende Bäume am Hang und neben Hindernissen.
+
+## Baumfäll-Vorschau v8
+
+- [x] Tatsächliche Landefelder nach Commit übertragen und in der Fallanimation als Endpositionen verwenden.
+- [x] 67 Tests bestanden. Der LAN-Test gleicht die übermittelten Landefelder beider Clients mit dem Serverzustand ab. Windows-x64-Export und Start-Rauchtest bestanden.
+- [ ] Sichtprüfung der Animation am Hang im gerenderten Spiel.

@@ -71,15 +71,17 @@ public class TreeFallNetworkTests
         f.Run(until: () => a.Acks.ContainsKey(edit) && fallsA.Count > 0 && fallsB.Count > 0);
         Assert.Equal(AckFlags.Applied, a.Acks[edit].Flags);
         var fall = Assert.Single(fallsA);
-        Assert.Equal(fall, Assert.Single(fallsB));
+        var otherFall = Assert.Single(fallsB);
+        Assert.Equal((fall.Trunk, fall.Direction, fall.Tick), (otherFall.Trunk, otherFall.Direction, otherFall.Tick));
+        Assert.Equal(fall.Landing.ToArray(), otherFall.Landing.ToArray());
         Assert.Equal(root, fall.Trunk);
-        Assert.Equal(4, fall.Segments);
+        Assert.Equal(4, fall.Landing.Count);
         Assert.Equal(1, Math.Abs(fall.Direction.X) + Math.Abs(fall.Direction.Z));
         Assert.Equal(Block.Air, b.GetBlock(root.X, root.Y, root.Z));
         Assert.Equal(0, a.Inventory.GetValueOrDefault(Block.Log));
 
         var segments = Assert.Single(w.Sim.FelledTrees).Segments;
-        Assert.Equal(fall.Segments, segments.Count);
+        Assert.Equal(segments.ToArray(), fall.Landing.ToArray());
         Assert.All(segments, p => Assert.Equal(Block.FallenLog, w.World.GetBlock(p)));
         var harvested = segments[0];
         var harvest = a.Edit(CommandKind.Mine, harvested);

@@ -21,10 +21,10 @@ public enum Msg : byte
     Names = 16,     // reliable ordered: ushort n, n × (int id, byte job, string name, byte people, byte look)
     Inventory = 17, // reliable ordered: ushort n, n × (ushort block, int count)
     Answer = 18,    // reliable ordered: int npc, string text
-    TreeFall = 19,  // after commit: long tick, short x/y/z, signed byte dx/dz, byte segment count
+    TreeFall = 19,  // after commit: long tick, short x/y/z, signed byte dx/dz, byte segment count, segment positions (short x/y/z)
 }
 
-public readonly record struct TreeFallView(long Tick, BlockPos Trunk, Point Direction, int Segments);
+public readonly record struct TreeFallView(long Tick, BlockPos Trunk, Point Direction, IReadOnlyList<BlockPos> Landing);
 
 [Flags]
 public enum AckFlags : byte { None = 0, Applied = 1, Duplicate = 2, Expired = 4, Invalid = 8 }
@@ -45,7 +45,7 @@ public static class Channels
 
 public static class Protocol
 {
-    public const string Key = "unwritten-realms-slice-6-preview";
+    public const string Key = "unwritten-realms-slice-7-preview";
     public const int MaxNameLength = 32;
     public const int MaxTextLength = 400;
     /// <summary>Job byte in <see cref="Msg.Names"/> that marks a player instead of an NPC.</summary>

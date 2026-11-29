@@ -21,6 +21,6 @@ Ein Fällhieb am Stammfuß löst den Baum vollständig. Spieler und NPC-Holzfäl
 
 ## Vorschau-Integration
 
-- Der Server sammelt das Fällereignis zusammen mit ausstehenden Blockänderungen. Nach erfolgreichem SQLite-Commit sendet er Stammposition, Fallrichtung, Segmentanzahl und Tick an Clients, die den Stamm-Chunk bereits geladen haben. Der Hinweis läuft auf demselben geordneten Kanal wie Änderungen an diesem Chunk.
-- Die Vorschau zeigt eine Kippbewegung um den Stammfuß. Holzabbau, Kollisionszellen und dauerhafte Endlage ergeben sich aus den serverseitig geänderten Voxeln. Eine freie Starrkörpersimulation mit rollenden Stämmen gehört nicht zu diesem Darstellungsstand.
+- Der Server sammelt das Fällereignis zusammen mit ausstehenden Blockänderungen. Nach erfolgreichem SQLite-Commit sendet er Stammposition, Fallrichtung, die geordneten Landekoordinaten und den Tick an Clients, die den Stamm-Chunk bereits geladen haben. Der Hinweis läuft auf demselben geordneten Kanal wie Änderungen an diesem Chunk.
+- Die Vorschau zeigt eine Kippbewegung um den Stammfuß. Am Ende erreicht jedes animierte Segment seine vom Server gemeldete Zelle, auch wenn die Zellen auf einem Hang unterschiedliche Höhen haben. Holzabbau, Kollisionszellen und dauerhafte Endlage ergeben sich aus den serverseitig geänderten Voxeln. Eine freie Starrkörpersimulation mit rollenden Stämmen gehört nicht zu diesem Darstellungsstand.
 - Der Netztest simuliert einen fehlgeschlagenen Commit. Nach erneuter erfolgreicher Speicherung müssen beide Clients genau einen identischen Fallhinweis erhalten. Neustart und Chunkvergleich prüfen die dauerhafte Endlage.

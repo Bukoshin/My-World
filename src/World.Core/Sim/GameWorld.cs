@@ -58,7 +58,7 @@ public sealed class GameWorld
 
     /// <summary>Raised after every applied block change (actor, position, old block, new block). The network layer sends deltas from this.</summary>
     public event Action<int, BlockPos, ushort, ushort>? BlockChanged;
-    public event Action<BlockPos, Point, int>? TreeFelled;
+    public event Action<BlockPos, Point, IReadOnlyList<BlockPos>>? TreeFelled;
 
     /// <summary>Events created since the last commit, to be written by it.</summary>
     public IReadOnlyList<WorldEvent> NewEvents => _newEvents;
@@ -232,7 +232,7 @@ public sealed class GameWorld
                 AfterEdit(actor, pos, Block.Air, Block.FallenLog);
             }
             Sim.FelledTrees.Add(new FelledTree { Trunk = root.Column, Segments = landing });
-            TreeFelled?.Invoke(root, direction, count);
+            TreeFelled?.Invoke(root, direction, landing);
             return EditError.None;
         }
         return EditError.NoSupport;

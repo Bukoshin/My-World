@@ -51,30 +51,48 @@ public partial class WorldView : Node3D
 
     private void AnimateFall(TreeFallView fall)
     {
+        if (fall.Landing.Count == 0) return;
         var p = fall.Trunk;
         var pivot = new Node3D { Position = new Vector3(p.X + 0.5f, p.Y, p.Z + 0.5f) };
-        var height = (float)fall.Segments;
-        var trunk = new MeshInstance3D
+        AddChild(pivot);
+        var trunkMaterial = new StandardMaterial3D { AlbedoColor = ColorOf(Block.Log) };
+        var pieces = new MeshInstance3D[fall.Landing.Count];
+        var destinations = new Vector3[pieces.Length];
+        for (var i = 0; i < pieces.Length; i++)
         {
-            Mesh = new BoxMesh { Size = new Vector3(0.68f, height, 0.68f) },
-            Position = Vector3.Up * (height / 2f),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = ColorOf(Block.Log) },
-        };
+            var cell = fall.Landing[i];
+            destinations[i] = new Vector3(cell.X + 0.5f, cell.Y + 0.5f, cell.Z + 0.5f) - pivot.Position;
+            pieces[i] = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(0.78f, 1f, 0.78f) },
+                Position = Vector3.Up * (i + 0.5f),
+                MaterialOverride = trunkMaterial,
+            };
+            pivot.AddChild(pieces[i]);
+        }
         var crown = new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = new Vector3(2.1f, 1.35f, 2.1f) },
-            Position = Vector3.Up * (height + 0.45f),
+            Position = Vector3.Up * (pieces.Length + 0.45f),
             MaterialOverride = new StandardMaterial3D { AlbedoColor = ColorOf(Block.Leaves) },
         };
-        AddChild(pivot);
-        pivot.AddChild(trunk);
         pivot.AddChild(crown);
         var axis = new Vector3(fall.Direction.Z, 0, -fall.Direction.X);
-        var fallTween = CreateTween();
-        fallTween.TweenMethod(Callable.From<float>(angle => pivot.Quaternion = new Quaternion(axis, angle)),
-                0.07f, Mathf.Pi / 2f, 0.72f)
-            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-        fallTween.TweenCallback(Callable.From(pivot.QueueFree));
+        var tween = CreateTween();
+        tween.TweenMethod(Callable.From<float>(progress =>
+        {
+            var rotation = new Quaternion(axis, Mathf.Lerp(0.07f, Mathf.Pi / 2f, progress * progress));
+            var settle = Mathf.SmoothStep(0.65f, 1f, progress);
+            for (var i = 0; i < pieces.Length; i++)
+            {
+                pieces[i].Quaternion = rotation;
+                pieces[i].Position = (rotation * (Vector3.Up * (i + 0.5f))).Lerp(destinations[i], settle);
+            }
+            crown.Quaternion = rotation;
+            crown.Position = pieces[^1].Position + rotation * Vector3.Up * 0.96f;
+            crown.Scale = Vector3.One * (1f - settle);
+        }), 0f, 1f, 0.75f);
+        tween.TweenCallback(Callable.From(pivot.QueueFree));
     }
 
     public override void _Process(double delta)

@@ -192,7 +192,10 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 var tick = r.GetLong();
                 var trunk = new BlockPos(r.GetShort(), r.GetShort(), r.GetShort());
                 var direction = new Point(r.GetSByte(), r.GetSByte());
-                TreeFell?.Invoke(new TreeFallView(tick, trunk, direction, r.GetByte()));
+                var landing = new BlockPos[r.GetByte()];
+                for (var i = 0; i < landing.Length; i++)
+                    landing[i] = new BlockPos(r.GetShort(), r.GetShort(), r.GetShort());
+                TreeFell?.Invoke(new TreeFallView(tick, trunk, direction, landing));
                 break;
             }
             case Msg.Ack:
