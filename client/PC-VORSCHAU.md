@@ -31,3 +31,12 @@ Für den LAN-Beitritt brauchen Host und Gäste v3. Bestehende Spielstände könn
 - Nach der Reparatur das Spiel schließen und erneut öffnen, um den gespeicherten Zustand zu sehen.
 
 Dies ist eine PC-Vorschau. Sichtprüfung, Gamepad-Spielgefühl und eine Partie auf mehreren PCs stehen als Spieltests aus.
+
+## Tier-Spieltest für die nächste Vorschau
+
+Dieser Abschnitt gilt für einen Build mit dem Kreaturenpaket aus PR #25. In der veröffentlichten v3 sind die Tiere noch nicht enthalten.
+
+- Geh zu einem Huhn am Hof. **G** oder **Y** am Gamepad interagiert mit dem nächsten Tier. Nimm ein herrenloses Huhn an und sammle später Eier.
+- Suche die Schafe auf der Weide am Ostufer. Nimm ein Schaf an, sammle Wolle und schau, wie es auf Wölfe aus dem Wald reagiert.
+- Nähere dich einem Reh am Waldrand und beobachte, wann es flieht.
+- Wenn ihr im LAN testet, prüft gemeinsam, wem das Tier gehört und ob beide dieselben Änderungen beim Einsammeln sehen.

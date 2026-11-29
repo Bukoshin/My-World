@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build World.sln -c Release
+      - run: dotnet test World.sln -c Release --no-build
+      - name: Crash test (real process kills)
+        run: dotnet src/World.Server/bin/Release/net8.0/World.Server.dll crashtest 5
+
+  client:
+    name: Godot client build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build against Godot.NET.Sdk
+        if: hashFiles('client/Unwritten Realms.csproj') != ''
+        run: dotnet build "client/Unwritten Realms.csproj" -c Debug
