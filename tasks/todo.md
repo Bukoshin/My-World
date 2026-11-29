@@ -112,3 +112,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Tatsächliche Landefelder nach Commit übertragen und in der Fallanimation als Endpositionen verwenden.
 - [x] 67 Tests bestanden. Der LAN-Test gleicht die übermittelten Landefelder beider Clients mit dem Serverzustand ab. Windows-x64-Export und Start-Rauchtest bestanden.
 - [ ] Sichtprüfung der Animation am Hang im gerenderten Spiel.
+
+## Flächenwerkzeuge und ein PC-Einstieg
+
+- [x] Bodenbearbeitung als standardmäßiges Flächenwerkzeug. Gezielter Einzelblockabbau bleibt im Baumodus.
+- [x] 68 xUnit-Tests einschließlich Flächenwirkung, geschützten Nachbarzellen, Materialbilanz und LAN-Persistenz bestanden.
+- [x] Einen festen Paketnamen und die Regeln zur Archivierung in [PC-BUILDS.md](../docs/PC-BUILDS.md) dokumentiert.

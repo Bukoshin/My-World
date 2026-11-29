@@ -2,9 +2,9 @@
 
 Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für Windows x64. Sie öffnet das Tal mit einem eingebauten Host und speichert unter `%APPDATA%\Unwritten Realms - Tal PC Preview\welt.db`.
 
-## Bäume fällen in v8
+## Bäume fällen
 
-Suche einen Baum im Wald östlich vom Dorf. Ziele auf den untersten Stammblock und baue ihn mit **Rechtsklick / B** im Baumodus ab. Der Baum kippt, wenn er in einer der vier Richtungen Platz zum Landen hat. Zerlege danach die liegenden Stammstücke, um Holz zu erhalten. NPC-Holzfäller nutzen dieselbe Regel. Die Animation folgt den tatsächlichen Landeplätzen, auch an Hängen. Für das LAN benötigen Host und Gäste v8.
+Suche einen Baum im Wald östlich vom Dorf. Ziele auf den untersten Stammblock und baue ihn mit **Rechtsklick / B** im Baumodus ab. Der Baum kippt, wenn er in einer der vier Richtungen Platz zum Landen hat. Zerlege danach die liegenden Stammstücke, um Holz zu erhalten. NPC-Holzfäller nutzen dieselbe Regel. Die Animation folgt den tatsächlichen Landeplätzen, auch an Hängen. Für das LAN benötigen Host und Gäste denselben aktuellen Build.
 
 ## Charakter auswählen
 
@@ -25,14 +25,15 @@ Beim ersten Start wählst du mit Maus, Tastatur oder Gamepad zwischen Mensch, Ka
 
 Die Vorschau startet in der Ego-Perspektive. Mit **Maus** oder **rechtem Stick** siehst du dich um. Das Fadenkreuz zeigt die Richtung für Abbauen, Setzen und Geländewerkzeuge. Mit **F3** oder **Back** wechselst du zur 2,5D-Übersicht und zurück. **Esc** gibt in Ego die Maus frei. Linksklick fängt sie wieder ein.
 
-## Gelände formen
+## Oberfläche formen
 
-Drück **F2** oder den **linken Stick**, um zwischen **Bauen**, **Absenken**, **Anheben** und **Ebnen** zu wechseln. Linksklick oder **A** wendet das ausgewählte Werkzeug auf die anvisierte Spalte an.
+Die Vorschau startet mit dem Flächenwerkzeug **Absenken**. Rechtsklick oder B auf Erde, Gras, Sand oder Kies bearbeitet die anvisierte Spalte und bis zu vier angrenzende Spalten. Beim Absenken bleiben tiefere Nachbarfelder stehen, beim Anheben bleiben höhere Nachbarfelder stehen. Das Material bewegt sich zwischen Gelände und Inventar.
 
-- **Absenken** nimmt den obersten Block aus Erde, Gras, Sand oder Kies ab und legt ihn ins Inventar.
-- **Anheben** setzt einen Block passendes Füllmaterial aus dem Inventar auf die Oberfläche. Wenn du mit R oder Steuerkreuz rechts ein Bodenmaterial auswählst, wird es als Füllmaterial verwendet.
-- **Ebnen** bewegt die Oberfläche pro Klick einen Block in Richtung der Zielhöhe. Anfangs gilt die Höhe unter deinen Füßen. **Rechtsklick** oder **B** auf einen Bodenblock übernimmt dessen Höhe.
-- Dach, Bauwerk, Wasser und freiliegender Fels werden von den Oberflächenwerkzeugen ausgespart. Im Baumodus kannst du wie bisher gezielt einzelne Blöcke abbauen oder setzen.
+- **F2 / linken Stick drücken** wechselt zwischen Absenken, Anheben, Ebnen und Bauen. **Linksklick / A** wendet das gewählte Werkzeug an.
+- **Ebnen** arbeitet pro Anwendung bis zu eine Schicht in Richtung Zielhöhe. **Rechtsklick / B** übernimmt die Höhe der anvisierten Oberfläche.
+- Im Modus **Bauen und Einzelblockabbau** kannst du einzelne Bauteile setzen und abbauen. **V / rechten Stick drücken** gräbt gezielt unter der Figur. Fels, Wasser und Bauwerke lassen sich mit den Flächenwerkzeugen nicht verändern.
+
+Die sichtbaren Stufen und der Tiefbau basieren weiterhin auf dem Voxelraster.
 
 ## Tiefe Gruben und Tunnel
 

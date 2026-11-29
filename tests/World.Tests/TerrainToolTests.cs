@@ -8,6 +8,39 @@ namespace World.Tests;
 public class TerrainToolTests
 {
     [Fact]
+    public void LowerArea_GradesHighShouldersAndPreservesLowGroundAndBuildings()
+    {
+        var w = GameWorld.CreateNew(42);
+        w.Sim.Npcs.Clear();
+        var player = w.AddPlayer(1, "Alex", new Point(450, 560));
+        var center = new Point(player.X + 2, player.Z);
+        var y = w.World.Generator.SurfaceHeight(center.X, center.Z);
+        var edit = new Command(1, 1, CommandKind.LowerArea, center.X, y, center.Z);
+        var high = new BlockPos(center.X + 1, y, center.Z);
+        var low = new BlockPos(center.X - 1, y - 1, center.Z);
+        var building = new BlockPos(center.X, y + 1, center.Z + 1);
+        var north = new BlockPos(center.X, y, center.Z - 1);
+
+        foreach (var point in new[] { high, north, low, building, new BlockPos(center.X, y, center.Z) })
+        {
+            for (var cap = point.Y + 1; cap <= y + 4; cap++)
+                w.World.SetBlock(point.X, cap, point.Z, Block.Air);
+            w.World.SetBlock(point.X, point.Y, point.Z, point == building ? Block.Planks : Block.Grass);
+            w.Nav.UpdateColumn(point.Column);
+        }
+
+        Assert.True(w.Apply(edit).Applied);
+        Assert.Equal(Block.Air, w.World.GetBlock(center.X, y, center.Z));
+        Assert.Equal(Block.Air, w.World.GetBlock(high));
+        Assert.Equal(Block.Air, w.World.GetBlock(north));
+        Assert.Equal(Block.Grass, w.World.GetBlock(low));
+        Assert.Equal(Block.Planks, w.World.GetBlock(building));
+        Assert.Equal(3, w.Inventories.Count(1, Block.Grass));
+        Assert.True(w.Apply(edit).Duplicate);
+        Assert.Equal(3, w.Inventories.Count(1, Block.Grass));
+    }
+
+    [Fact]
     public void LowerRaiseAndLevel_MoveMaterialBetweenWorldAndInventory()
     {
         var world = GameWorld.CreateNew(42);
@@ -58,7 +91,7 @@ public class TerrainToolTests
     }
 
     [Fact]
-    public void LowerGround_ReachesTwoClientsAndSurvivesRestart()
+    public void LowerArea_ReachesTwoClientsAndSurvivesRestart()
     {
         using var f = new NetFixture();
         var world = f.Server.World;
@@ -70,7 +103,7 @@ public class TerrainToolTests
         var x = player.X + 2;
         var z = player.Z;
         var top = world.World.Generator.SurfaceHeight(x, z);
-        var edit = a.Edit(CommandKind.LowerGround, new BlockPos(x, top, z));
+        var edit = a.Edit(CommandKind.LowerArea, new BlockPos(x, top, z));
         f.Run(until: () => a.Acks.ContainsKey(edit));
         Assert.Equal((AckFlags.Applied, EditError.None), a.Acks[edit]);
         f.Run(until: () => a.GetBlock(x, top, z) == Block.Air && b.GetBlock(x, top, z) == Block.Air);

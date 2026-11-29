@@ -40,7 +40,7 @@ public partial class Main : Node3D
     private Vector2 _facing = new(1, 0);
     private bool _placed;
     private int _selected;
-    private CommandKind _terrainMode = CommandKind.Place;
+    private CommandKind _terrainMode = CommandKind.LowerArea;
     private int _levelHeight;
     private int _terrainEdit;
     private bool _foveation = true;
@@ -189,9 +189,9 @@ public partial class Main : Node3D
         {
             _terrainMode = _terrainMode switch
             {
-                CommandKind.Place => CommandKind.LowerGround,
-                CommandKind.LowerGround => CommandKind.RaiseGround,
-                CommandKind.RaiseGround => CommandKind.LevelGround,
+                CommandKind.Place => CommandKind.LowerArea,
+                CommandKind.LowerArea => CommandKind.RaiseArea,
+                CommandKind.RaiseArea => CommandKind.LevelArea,
                 _ => CommandKind.Place,
             };
             _levelHeight = _feetY - 1;
@@ -276,12 +276,15 @@ public partial class Main : Node3D
         if (hit is not { } target) return;
         if (Input.IsActionJustPressed("remove_block") && InReach(target.Block))
         {
-            if (_terrainMode == CommandKind.LevelGround)
+            if (_terrainMode == CommandKind.LevelArea)
             {
                 if (EditRules.IsShapeableGround(_session.GetBlock(target.Block.X, target.Block.Y, target.Block.Z)))
                     _levelHeight = target.Block.Y;
                 _terrainEdit = 0;
             }
+            else if (_terrainMode != CommandKind.Place &&
+                EditRules.IsShapeableGround(_session.GetBlock(target.Block.X, target.Block.Y, target.Block.Z)))
+                _terrainEdit = _session.Edit(CommandKind.LowerArea, target.Block);
             else
                 _session.Edit(CommandKind.Mine, target.Block);
         }
@@ -297,7 +300,7 @@ public partial class Main : Node3D
 
         if (!InReach(target.Block)) return;
         var fill = selected is { } material && EditRules.IsShapeableGround(material) ? material : Block.Air;
-        var column = _terrainMode == CommandKind.LevelGround ? target.Block with { Y = _levelHeight } : target.Block;
+        var column = _terrainMode == CommandKind.LevelArea ? target.Block with { Y = _levelHeight } : target.Block;
         _terrainEdit = _session.Edit(_terrainMode, column, fill);
     }
 
@@ -305,10 +308,10 @@ public partial class Main : Node3D
     {
         var label = _terrainMode switch
         {
-            CommandKind.LowerGround => "Gelände absenken",
-            CommandKind.RaiseGround => "Gelände anheben",
-            CommandKind.LevelGround => $"Gelände ebnen · Zielhöhe {_levelHeight} · Rechtsklick/B übernimmt Höhe",
-            _ => "Bauen",
+            CommandKind.LowerArea => "Gelände absenken · Flächenwerkzeug",
+            CommandKind.RaiseArea => "Gelände anheben · Flächenwerkzeug",
+            CommandKind.LevelArea => $"Gelände ebnen · Zielhöhe {_levelHeight} · Rechtsklick/B übernimmt Höhe",
+            _ => "Bauen und Einzelblockabbau",
         };
         if (_terrainEdit == 0 || !_session.Acks.TryGetValue(_terrainEdit, out var ack)) return label;
         return label + (ack.Error switch

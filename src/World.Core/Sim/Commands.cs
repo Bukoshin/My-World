@@ -8,6 +8,9 @@ public enum CommandKind
     LowerGround = 10,
     RaiseGround = 11,
     LevelGround = 12,
+    LowerArea = 13,
+    RaiseArea = 14,
+    LevelArea = 15,
 }
 
 /// <summary>A player edit or interaction. Ids increase per player; the network client keeps unacked commands and resends them.</summary>

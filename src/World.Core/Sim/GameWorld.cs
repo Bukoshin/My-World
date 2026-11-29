@@ -129,8 +129,41 @@ public sealed class GameWorld
             CommandKind.Place => TryPlace(command.Player, target, command.Block),
             CommandKind.Interact => Creatures.Interact(this, command.Player, command.X),
             CommandKind.LowerGround or CommandKind.RaiseGround or CommandKind.LevelGround => ShapeGround(command, target.Column),
+            CommandKind.LowerArea => ShapeArea(command with { Kind = CommandKind.LowerGround }, target.Column),
+            CommandKind.RaiseArea => ShapeArea(command with { Kind = CommandKind.RaiseGround }, target.Column),
+            CommandKind.LevelArea => ShapeArea(command with { Kind = CommandKind.LevelGround }, target.Column),
             _ => EditError.UnknownCommand,
         };
+    }
+
+    private static readonly Point[] BrushNeighbors = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
+
+    private EditError ShapeArea(Command command, Point center)
+    {
+        if (!VoxelWorld.InBounds(center.X, command.Y, center.Z)) return EditError.OutOfWorld;
+        var reference = SurfaceTop(center);
+        var centralEdit = ShapeGround(command, center);
+        if (centralEdit is not (EditError.None or EditError.AlreadyLevel)) return centralEdit;
+
+        var result = centralEdit;
+        foreach (var offset in BrushNeighbors)
+        {
+            var neighbor = new Point(center.X + offset.X, center.Z + offset.Z);
+            if (!VoxelWorld.InBounds(neighbor.X, command.Y, neighbor.Z)) continue;
+            var top = SurfaceTop(neighbor);
+            // Lower ridges and fill depressions without deepening lower shoulders or raising higher ones.
+            if (command.Kind == CommandKind.LowerGround && top.Y < reference.Y ||
+                command.Kind == CommandKind.RaiseGround && top.Y > reference.Y) continue;
+            if (ShapeGround(command, neighbor) == EditError.None) result = EditError.None;
+        }
+        return result;
+    }
+
+    private BlockPos SurfaceTop(Point column)
+    {
+        var top = new BlockPos(column.X, VoxelWorld.SizeY - 1, column.Z);
+        while (top.Y >= 0 && World.GetBlock(top) == Block.Air) top = top with { Y = top.Y - 1 };
+        return top;
     }
 
     private EditError ShapeGround(Command command, Point column)
@@ -140,8 +173,7 @@ public sealed class GameWorld
         if (!EditRules.InReach(feet.X, feet.Y, feet.Z, new BlockPos(column.X, feet.Y, column.Z)))
             return EditError.OutOfReach;
 
-        var top = new BlockPos(column.X, VoxelWorld.SizeY - 1, column.Z);
-        while (top.Y >= 0 && World.GetBlock(top) == Block.Air) top = top with { Y = top.Y - 1 };
+        var top = SurfaceTop(column);
         var surface = World.GetBlock(top);
         if (!EditRules.IsShapeableGround(surface)) return EditError.NoTerrainSurface;
 
