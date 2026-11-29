@@ -17,7 +17,8 @@ public sealed class GameState
 
     private readonly HashSet<ChunkPos> _dirtyChunks = new();
     private readonly HashSet<int> _dirtyPlayers = new();
-    private readonly List<CommandRecord> _newCommands = new();
+    private readonly List<CommandRecord> _newCommands = new();  // to be written by the next commit
+    private readonly List<CommandRecord> _pendingAcks = new();  // released by the next successful commit
     private readonly Dictionary<int, SortedDictionary<int, CommandResult>> _commandLog;
 
     public GameState(int seed, VoxelWorld world, Dictionary<int, Dictionary<ushort, int>> inventories, long tick,
@@ -50,16 +51,30 @@ public sealed class GameState
     /// returns the stored result and changes nothing, also after a restart, because ids and
     /// results are committed in the same transaction as their effects.
     /// </summary>
+    /// <remarks>
+    /// The return value is for game logic only. Acks, also for duplicates and invalid commands,
+    /// come exclusively from the list that a successful commit returns, so nothing is confirmed
+    /// that is not durable (a duplicate of a not yet committed command waits for that commit too).
+    /// </remarks>
     public CommandResult Apply(Command c)
     {
-        if (c.Id <= LastCommandId(c.Player))
-            return _commandLog[c.Player].TryGetValue(c.Id, out var old) ? old with { Duplicate = true } : new CommandResult(false, true);
-        var ok = c.Kind == CommandKind.Mine ? Mine(c.Player, c.X, c.Y, c.Z) : Place(c.Player, c.X, c.Y, c.Z, c.Block);
-        var result = new CommandResult(ok, false);
-        if (!_commandLog.TryGetValue(c.Player, out var playerLog)) _commandLog[c.Player] = playerLog = new();
-        playerLog[c.Id] = result;
-        while (playerLog.Count > CommandLogWindow) playerLog.Remove(playerLog.Keys.First());
-        _newCommands.Add(new CommandRecord(c.Player, c.Id, result));
+        CommandResult result;
+        if (c.Id <= 0 || c.Player < 0)
+            result = new CommandResult(false, false, Invalid: true); // never logged, never changes state
+        else if (c.Id <= LastCommandId(c.Player))
+            result = _commandLog[c.Player].TryGetValue(c.Id, out var old)
+                ? old with { Duplicate = true }
+                : new CommandResult(false, true, Expired: true); // outside the log window: client must resync, no invented result
+        else
+        {
+            var ok = c.Kind == CommandKind.Mine ? Mine(c.Player, c.X, c.Y, c.Z) : Place(c.Player, c.X, c.Y, c.Z, c.Block);
+            result = new CommandResult(ok, false);
+            if (!_commandLog.TryGetValue(c.Player, out var playerLog)) _commandLog[c.Player] = playerLog = new();
+            playerLog[c.Id] = result;
+            while (playerLog.Count > CommandLogWindow) playerLog.Remove(playerLog.Keys.First());
+            _newCommands.Add(new CommandRecord(c.Player, c.Id, result));
+        }
+        _pendingAcks.Add(new CommandRecord(c.Player, c.Id, result));
         return result;
     }
 
@@ -100,7 +115,8 @@ public sealed class GameState
     {
         _dirtyChunks.Clear();
         _dirtyPlayers.Clear();
-        var acks = _newCommands.ToList();
+        var acks = _pendingAcks.ToList();
+        _pendingAcks.Clear();
         _newCommands.Clear();
         return acks;
     }
@@ -135,6 +151,6 @@ public enum CommandKind { Mine, Place }
 
 public readonly record struct Command(int Player, int Id, CommandKind Kind, int X, int Y, int Z, ushort Block = 0);
 
-public readonly record struct CommandResult(bool Applied, bool Duplicate);
+public readonly record struct CommandResult(bool Applied, bool Duplicate, bool Expired = false, bool Invalid = false);
 
 public readonly record struct CommandRecord(int Player, int Id, CommandResult Result);

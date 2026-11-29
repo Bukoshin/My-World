@@ -158,4 +158,23 @@ public sealed class StoreTests : IDisposable
         first.LoadOrCreate(5);
         Assert.Throws<SqliteException>(() => new SqliteWorldStore(Db, busyTimeoutSeconds: 1));
     }
+
+    [Fact]
+    public void InvalidIds_AreRejectedWithoutCrash_AndDuplicatesWaitForCommit()
+    {
+        using var store = new SqliteWorldStore(Db);
+        var state = store.LoadOrCreate(5);
+        Assert.True(state.Apply(new Command(99, 0, CommandKind.Mine, 1, 1, 1)).Invalid);   // unknown player, id 0
+        Assert.True(state.Apply(new Command(99, -3, CommandKind.Mine, 1, 1, 1)).Invalid);  // negative id
+        Assert.Equal(0, state.LastCommandId(99));
+
+        var y = state.Generator.SurfaceHeight(6, 6);
+        var mine = new Command(1, 1, CommandKind.Mine, 6, y, 6);
+        Assert.True(state.Apply(mine).Applied);
+        Assert.True(state.Apply(mine).Duplicate); // resend before the commit: same result for logic ...
+        var acks = store.Commit(state);           // ... but both acks only now
+        Assert.Equal(4, acks.Count);
+        Assert.Equal(2, acks.Count(a => a.Id == 1 && a.Player == 1));
+        Assert.Equal(1, state.Inventories[1].Values.Sum()); // applied once
+    }
 }
