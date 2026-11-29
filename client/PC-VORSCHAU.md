@@ -2,6 +2,10 @@
 
 Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für Windows x64. Sie öffnet das Tal mit einem eingebauten Host und speichert unter `%APPDATA%\Unwritten Realms - Tal PC Preview\welt.db`.
 
+## Charakter auswählen
+
+Beim ersten Start wählst du mit Maus, Tastatur oder Gamepad zwischen Mensch, Katzenmensch, Elf, Zwerg und Ork. Pro Volk gibt es vier Aussehensvarianten. Der Server speichert die Wahl pro Spieler-ID. Eine bekannte Spieler-ID behält ihr bisheriges Aussehen. In älteren Spielständen angelegte Spieler starten als Mensch.
+
 ## Im LAN spielen
 
 1. Die Person, die hostet, startet **Das Tal.exe** und lässt das Spiel offen. Der Host verwendet UDP-Port 7777.
@@ -13,7 +17,7 @@ Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für W
 
 3. Ersetzt die Beispieladresse durch die des Hosts und verwendet unterschiedliche IDs (2, 3, 4). Wenn Windows nach Netzwerkzugriff fragt, reicht der Zugriff im privaten Netzwerk. Der geschlossene Host beendet die gemeinsame Sitzung.
 
-## Ego-Perspektive in v5
+## Ego-Perspektive
 
 Die Vorschau startet in der Ego-Perspektive. Mit **Maus** oder **rechtem Stick** siehst du dich um. Das Fadenkreuz zeigt die Richtung für Abbauen, Setzen und Geländewerkzeuge. Mit **F3** oder **Back** wechselst du zur 2,5D-Übersicht und zurück. **Esc** gibt in Ego die Maus frei. Linksklick fängt sie wieder ein.
 
@@ -47,7 +51,7 @@ Dies ist eine PC-Vorschau. Sichtprüfung, Gamepad-Spielgefühl und eine Partie a
 
 ## Tier-Spieltest für die nächste Vorschau
 
-Dieser Abschnitt gilt für einen Build mit dem Kreaturenpaket aus PR #25. Diese Werkzeug-Vorschau enthält das Kreaturenpaket noch nicht.
+Die Tierwelt aus PR #25 ist in dieser Vorschau enthalten.
 
 - Geh zu einem Huhn am Hof. **G** oder **Y** am Gamepad interagiert mit dem nächsten Tier. Nimm ein herrenloses Huhn an und sammle später Eier.
 - Suche die Schafe auf der Weide am Ostufer. Nimm ein Schaf an, sammle Wolle und schau, wie es auf Wölfe aus dem Wald reagiert.

@@ -94,3 +94,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Alex hat Ego als Hauptansicht festgelegt. 2,5D bleibt eine umschaltbare Ansicht.
 - [x] Ego-Kamera und 2,5D-Umschaltung im exportierten Windows-Build geprüft. Der Rauchtest bestätigt Augenhöhe, simulierte Mausdrehung, Zoom in beiden Modi und eine bestätigte Blockänderung.
 - [ ] Sichtprüfung der Ego-Ansicht und Test mit physischem Gamepad.
+
+## Gemeinsame Windows-Vorschau v6
+
+- [x] Tier- und Höhenkorrekturen aus PR #25 und Charakterauswahl aus PR #27 lokal auf die Terrain- und Ego-Vorschau übernommen.
+- [x] 65 xUnit-Tests unter .NET 8 bestanden. Der exportierte Godot-Rauchtest wählte per simulierten Gamepad-Aktionen Elf und Aussehen 4, zeigte vier Tiere, bestätigte eine Blockänderung und prüfte Kamera und Zoom.
+- [ ] Gemeinsamer Spieltest mit physischem Gamepad und mehreren PCs.
