@@ -76,11 +76,16 @@ public sealed class GameWorld
     public string ActorName(int id) =>
         id == Stockpile ? "Dorflager" : Player(id)?.Name ?? Npc(id)?.Name ?? $"#{id}";
 
-    public PlayerState AddPlayer(int id, string name, Point at)
+    /// <summary>
+    /// Adds a player, or moves a known one. People and look are only taken for a new player: a
+    /// saved choice stays, whatever a later login sends. An invalid choice is never stored.
+    /// </summary>
+    public PlayerState AddPlayer(int id, string name, Point at, People people = People.Human, byte look = 0)
     {
         if (id <= 0 || id >= FirstNpcId) throw new ArgumentOutOfRangeException(nameof(id));
         var p = Player(id);
-        if (p == null) Sim.Players.Add(p = new PlayerState { Id = id, Name = name });
+        if (p == null && !Peoples.IsValid((byte)people, look)) throw new ArgumentOutOfRangeException(nameof(people));
+        if (p == null) Sim.Players.Add(p = new PlayerState { Id = id, Name = name, People = people, Look = look });
         (p.X, p.Z, p.FeetY) = (at.X, at.Z, StandHeight(at));
         Sim.Players.Sort((a, b) => a.Id.CompareTo(b.Id));
         return p;

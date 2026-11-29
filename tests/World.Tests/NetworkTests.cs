@@ -24,9 +24,9 @@ public sealed class NetFixture : IDisposable
     public GameServer Server { get; private set; }
     public List<ClientSession> Clients { get; } = new();
 
-    public ClientSession Join(int id, string name)
+    public ClientSession Join(int id, string name, People people = People.Human, byte look = 0)
     {
-        var c = new ClientSession("127.0.0.1", Server.Port, id, name);
+        var c = new ClientSession("127.0.0.1", Server.Port, id, name, people, look);
         Clients.Add(c);
         Run(until: () => c.Connected);
         return c;
@@ -77,7 +77,7 @@ public class NetworkTests
     private static Point BridgeWest(GameWorld w) => new(w.World.Generator.BridgeMinX + 2, ValleyGenerator.BridgeZ);
 
     /// <summary>Walks a client in small steps (within the speed limit) until the server has it there.</summary>
-    private static void Walk(NetFixture f, ClientSession c, Point to)
+    internal static void Walk(NetFixture f, ClientSession c, Point to)
     {
         f.Run(until: () =>
         {

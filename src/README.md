@@ -15,6 +15,10 @@ Gebaut auf den Steam-Frame-Budgets (D-012), ohne dass S0 schon gemessen ist. Der
 | `tests/World.Tests` | 52 xUnit-Tests (davon 12 für Tiere): je einer pro Gate-Schritt, 7 Netzwerk-Tests über echtes UDP (Loopback), 5 für Mesher und Raycast |
 | `client/` | Godot-4.7.2-Client, siehe `client/README.md` |
 
+## Völker
+
+`World.Core/Sim/Peoples.cs` legt die fünf spielbaren Völker mit festen Ids fest: Mensch 0, Katzenmensch 1, Elf 2, Zwerg 3, Ork 4, dazu vier Aussehen (0 bis 3). Beides steht in `PlayerState` und damit im Spielstand; ältere Stände ohne die Felder laden als Mensch mit Aussehen 0. Die Wahl wird nur beim ersten Betreten übernommen, eine ungültige Wahl lehnt der Server schon beim Verbindungsaufbau ab. Protokoll `slice-4`: Handshake, Welcome und Names tragen Volk und Aussehen. Bewegung, Bauen, Dialog und Inventar laufen für alle Völker über dieselben Schnittstellen, ohne Boni. Heimat, Beruf und Fraktion sind getrennte, spätere Daten.
+
 ## Das Tal
 
 Fluss in Nord-Süd-Richtung (Achse 520 ± 40 m, 9 m breit), Holzbrücke bei z = 500 (11 × 3 Bretter), Furt 140 m südlich, Wald (145 Bäume) und Felder am Ostufer, Dorf mit 24 NPCs am Westufer: 10 Bauern, 3 Holzfäller, 2 Säger, 2 Baumeister, 7 Dorfbewohner (einer davon ein Fischer direkt an der Brücke). Der Generator rechnet nur mit Ganzzahlen, damit jede Plattform bitgleiches Gelände erzeugt.
