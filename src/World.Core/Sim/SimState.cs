@@ -45,6 +45,9 @@ public sealed class PlayerState
     public int X { get; set; }
     public int Z { get; set; }
     public int? FeetY { get; set; }
+    /// <summary>Chosen once at the first login; saves from before the selection load as human with look 0.</summary>
+    public People People { get; set; }
+    public byte Look { get; set; }
 }
 
 public sealed class RepairTask

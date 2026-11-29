@@ -140,9 +140,12 @@ public sealed class GameServer : IDisposable
             var key = request.Data.GetString(64);
             var id = request.Data.GetInt();
             var name = request.Data.GetString(Protocol.MaxNameLength);
+            var people = request.Data.GetByte();
+            var look = request.Data.GetByte();
+            // An invalid people or look is refused at the door, so it can never be saved (a known player's choice is kept anyway).
             if (key != Protocol.Key || id <= 0 || id >= GameWorld.FirstNpcId || string.IsNullOrWhiteSpace(name) ||
-                _clients.Values.Any(c => c.Player == id)) { request.Reject(); return; }
-            request.Accept().Tag = (id, name);
+                !Peoples.IsValid(people, look) || _clients.Values.Any(c => c.Player == id)) { request.Reject(); return; }
+            request.Accept().Tag = (id, name, (People)people, look);
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or IndexOutOfRangeException)
         {
@@ -152,13 +155,14 @@ public sealed class GameServer : IDisposable
 
     private void OnConnected(NetPeer peer)
     {
-        if (peer.Tag is not (int id, string name) || _clients.Values.Any(o => o.Player == id)) { peer.Disconnect(); return; }
-        var player = World.Player(id) ?? World.AddPlayer(id, name, ValleySetup.Walkable(World, ValleySetup.VillageCenter(World.World.Generator)));
+        if (peer.Tag is not (int id, string name, People people, byte look) || _clients.Values.Any(o => o.Player == id)) { peer.Disconnect(); return; }
+        var player = World.Player(id) ?? World.AddPlayer(id, name, ValleySetup.Walkable(World, ValleySetup.VillageCenter(World.World.Generator)), people, look);
         if (!_motion.TryGetValue(id, out var m)) _motion[id] = m = new Motion { X = player.X + 0.5f, Z = player.Z + 0.5f };
         m.AnchorTick = -1;
         var c = new Client(peer, id);
         _clients[peer.Id] = c;
         _w.Reset(); _w.Put((byte)Msg.Welcome); _w.Put(id); _w.Put(World.Commands.LastId(id)); _w.Put(m.X); _w.Put(m.Z); _w.Put((short)World.PlayerHeight(player)); _w.Put(World.Tick);
+        _w.Put((byte)player.People); _w.Put(player.Look);
         peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
         SendInventory(c);
     }
@@ -268,12 +272,13 @@ public sealed class GameServer : IDisposable
         var players = _clients.Values.Where(o => o != c).Select(o => o.Player).ToList();
         var npcs = World.Sim.Npcs.Where(n => n.Pos.Chebyshev(here) <= EntityRadius).ToList();
 
-        var unnamed = npcs.Where(n => c.Named.Add(n.Id)).Select(n => (n.Id, Job: (byte)n.Job, n.Name))
-            .Concat(players.Where(id => c.Named.Add(id)).Select(id => (Id: id, Job: Protocol.PlayerJob, World.Player(id)!.Name))).ToList();
+        var unnamed = npcs.Where(n => c.Named.Add(n.Id)).Select(n => (n.Id, Job: (byte)n.Job, n.Name, People: People.Human, Look: (byte)0)) // NPC peoples come later
+            .Concat(players.Where(id => c.Named.Add(id)).Select(id => World.Player(id)!)
+                .Select(p => (p.Id, Job: Protocol.PlayerJob, p.Name, p.People, p.Look))).ToList();
         if (unnamed.Count > 0)
         {
             _w.Reset(); _w.Put((byte)Msg.Names); _w.Put((ushort)unnamed.Count);
-            foreach (var n in unnamed) { _w.Put(n.Id); _w.Put(n.Job); _w.Put(n.Name, Protocol.MaxNameLength); }
+            foreach (var n in unnamed) { _w.Put(n.Id); _w.Put(n.Job); _w.Put(n.Name, Protocol.MaxNameLength); _w.Put((byte)n.People); _w.Put(n.Look); }
             c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
         }
 

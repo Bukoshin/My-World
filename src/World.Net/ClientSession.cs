@@ -22,10 +22,12 @@ public sealed class ClientSession : IBlockReader, IDisposable
     private NetPeer? _server;
     private int _lastId;
 
-    public ClientSession(string host, int port, int playerId, string name)
+    /// <param name="people">Choice for a new character; the server keeps a saved one and sends it back in Welcome.</param>
+    public ClientSession(string host, int port, int playerId, string name, People people = People.Human, byte look = 0)
     {
         _host = host; _port = port;
         PlayerId = playerId; Name = name;
+        (People, Look) = (people, look);
         var listener = new EventBasedNetListener();
         listener.PeerConnectedEvent += p => _server = p;
         listener.PeerDisconnectedEvent += (peer, info) =>
@@ -41,6 +43,9 @@ public sealed class ClientSession : IBlockReader, IDisposable
 
     public int PlayerId { get; }
     public string Name { get; }
+    /// <summary>Own people and look: the choice until Welcome, then what the server has saved.</summary>
+    public People People { get; private set; }
+    public byte Look { get; private set; }
     public bool Welcomed { get; private set; }
     public bool Connected => _server != null && Welcomed;
     public DisconnectReason? LastDisconnect { get; private set; }
@@ -54,6 +59,8 @@ public sealed class ClientSession : IBlockReader, IDisposable
     public Dictionary<int, (float X, float Z, short FeetY)> Players { get; } = new();
     public Dictionary<int, (int X, int Z)> Npcs { get; } = new();
     public Dictionary<int, (Job Job, string Name)> Names { get; } = new();
+    /// <summary>People and look of everyone named (players as chosen, NPCs human for now).</summary>
+    public Dictionary<int, (People People, byte Look)> Looks { get; } = new();
     public Dictionary<ushort, int> Inventory { get; } = new();
     public Dictionary<int, (AckFlags Flags, EditError Error)> Acks { get; } = new();
     public List<(int Npc, string Text)> Answers { get; } = new();
@@ -71,6 +78,8 @@ public sealed class ClientSession : IBlockReader, IDisposable
         hello.Put(Protocol.Key, 64);
         hello.Put(PlayerId);
         hello.Put(Name, Protocol.MaxNameLength);
+        hello.Put((byte)People);
+        hello.Put(Look);
         _net.Connect(_host, _port, hello);
     }
 
@@ -135,6 +144,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 r.GetInt();
                 _lastId = Math.Max(_lastId, r.GetInt()); // ids keep increasing across sessions and restarts
                 (X, Z, FeetY, ServerTick) = (r.GetFloat(), r.GetFloat(), r.GetShort(), r.GetLong());
+                (People, Look) = ((People)r.GetByte(), r.GetByte());
                 Welcomed = true;
                 foreach (var old in Chunks.Keys.ToList()) ChunkRemoved?.Invoke(old);
                 Chunks.Clear(); // the server streams the view again
@@ -188,7 +198,12 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 break;
             }
             case Msg.Names:
-                for (int i = 0, n = r.GetUShort(); i < n; i++) Names[r.GetInt()] = ((Job)r.GetByte(), r.GetString(Protocol.MaxNameLength));
+                for (int i = 0, n = r.GetUShort(); i < n; i++)
+                {
+                    var id = r.GetInt();
+                    Names[id] = ((Job)r.GetByte(), r.GetString(Protocol.MaxNameLength));
+                    Looks[id] = ((People)r.GetByte(), r.GetByte());
+                }
                 break;
             case Msg.Inventory:
                 Inventory.Clear();

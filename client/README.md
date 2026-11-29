@@ -20,6 +20,10 @@ Lokal geprüft wurden der Windows-x64-Release-Export, 35 xUnit-Tests und drei He
 
 Jeder Spieler braucht eine eigene `--id` (1 bis 999). Mit derselben Id wird ein zweiter Login abgelehnt.
 
+## Charakterauswahl
+
+Beim ersten Start einer Id erscheint die Auswahl: Volk (Mensch, Katzenmensch, Elf, Zwerg, Ork) und eines von vier Aussehen, mit drehender Vorschaufigur. Bedienung mit Maus, Pfeiltasten und Enter oder mit Steuerkreuz und A. Die Wahl wird lokal in `user://profil.cfg` gemerkt und beim Login an den Server geschickt. Der Server prüft sie und speichert sie beim ersten Betreten; danach gilt immer die gespeicherte Wahl, auch nach Neuverbindung oder Neustart. Ohne Auswahlseite geht es mit `-- --people=elf --look=2` (deutsche oder englische Namen oder 0 bis 4, Aussehen 0 bis 3). Alte Spielstände laden alle Spieler als Menschen. Völker haben bewusst noch keine Boni.
+
 ## Bedienung
 
 | Aktion | Tastatur/Maus | Gamepad |
@@ -46,6 +50,7 @@ Die Brücke liegt östlich vom Dorf (vom Start aus rund 80 m nach Osten). Baut d
 
 - Kompiliert gegen Godot.NET.Sdk 4.7.2 ohne Fehler und Warnungen.
 - **Rauchtest mit echtem Godot 4.7.2 (headless)** gegen den Dedicated Server: verbunden, alle 98 Chunks des Sichtbereichs empfangen und gemesht, 24 NPCs mit Namen, ein Abbau-Befehl bestätigt. Derselbe Test mit `--local` (Server und SQLite im Client) ebenfalls bestanden. Aufruf: `-- --smoke=10`, Ergebnis steht in der Konsole als `SMOKE …`, Exit-Code 0 bei Erfolg.
+- **Charakterauswahl im Rauchtest:** `-- --local --smoke=N` bedient die Auswahlseite nur mit Gamepad-Aktionen und erwartet Elf mit Aussehen 3 (`SMOKE-PEOPLE … ok=True`).
 - **Nicht geprüft:** wie es aussieht, wie es sich spielt, FPS mit echter GPU, Gamepad mit echter Hardware, Steam Frame. Das braucht dich am PC und später das Gerät (S0/S1).
 
 ## Aufbau
@@ -55,7 +60,9 @@ Die Brücke liegt östlich vom Dorf (vom Start aus rund 80 m nach Osten). Baut d
 | `scripts/Main.cs` | Verbindung, eigene Figur (gleiche Laufregeln wie der Server), Zielen, Bauen, Sprechen, `--smoke` |
 | `scripts/WorldView.cs` | Chunks meshen (Greedy Mesher aus `World.Core`), höchstens 4 pro Frame, nächste zuerst, Wasser transparent |
 | `scripts/CameraRig.cs` | Isometrische Kamera, folgt der Figur |
-| `scripts/Entities.cs` | NPCs und Mitspieler, interpoliert, mit Namen |
+| `scripts/Entities.cs` | NPCs und Mitspieler, interpoliert, mit Namen; Mitspieler mit ihrer Volksfigur |
+| `scripts/CharacterSelect.cs` | Auswahlseite für Volk und Aussehen, Maus, Tastatur und Gamepad |
+| `scripts/Figures.cs` | Platzhalter-Silhouetten der fünf Völker aus einfachen Formen |
 | `scripts/Hud.cs` | Status, Inventar, Hilfe, Fragefeld, Antworten |
 | `scripts/LocalServer.cs` | Lokaler Host im Hintergrund-Thread |
 | `scripts/InputSetup.cs`, `scripts/Foveation.cs` | Eingabeaktionen und VRS aus S1 |

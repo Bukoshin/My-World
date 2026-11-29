@@ -12,13 +12,13 @@ public enum Msg : byte
     Edit = 2,       // reliable ordered: int id, byte kind, int x, short y, int z, ushort block
     Ask = 3,        // reliable ordered: int npc, string question
     // server -> client
-    Welcome = 10,   // reliable ordered: int player, int lastCommandId, float x, float z, short feetY, long tick
+    Welcome = 10,   // reliable ordered: int player, int lastCommandId, float x, float z, short feetY, long tick, byte people, byte look
     ChunkData = 11, // world channel: pos, bytes
     ChunkUnload = 12,
     BlockDelta = 13, // world channel: long tick, ushort n, n × (int x, short y, int z, ushort block)
     Ack = 14,       // reliable unordered: int id, byte flags, byte error
     Entities = 15,  // sequenced: long tick, players and NPCs in view
-    Names = 16,     // reliable ordered: ushort n, n × (int id, byte job, string name)
+    Names = 16,     // reliable ordered: ushort n, n × (int id, byte job, string name, byte people, byte look)
     Inventory = 17, // reliable ordered: ushort n, n × (ushort block, int count)
     Answer = 18,    // reliable ordered: int npc, string text
 }
@@ -42,7 +42,7 @@ public static class Channels
 
 public static class Protocol
 {
-    public const string Key = "unwritten-realms-slice-2";
+    public const string Key = "unwritten-realms-slice-4"; // 4: people and look in handshake, Welcome and Names (3 is used by the animals in #25)
     public const int MaxNameLength = 32;
     public const int MaxTextLength = 400;
     /// <summary>Job byte in <see cref="Msg.Names"/> that marks a player instead of an NPC.</summary>
