@@ -86,6 +86,8 @@ public sealed class SimState
     public bool AnimalPenChecked { get; set; }
     public bool AnimalPenBuilt { get; set; }
     public bool AnimalShelterChecked { get; set; }
+    public bool CrawlerCaveChecked { get; set; }
+    public bool CrawlerCaveBuilt { get; set; }
 
     /// <summary>Animals (docs/KREATUREN.md). Old saves have none; they are added once on load.</summary>
     public List<CreatureRecord> Creatures { get; set; } = new();

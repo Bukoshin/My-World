@@ -146,3 +146,10 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Im ersten Testlauf brachen Rehe die Flucht zu früh ab. Die Beobachtungsphase beginnt jetzt erst, wenn das Reh sich beruhigt hat.
 - [x] 77 .NET-Tests bestanden. Die neuen Tests prüfen übereinstimmendes Vertrauen bei zwei UDP-Clients, Fortsetzung nach SQLite-Neustart und ausbleibenden Fortschritt für getrennte Spieler.
 - [ ] Grafischer Spieltest zur Verständlichkeit des Abstandshinweises.
+
+## Höhle am Südwesthang
+
+- [x] Eine offene, drei Meter breite Rampe führt acht Höhenstufen in die Kammer. Die Höhle wird einmalig angelegt. Beim Laden älterer Spielstände bleiben bearbeitete Eingänge und belegte Flächen erhalten.
+- [x] Die Tests prüfen Einstieg, Abstieg, Kammer und Aufstieg auf drei Welt-Seeds. Der erste Testlauf zeigte zwei Fehler in den Testannahmen. Die Kammerdecke darf natürliches Erdreich enthalten und der Altstand-Test braucht gespeicherte Welt-Metadaten.
+- [x] 83 .NET-Tests, Windows-Export und Starttest bestanden.
+- [ ] Grubenkrabbler mit Reaktion auf Geräusche und Licht.

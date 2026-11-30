@@ -72,6 +72,7 @@ public sealed class GameWorld
         VillageBuildings.Seed(game);
         AnimalPen.Seed(game);
         AnimalPen.SeedShelter(game);
+        CrawlerCave.Seed(game);
         ValleySetup.Populate(game);
         return game;
     }

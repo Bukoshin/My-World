@@ -304,6 +304,56 @@ public class CreatureTests
         Assert.Equal(home, saved.Home);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(42)]
+    [InlineData(2026)]
+    public void CrawlerCave_RampCanBeWalkedInBothDirections(int seed)
+    {
+        var w = GameWorld.CreateNew(seed);
+        Assert.True(w.Sim.CrawlerCaveBuilt);
+        var at = CrawlerCave.Entrance(w.World.Generator);
+        var heights = new List<int> { w.StandHeight(at with { Z = at.Z - 1 }) };
+        for (var z = at.Z; z < at.Z + 12; z++)
+        {
+            var height = Walkability.StepHeight(w.World, at.X, z, heights[^1]);
+            Assert.NotEqual(Walkability.NoGround, height);
+            heights.Add(height);
+        }
+        Assert.Equal(8, heights[0] - heights[^1]);
+        Assert.True(Block.IsTerrain(w.World.GetBlock(at.X, heights[^1] + 3, at.Z + 11)));
+        for (var i = heights.Count - 2; i >= 0; i--)
+            Assert.Equal(heights[i], Walkability.StepHeight(w.World, at.X, at.Z + i - 1, heights[i + 1]));
+    }
+
+    [Fact]
+    public void CrawlerCave_OldSavePreservesEditedEntrance()
+    {
+        using var dir = new TempDir();
+        var generator = new ValleyGenerator(42);
+        var entrance = CrawlerCave.Entrance(generator);
+        var y = generator.SurfaceHeight(entrance.X, entrance.Z);
+        using (var store = new SqliteWorldStore(dir.Db))
+        {
+            var old = store.LoadOrCreate(42);
+            var terrain = new VoxelWorld(generator);
+            for (var x = entrance.X - 3; x <= entrance.X + 3; x++)
+            for (var z = entrance.Z; z < entrance.Z + 15; z++)
+            for (var height = y - 10; height <= y + 3; height++)
+                old.World.SetBlock(x, height, z, terrain.GetBlock(x, height, z));
+            old.Sim.CrawlerCaveChecked = false;
+            old.Sim.CrawlerCaveBuilt = false;
+            old.World.SetBlock(entrance.X, y, entrance.Z, Block.Planks);
+            store.Commit(old);
+        }
+
+        using var saved = new SqliteWorldStore(dir.Db);
+        var world = saved.LoadOrCreate(42);
+        Assert.True(world.Sim.CrawlerCaveChecked);
+        Assert.False(world.Sim.CrawlerCaveBuilt);
+        Assert.Equal(Block.Planks, world.World.GetBlock(entrance.X, y, entrance.Z));
+    }
+
     [Fact]
     public void PennedSheep_RetreatsUnderTheRoof()
     {
