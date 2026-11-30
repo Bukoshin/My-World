@@ -215,3 +215,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 
 - [x] Gäste können im Startmenü eine Host-Adresse und eine Spieler-ID eingeben. Das Menü prüft die Adresse vor dem Verbinden; die Kommandozeile nutzt dieselbe Prüfung. F5/RB+Start verbindet nach einem Abbruch erneut.
 - [x] 116 .NET-Tests bestanden. Im Windows-Zweiprozess-Test trat der Gast dem Host bei und erhielt Welt und Figuren. Der reguläre Abbau-Rauchtest ist für diesen Aufbau nicht geeignet, da der Host auf dem Zielblock steht. Der Abbau wird separat im lokalen Einzelspieler-Rauchtest geprüft.
+
+## Nachwuchs im Dorfgehege
+
+- [x] Zwei erwachsene Tiere derselben Art und desselben Besitzers bekommen im intakten Gehege Nachwuchs. Der Bestand ist auf acht Hühner und sechs Schafe im Gehege begrenzt. Jungtiere übernehmen die Gehegezuweisung, sehen kleiner aus und liefern erst später Ertrag.
+- Der erste Gesamtlauf zeigte eine zu frühe Prüfung in einem bestehenden LAN-Test. Dieser wartet jetzt auf die Aktualisierung von Inventar und Besitz, bevor er beide Clients vergleicht.
+- [x] 117 .NET-Tests und Windows-Starttest bestanden. Zwei LAN-Clients sehen dasselbe Jungtier. Besitz, Alter und Ertragsbeginn bleiben nach Neustart konsistent.

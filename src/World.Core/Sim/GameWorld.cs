@@ -246,6 +246,7 @@ public sealed class GameWorld
         VillagePopulation.Step(this);
         Creatures.Step(this, activePlayers);
         WildlifePopulation.Step(this);
+        LivestockPopulation.Step(this);
     }
 
     // ---- Edits: the only two ways a block changes. ----

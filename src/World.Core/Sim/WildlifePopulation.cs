@@ -19,7 +19,7 @@ internal static class WildlifePopulation
     {
         var wild = world.Sim.Creatures.Where(c => c.Species == species && c.Owner == null).ToArray();
         if (wild.Length >= capacity) return;
-        var adults = wild.Where(c => c.BornTick == 0 || world.Tick - c.BornTick >= MaturityAge)
+        var adults = wild.Where(c => !c.IsJuvenile(world.Tick))
             .OrderBy(c => c.Id).ToArray();
         foreach (var parent in adults)
         {

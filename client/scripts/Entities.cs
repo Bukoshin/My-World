@@ -46,6 +46,7 @@ public partial class Entities : Node3D
             var h = a.FeetY > 0 ? a.FeetY : Walkability.StandHeight(_session, a.X, a.Z);
             var target = new Vector3(a.X + 0.5f, h < 1 ? f.Node.Position.Y : h, a.Z + 0.5f);
             f.Node.Position = f.Node.Position.DistanceTo(target) > 6 ? target : f.Node.Position.Lerp(target, 1f - Mathf.Exp(-6f * (float)delta));
+            f.Node.Scale = Vector3.One * (a.Juvenile ? 0.65f : 1f);
             f.Label.Text = AnimalLabel(a);
         }
         foreach (var id in new List<int>(_animals.Keys))
@@ -73,7 +74,7 @@ public partial class Entities : Node3D
 
     public string AnimalLabel(CreatureView a)
     {
-        var text = Creatures.Name(a.Species);
+        var text = Creatures.Name(a.Species) + (a.Juvenile ? " · Jungtier" : "");
         if (a.Species == Species.RootStag) return a.Owner != 0 ? "Wurzelhirsch · Abkommen geschlossen" : a.Mood switch
         {
             CrawlerMood.Windup => "Wurzelhirsch · Stampfer angekündigt!",

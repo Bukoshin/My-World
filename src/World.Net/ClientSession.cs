@@ -231,7 +231,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 for (int i = 0, n = r.GetUShort(); i < n; i++) Npcs[r.GetInt()] = (r.GetShort(), r.GetShort(), r.GetBool());
                 Creatures.Clear();
                 for (int i = 0, n = r.GetUShort(); i < n; i++)
-                    Creatures[r.GetInt()] = new CreatureView((Species)r.GetByte(), r.GetShort(), r.GetShort(), r.GetInt(), r.GetByte(), r.GetByte(), r.GetBool(), r.GetBool(), r.GetShort(), (CrawlerMood)r.GetByte());
+                    Creatures[r.GetInt()] = new CreatureView((Species)r.GetByte(), r.GetShort(), r.GetShort(), r.GetInt(), r.GetByte(), r.GetByte(), r.GetBool(), r.GetBool(), r.GetShort(), (CrawlerMood)r.GetByte(), r.GetBool());
                 Settlement = (r.GetUShort(), r.GetUShort(), r.GetUShort(), r.GetUShort(), (SettlementRank)r.GetByte(), r.GetUShort(), (RaidStatus)r.GetByte());
                 Health = r.GetByte();
                 ArmorEquipped = r.GetBool();
@@ -281,4 +281,4 @@ public sealed class ClientSession : IBlockReader, IDisposable
 }
 
 /// <summary>An animal as the server last sent it. Owner 0 means nobody.</summary>
-public readonly record struct CreatureView(Species Species, int X, int Z, int Owner, int Bond, int Produce, bool Following = false, bool PenResident = false, short FeetY = 0, CrawlerMood Mood = CrawlerMood.Resting);
+public readonly record struct CreatureView(Species Species, int X, int Z, int Owner, int Bond, int Produce, bool Following = false, bool PenResident = false, short FeetY = 0, CrawlerMood Mood = CrawlerMood.Resting, bool Juvenile = false);

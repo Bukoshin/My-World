@@ -318,6 +318,7 @@ public sealed class GameServer : IDisposable
             _w.Put(a.Following); _w.Put(a.PenResident);
             _w.Put((short)(a.Species == Species.Crawler ? CrawlerCave.FloorHeight(World.World.Generator) : 0));
             _w.Put((byte)a.Mood);
+            _w.Put(a.IsJuvenile(World.Tick));
         }
         _w.Put((ushort)World.Sim.Npcs.Count);
         _w.Put((ushort)World.Sim.Households.Count);

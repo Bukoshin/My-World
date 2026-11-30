@@ -140,6 +140,50 @@ public class CreatureTests
     }
 
     [Fact]
+    public void LivestockOffspringKeepsItsOwnerAndMaturesAfterReload()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var viewer = f.Join(1, "Alex");
+        var guest = f.Join(2, "Bea");
+        var w = f.Server.World;
+        var home = AnimalPen.Home(w);
+        var hens = w.Sim.Creatures.Where(c => c.Species == Species.Chicken).Take(2).ToArray();
+        foreach (var hen in hens)
+        {
+            (hen.X, hen.Z, hen.Home) = (home.X, home.Z, home);
+            hen.Owner = 1;
+            hen.PenResident = true;
+        }
+        hens[1].Owner = 2;
+        w.Sim.Tick = LivestockPopulation.BirthInterval;
+        LivestockPopulation.Step(w);
+        Assert.DoesNotContain(w.Sim.Creatures, c => c.IsJuvenile(w.Tick));
+
+        hens[1].Owner = 1;
+        w.Sim.Tick += LivestockPopulation.BirthInterval;
+        LivestockPopulation.Step(w);
+        var chick = Assert.Single(w.Sim.Creatures, c => c.Species == Species.Chicken && c.IsJuvenile(w.Tick));
+        Assert.Equal(1, chick.Owner);
+        Assert.True(chick.PenResident);
+        f.Run(until: () => viewer.Creatures.GetValueOrDefault(chick.Id).Juvenile &&
+            guest.Creatures.GetValueOrDefault(chick.Id).Juvenile);
+        Assert.Equal(viewer.Creatures[chick.Id], guest.Creatures[chick.Id]);
+        chick.Timer = Creatures.ProduceEvery - 1;
+        w.Step();
+        Assert.Equal(0, chick.Produce);
+        f.Store.Commit(w);
+
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        w = f.Server.World;
+        var saved = w.Sim.Creatures.Single(c => c.Id == chick.Id);
+        Assert.True(saved.IsJuvenile(w.Tick));
+        w.Sim.Tick = saved.BornTick + LivestockPopulation.MaturityAge - 1;
+        w.Step();
+        Assert.False(saved.IsJuvenile(w.Tick));
+        Assert.Equal(1, saved.Produce);
+    }
+
+    [Fact]
     public void Wildlife_ReproducesInPairsAndExtinctionSurvivesReload()
     {
         using var dir = new TempDir();
@@ -335,7 +379,7 @@ public class CreatureTests
         var id = alex.Interact(hen.Id);
         f.Run(until: () => alex.Acks.ContainsKey(id) && bea.Creatures.TryGetValue(hen.Id, out var b) && b.Owner == 1);
         Assert.True(alex.Acks[id].Flags.HasFlag(AckFlags.Applied));
-        f.Run(until: () => alex.Inventory.GetValueOrDefault(Block.Egg) == 2);
+        f.Run(until: () => alex.Inventory.GetValueOrDefault(Block.Egg) == 2 && alex.Creatures[hen.Id].Owner == 1);
         Assert.Equal(new CreatureView(Species.Chicken, hen.X, hen.Z, 1, Creatures.ClaimBond, 0), bea.Creatures[hen.Id]);
         Assert.Equal(alex.Creatures[hen.Id], bea.Creatures[hen.Id]);
         Assert.Equal(0, bea.Inventory.GetValueOrDefault(Block.Egg));

@@ -37,6 +37,8 @@ public sealed class CreatureRecord
     public bool PenResident { get; set; }
 
     public long BornTick { get; set; }
+    public bool IsJuvenile(long tick) => BornTick > 0 && tick - BornTick <
+        (Creatures.IsLivestock(Species) ? LivestockPopulation.MaturityAge : WildlifePopulation.MaturityAge);
     public int? CombatTarget { get; set; }
     public Point StrikeAt { get; set; }
     public long NextAttackTick { get; set; }
@@ -129,7 +131,7 @@ public static class Creatures
         foreach (var c in w.Sim.Creatures.OrderBy(c => c.Id).ToList())
         {
             if (!w.Sim.Creatures.Contains(c)) continue; // eaten earlier in this step
-            if (IsLivestock(c.Species) && c.Produce < ProduceCap(c.Species) && ++c.Timer >= ProduceEvery)
+            if (IsLivestock(c.Species) && !c.IsJuvenile(w.Tick) && c.Produce < ProduceCap(c.Species) && ++c.Timer >= ProduceEvery)
                 (c.Produce, c.Timer) = (c.Produce + 1, 0);
             switch (c.Species)
             {
