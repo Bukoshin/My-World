@@ -691,8 +691,10 @@ public partial class Main : Node3D
         var figure = _avatar.GetChildCount() > 0 ? _avatar.GetChild(0).Name.ToString() : "keine";
         var peopleOk = _expectSmoke is not { } expected || (_session.People == expected && _session.Look == 3 && figure == $"Figur_{expected}_3");
         GD.Print($"SMOKE-PEOPLE people={_session.People} look={_session.Look} figure={figure} selection={(_expectSmoke != null ? "gamepad" : "skipped")} ok={peopleOk}");
+        var spritesOk = _entities.SmokeCreatureSprites();
+        GD.Print($"SMOKE-SPRITES ok={spritesOk}");
         GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true
-            && _smokeCamera && _smokeMovement && _entities.AnimalCount > 0 && peopleOk ? 0 : 1);
+            && _smokeCamera && _smokeMovement && spritesOk && peopleOk ? 0 : 1);
         _smoke = double.MaxValue;
     }
 
@@ -722,8 +724,12 @@ public partial class Main : Node3D
     private bool SmokeCamera()
     {
         var camera = GetViewport().GetCamera3D();
-        if (!_rig.FirstPerson || camera?.Projection != Camera3D.ProjectionType.Perspective ||
-            !Mathf.IsEqualApprox(_rig.EyePosition.DistanceTo(_rig.Target), 1.65f)) return false;
+        if (_rig.FirstPerson || camera?.Projection != Camera3D.ProjectionType.Orthogonal) return false;
+        var overviewZoom = SmokeZoom();
+        _rig.SetFirstPerson(true);
+        var ego = camera.Projection == Camera3D.ProjectionType.Perspective &&
+            Mathf.IsEqualApprox(_rig.EyePosition.DistanceTo(_rig.Target), 1.65f);
+        var egoZoom = SmokeZoom();
 
         var startingYaw = _rig.Yaw;
         Input.ParseInputEvent(new InputEventMouseMotion { ScreenRelative = new Vector2(40, 0) });
@@ -732,10 +738,7 @@ public partial class Main : Node3D
         var turned = _rig.Yaw < startingYaw;
 
         _rig.SetFirstPerson(false);
-        var overview = camera.Projection == Camera3D.ProjectionType.Orthogonal;
-        var overviewZoom = SmokeZoom();
-        _rig.SetFirstPerson(true);
-        return turned && overview && overviewZoom && camera.Projection == Camera3D.ProjectionType.Perspective;
+        return ego && turned && overviewZoom && egoZoom && camera.Projection == Camera3D.ProjectionType.Orthogonal;
     }
 
     private bool SmokeZoom()

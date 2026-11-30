@@ -260,3 +260,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 
 - [x] Huhn, Schaf, Reh, Wolf, Wildschwein, Feldhase und Wurzelhirsch mit eigenen Silhouetten. Tiermodelle drehen sich in Laufrichtung. 126 .NET-Tests und Windows-Starttest bestanden. Die Sichtprüfung im Spielfenster steht aus.
 - [x] Godots Exportprozess musste nach dem Zeitlimit beendet werden. Das Exportprotokoll bestätigte das fertig geschriebene Paket. Clientbibliothek, Start und ZIP-Inhalt wurden anschließend separat geprüft.
+
+## 2,5D-Welt und Kreaturen-Sprites
+
+- [x] Orthografische 2,5D-Startansicht mit umschaltbarer Ego-Perspektive. Gelände und Gebäude bleiben räumlich. Alle acht Tier- und Monsterarten nutzen gezeichnete, zur Kamera ausgerichtete Sprites.
+- [x] Godot-Import, Windows-Export und Starttest bestanden. Der Test prüft Standardansicht, Zoom und Ansichtswechsel sowie die Sprite-Ressourcen im Export. Sichtprüfung im Spielfenster steht aus.

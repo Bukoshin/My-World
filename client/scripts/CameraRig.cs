@@ -2,7 +2,7 @@ using Godot;
 
 namespace UnwrittenRealms.Client;
 
-/// <summary>First-person camera and optional orthographic overview, both following the same player.</summary>
+/// <summary>Orthographic overview and optional first-person camera, both following the same player.</summary>
 public partial class CameraRig : Node3D
 {
     private const float IsoPitchDeg = 35.264f;
@@ -17,7 +17,7 @@ public partial class CameraRig : Node3D
     private float _isoYaw = Mathf.Pi / 4;
     private float _egoYaw = -Mathf.Pi / 2;
     private float _egoPitch;
-    private float _size = 48f;
+    private float _size = 36f;
     private float _fov = 75f;
     private double _mouseActiveFor;
     private bool _pointerReleased;
@@ -25,7 +25,7 @@ public partial class CameraRig : Node3D
     private bool _dialogOpen;
 
     public Vector3 Target { get; set; } = new(440, 26, 500);
-    public bool FirstPerson { get; private set; } = true;
+    public bool FirstPerson { get; private set; }
     public float Yaw => FirstPerson ? _egoYaw : _isoYaw;
     public bool MouseActive => _mouseActiveFor > 0;
     public bool PointerReleased => FirstPerson && _pointerReleased;
