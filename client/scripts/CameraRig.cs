@@ -17,7 +17,7 @@ public partial class CameraRig : Node3D
     private float _isoYaw = Mathf.Pi / 4;
     private float _egoYaw = -Mathf.Pi / 2;
     private float _egoPitch;
-    private float _size = 36f;
+    private float _size = 27f;
     private float _fov = 75f;
     private double _mouseActiveFor;
     private bool _pointerReleased;

@@ -10,6 +10,14 @@ float grain(vec2 cell) {
     return fract((hash.x + hash.y) * hash.z);
 }
 
+float meadow(vec2 p) {
+    vec2 cell = floor(p);
+    vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+    float low = mix(grain(cell), grain(cell + vec2(1.0, 0.0)), blend.x);
+    float high = mix(grain(cell + vec2(0.0, 1.0)), grain(cell + vec2(1.0)), blend.x);
+    return mix(low, high, blend.y);
+}
+
 void vertex() {
     world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
@@ -28,8 +36,12 @@ void fragment() {
     vec3 tint = COLOR.rgb;
 
     if (style == 1.0) {
-        detail += (grain(floor(p * 1.5)) - 0.5) * 0.14;
-        tint *= mix(vec3(0.82, 0.98, 0.77), vec3(1.09, 1.01, 0.76), speckle);
+        float moss = meadow(p * 0.55);
+        vec2 tuft = fract(p * 5.0) - 0.5;
+        float blade = 1.0 - smoothstep(0.03, 0.12, abs(tuft.x + tuft.y * 0.42));
+        detail += (moss - 0.5) * 0.36
+            - blade * step(0.73, speckle) * (1.0 - smoothstep(0.03, 0.33, abs(tuft.y))) * 0.12;
+        tint *= mix(vec3(0.78, 0.93, 0.82), vec3(1.18, 1.05, 0.79), moss);
     } else if (style == 2.0) {
         detail += step(0.86, fine) * 0.13;
     } else if (style == 3.0) {

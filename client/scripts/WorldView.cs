@@ -190,13 +190,13 @@ public partial class WorldView : Node3D
 
     public static Color ColorOf(ushort block) => block switch
     {
-        Block.Grass => new Color(0.36f, 0.62f, 0.28f),
+        Block.Grass => new Color(0.29f, 0.43f, 0.20f),
         Block.Dirt => new Color(0.48f, 0.34f, 0.22f),
         Block.Stone => new Color(0.5f, 0.5f, 0.52f),
-        Block.Sand => new Color(0.86f, 0.8f, 0.58f),
+        Block.Sand => new Color(0.75f, 0.66f, 0.49f),
         Block.Water => new Color(0.15f, 0.43f, 0.58f, 0.62f),
         Block.Log or Block.FallenLog => new Color(0.42f, 0.3f, 0.18f),
-        Block.Leaves => new Color(0.2f, 0.45f, 0.2f),
+        Block.Leaves => new Color(0.19f, 0.35f, 0.16f),
         Block.Thatch => new Color(0.82f, 0.68f, 0.34f),
         Block.Planks => new Color(0.75f, 0.58f, 0.34f),
         Block.Gravel => new Color(0.6f, 0.58f, 0.55f),

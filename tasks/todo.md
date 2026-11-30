@@ -273,3 +273,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Gras, Boden, Holz, Bretter und Strohdächer mit eigenen Oberflächenmustern. Neu gezeichnete Figuren mit korrigierten Proportionen in allen Ansichten. Ein gerendertes Testbild zeigte zu dichten Nebel in 2,5D. Die Nebeldichte wurde daraufhin gesenkt. Der anschließende Windows-Starttest bestand.
 
 - [x] Sichtpruefung des Windows-Builds a4aa60b am Dorfstart mit D3D12 auf Intel Iris Xe. Figurensprites und die getrennten Muster fuer Gras, Bretter und Strohdach sind bei reduziertem Nebel sichtbar. Die kurze Aufnahme lief bis zum geplanten Ende. Die Aufnahme ist keine FPS-Messung.
+
+- [x] Wärmeres Licht, organische Grasflecken und nähere 2,5D-Kamera. Steuerungshilfe und entfernte NPC- und Tiernamen verdecken die Welt beim Start weniger. Die D3D12-Sichtprüfung in einer frischen Testwelt und der Windows-Starttest sind bestanden.

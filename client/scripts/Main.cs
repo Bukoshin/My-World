@@ -86,13 +86,17 @@ public partial class Main : Node3D
         _smoke = Number(args, "--smoke=", -1);
         _startLocal = args.Contains("--local") || (args.Length == 0 && !OS.HasFeature("editor"));
 
-        AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55, -30, 0), ShadowEnabled = true });
+        AddChild(new DirectionalLight3D
+        {
+            RotationDegrees = new Vector3(-43, -30, 0), ShadowEnabled = true,
+            LightColor = new Color("#fff0cf"), LightEnergy = 0.88f,
+        });
         AddChild(new WorldEnvironment
         {
             Environment = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.64f, 0.78f, 0.88f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.61f, 0.60f, 0.55f),
+                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.54f, 0.56f, 0.54f),
                 FogEnabled = true, FogLightColor = new Color(0.64f, 0.78f, 0.88f), FogDensity = 0.00065f,
             },
         });
@@ -321,6 +325,7 @@ public partial class Main : Node3D
         if (_smoke >= 0) Smoke(delta);
         _avatar.Visible = _placed && !_rig.FirstPerson;
         _world.Focus = _pos;
+        _entities.Focus = _pos;
         UpdateCursor(out var hit);
         _hud.ShowAim(_placed && _rig.FirstPerson && !_rig.PointerReleased && !_hud.Typing);
         string? animal = null;

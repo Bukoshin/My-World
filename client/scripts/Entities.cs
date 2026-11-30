@@ -20,6 +20,7 @@ public partial class Entities : Node3D
     private readonly Dictionary<int, (Node3D Node, Label3D Label, DirectionalSprite Sprite)> _animals = new();
     private ClientSession _session = null!;
 
+    public Vector3 Focus { get; set; }
     public int AnimalCount => _animals.Count;
 
     public void Attach(ClientSession session) => _session = session;
@@ -60,7 +61,8 @@ public partial class Entities : Node3D
             f.Node.Position = offset.LengthSquared() > 36 ? target : f.Node.Position.Lerp(target, blend);
             if (camera != null) f.Sprite.Face(camera, offset.LengthSquared() <= 36 ? offset : Vector3.Zero);
             f.Node.Scale = Vector3.One * (a.Juvenile ? 0.65f : 1f);
-            f.Label.Text = AnimalLabel(a);
+            f.Label.Visible = f.Node.Position.DistanceSquaredTo(Focus) < 49f;
+            if (f.Label.Visible) f.Label.Text = AnimalLabel(a);
         }
         foreach (var id in new List<int>(_animals.Keys))
         {
@@ -200,7 +202,8 @@ public partial class Entities : Node3D
         f.Node.Position = teleport ? target : f.Node.Position.Lerp(target, 1f - Mathf.Exp(-6f * (float)delta));
         if (GetViewport().GetCamera3D() is { } camera)
             f.Node.GetChild<DirectionalSprite>(0).Face(camera, teleport ? Vector3.Zero : offset);
-        if (_session.Names.TryGetValue(id, out var n)) f.Label.Text = !isPlayer && _session.Looks.TryGetValue(id, out var resident)
+        f.Label.Visible = isPlayer || f.Node.Position.DistanceSquaredTo(Focus) < 49f;
+        if (f.Label.Visible && _session.Names.TryGetValue(id, out var n)) f.Label.Text = !isPlayer && _session.Looks.TryGetValue(id, out var resident)
             ? $"{n.Name} · {Peoples.Name(resident.People)}{Profession(n.Job)}" : n.Name;
     }
 
@@ -221,7 +224,7 @@ public partial class Entities : Node3D
         var label = new Label3D
         {
             Text = isPlayer ? $"Spieler {id}" : $"#{id}", Position = new Vector3(0, 2.2f, 0),
-            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FontSize = 48, PixelSize = 0.01f, NoDepthTest = true,
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FontSize = 48, PixelSize = 0.01f,
         };
         node.AddChild(label);
         AddChild(node);

@@ -29,9 +29,11 @@ public partial class Hud : CanvasLayer
     public override void _Ready()
     {
         _status = new Label { Position = new Vector2(16, 12) };
+        _status.AddThemeColorOverride("font_outline_color", new Color("#25261f"));
+        _status.AddThemeConstantOverride("outline_size", 4);
         _help = new Label
         {
-            Position = new Vector2(16, 420), Visible = true,
+            Position = new Vector2(16, 420), Visible = false,
             Text = "WASD/Linker Stick: gehen · Maus/Rechter Stick: umsehen · Mausrad/Trigger: Zoom\n" +
                    "Leertaste/LB+A: springen · Strg/LB+B: knien · Shift/LB+RB+B in Bewegung: rutschen\n" +
                    "F3/Back: Ansicht wechseln · Esc: Maus freigeben · Q/E oder LB/RB: 2,5D drehen\n" +
@@ -120,10 +122,12 @@ public partial class Hud : CanvasLayer
     public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local, string terrainMode, string? nearAnimal, string orientation, string? craftStatus, string? bridgeDayStatus)
     {
         var sb = new StringBuilder();
-        sb.AppendLine(s.Connected ? $"Verbunden{(local ? " (lokaler Host)" : "")} · Tick {s.ServerTick} · {fps:F0} FPS · Foveation {(foveation ? "an" : "aus")}" : "Verbinde …");
+        if (!s.Connected) sb.AppendLine("Verbinde …");
+        else if (_help.Visible) sb.AppendLine($"Verbunden{(local ? " (lokaler Host)" : "")} · Tick {s.ServerTick} · {fps:F0} FPS · Foveation {(foveation ? "an" : "aus")}");
+        else sb.AppendLine("F1 / Start · Steuerung");
         if (!s.Connected && s.LastDisconnect != null)
             sb.AppendLine("Verbindung unterbrochen · F5 oder RB+Start: erneut verbinden");
-        sb.AppendLine($"Chunks {world.ChunkCount} (+{world.Pending}) · offene Befehle {s.UnackedCount}{(world.CutY == GreedyMesher.NoCut ? "" : $" · Schnitt bei {world.CutY}")}");
+        if (_help.Visible || world.CutY != GreedyMesher.NoCut) sb.AppendLine($"Chunks {world.ChunkCount} (+{world.Pending}) · offene Befehle {s.UnackedCount}{(world.CutY == GreedyMesher.NoCut ? "" : $" · Schnitt bei {world.CutY}")}");
         sb.AppendLine(orientation);
         sb.AppendLine($"Werkzeug: {terrainMode} (F2/linken Stick drücken)");
         sb.AppendLine("Inventar: " + (s.Inventory.Count == 0 ? "leer" : string.Join(", ", s.Inventory.Where(kv => kv.Value > 0)
