@@ -36,11 +36,13 @@ public sealed class GameServer : IDisposable
     private readonly Dictionary<ChunkPos, (int Version, byte[] Data)> _encoded = new();
     private bool _stepped;
 
-    public GameServer(SqliteWorldStore store, int seed, int port = 0, int stepEvery = 10)
+    public GameServer(SqliteWorldStore store, int seed, int port = 0, int stepEvery = 10, int? returnToVillagePlayer = null)
     {
         _store = store;
         StepEvery = stepEvery;
         World = store.LoadOrCreate(seed);
+        if (returnToVillagePlayer is int id && World.Player(id) != null)
+            World.MovePlayer(id, ValleySetup.StartingPoint(World));
         World.BlockChanged += (_, pos, _, after) => _pendingDeltas.Add((pos, after));
         World.TreeFelled += (trunk, direction, segments) => _pendingFalls.Add((trunk, direction, segments));
 
@@ -173,7 +175,7 @@ public sealed class GameServer : IDisposable
     private void OnConnected(NetPeer peer)
     {
         if (peer.Tag is not (int id, string name, People people, byte look) || _clients.Values.Any(o => o.Player == id)) { peer.Disconnect(); return; }
-        var player = World.Player(id) ?? World.AddPlayer(id, name, ValleySetup.Walkable(World, ValleySetup.VillageCenter(World.World.Generator)), people, look);
+        var player = World.Player(id) ?? World.AddPlayer(id, name, ValleySetup.StartingPoint(World), people, look);
         if (!_motion.TryGetValue(id, out var m)) _motion[id] = m = new Motion { X = player.X + 0.5f, Z = player.Z + 0.5f };
         m.AnchorTick = -1;
         var c = new Client(peer, id);

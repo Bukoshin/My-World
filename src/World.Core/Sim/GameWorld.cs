@@ -69,6 +69,7 @@ public sealed class GameWorld
         var world = new VoxelWorld(new ValleyGenerator(seed));
         var sim = new SimState { RngState = (ulong)seed * 0x9E3779B97F4A7C15ul + 1 };
         var game = new GameWorld(world, sim, new Inventories(), new CommandLog(), new List<WorldEvent>());
+        VillageBuildings.Seed(game);
         ValleySetup.Populate(game);
         return game;
     }

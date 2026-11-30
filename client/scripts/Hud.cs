@@ -78,11 +78,12 @@ public partial class Hud : CanvasLayer
         if (Typing && e is InputEventKey { Pressed: true, Keycode: Key.Escape }) { _input.Visible = false; GetViewport().SetInputAsHandled(); }
     }
 
-    public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local, string terrainMode, string? nearAnimal)
+    public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local, string terrainMode, string? nearAnimal, string orientation)
     {
         var sb = new StringBuilder();
         sb.AppendLine(s.Connected ? $"Verbunden{(local ? " (lokaler Host)" : "")} · Tick {s.ServerTick} · {fps:F0} FPS · Foveation {(foveation ? "an" : "aus")}" : "Verbinde …");
         sb.AppendLine($"Chunks {world.ChunkCount} (+{world.Pending}) · offene Befehle {s.UnackedCount}{(world.CutY == GreedyMesher.NoCut ? "" : $" · Schnitt bei {world.CutY}")}");
+        sb.AppendLine(orientation);
         sb.AppendLine($"Werkzeug: {terrainMode} (F2/linken Stick drücken)");
         sb.AppendLine("Inventar: " + (s.Inventory.Count == 0 ? "leer" : string.Join(", ", s.Inventory.Where(kv => kv.Value > 0)
             .Select(kv => (kv.Key == selected ? "▶" : "") + $"{Block.Name(kv.Key)} {kv.Value}"))));

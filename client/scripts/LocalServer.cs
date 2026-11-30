@@ -13,13 +13,13 @@ public sealed class LocalServer
     private readonly Thread _thread;
     private volatile bool _stop;
 
-    public LocalServer(string dbPath, int port)
+    public LocalServer(string dbPath, int port, int playerId)
     {
         Port = port;
         _thread = new Thread(() =>
         {
             using var store = new SqliteWorldStore(dbPath);
-            using var server = new GameServer(store, 42, port);
+            using var server = new GameServer(store, 42, port, returnToVillagePlayer: playerId);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var next = 0.0;
             while (!_stop)

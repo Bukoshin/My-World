@@ -122,7 +122,7 @@ public partial class Main : Node3D
     private void StartSession(People people, byte look)
     {
         if (_startLocal)
-            _local = new LocalServer(ProjectSettings.GlobalizePath("user://welt.db"), _login.Port);
+            _local = new LocalServer(ProjectSettings.GlobalizePath("user://welt.db"), _login.Port, _login.Id);
         _session = new ClientSession(_login.Host, _login.Port, _login.Id, _login.Name, people, look);
         _rig.SetDialogOpen(false);
         _world.Attach(_session);
@@ -182,7 +182,7 @@ public partial class Main : Node3D
         UpdateCursor(out var hit);
         _hud.ShowAim(_placed && _rig.FirstPerson && !_rig.PointerReleased && !_hud.Typing);
         var animal = _entities.NearestAnimal(_pos, 2.5f) is { } a ? _entities.AnimalLabel(_session.Creatures[a]) : null;
-        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal);
+        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation());
         if (_hud.Typing) return;
 
         if (Input.IsActionJustPressed("terrain_mode"))
@@ -302,6 +302,13 @@ public partial class Main : Node3D
         var fill = selected is { } material && EditRules.IsShapeableGround(material) ? material : Block.Air;
         var column = _terrainMode == CommandKind.LevelArea ? target.Block with { Y = _levelHeight } : target.Block;
         _terrainEdit = _session.Edit(_terrainMode, column, fill);
+    }
+
+    private string Orientation()
+    {
+        var direction = Mathf.PosMod(Mathf.RoundToInt(-_rig.Yaw / (Mathf.Pi / 2)), 4);
+        var heading = direction switch { 0 => "N", 1 => "O", 2 => "S", _ => "W" };
+        return $"Blick {heading} · X {(int)_pos.X}, Z {(int)_pos.Z} · vom Dorf nach Osten zu Brücke und Wald";
     }
 
     private string TerrainStatus()

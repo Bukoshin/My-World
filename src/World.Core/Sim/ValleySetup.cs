@@ -19,6 +19,8 @@ public static class ValleySetup
 
     public static Point VillageCenter(ValleyGenerator g) => new(g.RiverX(ValleyGenerator.BridgeZ) - 80, ValleyGenerator.BridgeZ);
 
+    public static Point StartingPoint(GameWorld world) => Walkable(world, VillageCenter(world.World.Generator));
+
     /// <summary>Where the fisher lives: on the west bank right next to the bridge, so someone sees what happens there.</summary>
     public static Point FisherHome(ValleyGenerator g) => new(g.BridgeMinX - 3, ValleyGenerator.BridgeZ + 5);
 

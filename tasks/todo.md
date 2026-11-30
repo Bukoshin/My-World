@@ -124,3 +124,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Freie Höhenübergänge über einen Block visuell geglättet. Gemeinsame Eckpunkte verhindern Spalten an Chunkgrenzen, auch nach Änderungen.
 - [x] 70 xUnit-Tests bestanden. Meshing-Tests prüfen gemeinsame Hangkanten und erhaltene Kanten bei Bauwerken und Schnittebene.
 - [ ] Grafischer Spieltest, insbesondere das Gefühl beim Laufen an abgerundeten Kanten.
+
+## Dorfstart und Orientierung
+
+- [x] Einzelspieler startet bei jedem lokalen Host-Start im Dorf. Inventar und Welt bleiben erhalten, LAN-Gäste behalten ihre Position.
+- [x] Drei Startergebäude und Kompass ergänzt. Ältere Welten erhalten Gebäude einmalig an unberührten Standorten.
+- [x] 73 Tests bestanden, darunter Dorfgebäude, Schutz bearbeiteter Grundstücke und Startposition nach Laden des Spielstands.

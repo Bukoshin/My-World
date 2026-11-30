@@ -21,6 +21,14 @@ Beim ersten Start wählst du mit Maus, Tastatur oder Gamepad zwischen Mensch, Ka
 
 3. Ersetzt die Beispieladresse durch die des Hosts und verwendet unterschiedliche IDs (2, 3, 4). Wenn Windows nach Netzwerkzugriff fragt, reicht der Zugriff im privaten Netzwerk. Der geschlossene Host beendet die gemeinsame Sitzung.
 
+## Dorfstart und Orientierung
+
+Im Einzelspieler startest du im Dorf, auch wenn du die Welt vorher an einem anderen Ort verlassen hast. Dein Inventar und deine Weltänderungen bleiben gespeichert. Als LAN-Gast behältst du beim Wiederverbinden deine letzte Position.
+
+Vom Dorf folgst du dem Kompass nach Osten. Die Brücke liegt etwa 80 Meter entfernt. Der Wald beginnt ungefähr weitere 60 Meter hinter der Brücke am Ostufer. Bei einer intakten Brücke kannst du direkt dorthin laufen. Ist sie unterbrochen, liegt die Furt südlich davon.
+
+Neue Welten haben drei begehbare Startergebäude. Ältere Welten erhalten sie einmalig auf freien, unberührten Grundstücken. Wenn du dort schon gebaut oder gegraben hast, bleibt dein Stand erhalten und das betroffene Grundstück wird übersprungen.
+
 ## Ego-Perspektive
 
 Die Vorschau startet in der Ego-Perspektive. Mit **Maus** oder **rechtem Stick** siehst du dich um. Das Fadenkreuz zeigt die Richtung für Abbauen, Setzen und Geländewerkzeuge. Mit **F3** oder **Back** wechselst du zur 2,5D-Übersicht und zurück. **Esc** gibt in Ego die Maus frei. Linksklick fängt sie wieder ein.

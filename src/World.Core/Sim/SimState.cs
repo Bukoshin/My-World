@@ -82,6 +82,7 @@ public sealed class SimState
     public List<RepairTask> RepairTasks { get; set; } = new();
     public List<StructureState> Structures { get; set; } = new();
     public List<FelledTree> FelledTrees { get; set; } = new();
+    public bool VillageBuildingsSeeded { get; set; }
 
     /// <summary>Animals (docs/KREATUREN.md). Old saves have none; they are added once on load.</summary>
     public List<CreatureRecord> Creatures { get; set; } = new();
