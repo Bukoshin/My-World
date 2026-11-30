@@ -154,4 +154,6 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] 83 .NET-Tests, Windows-Export und Starttest bestanden.
 - [x] Grubenkrabbler reagiert auf den Abbau von Erdreich und Stein und meidet direktes Tageslicht. Zwei LAN-Clients sehen ihn auf derselben Höhe in der Kammer. Nach einem Neustart bleibt genau ein Exemplar erhalten.
 - [x] 85 .NET-Tests bestanden. Beim ersten Windows-Export führte eine versehentlich auf NPC-Beschriftungen angewandte Änderung zu einem Kompilierfehler. Die Tiefenprüfung wurde auf die Beschriftung des Krabblers begrenzt.
-- [ ] Kampf und Vertrauensaufbau beim Grubenkrabbler.
+- [x] Vertrauensaufbau beim Grubenkrabbler. G/Y bietet in der Kammer ein Ei an, wenn das Tier ruhig und im Dunkeln ist. Zwischen Angeboten liegen zehn Sekunden. Der erste fütternde Spieler baut die Bindung auf. Das Befehlsjournal verhindert doppelten Verbrauch bei Wiederholung, der Spielstand erhält den Fortschritt.
+- [x] 86 .NET-Tests bestanden. Der neue Test prüft Höhe, fehlendes Futter, Unruhe, Pause, Wiederholung, konkurrierende Angebote und den Neustart mit SQLite.
+- [ ] Kampf beim Grubenkrabbler.

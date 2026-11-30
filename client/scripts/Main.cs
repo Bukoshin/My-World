@@ -43,6 +43,8 @@ public partial class Main : Node3D
     private CommandKind _terrainMode = CommandKind.LowerArea;
     private int _levelHeight;
     private int _terrainEdit;
+    private int _feedingEdit;
+    private int _feedingTarget;
     private bool _foveation = true;
     private double _sendTimer;
     private double _smoke = -1;
@@ -188,6 +190,7 @@ public partial class Main : Node3D
             var creature = _session.Creatures[a];
             animal = _entities.AnimalLabel(creature);
             if (Creatures.IsLivestock(creature.Species)) animal += " · G/Y: versorgen · H/LB+Y: führen";
+            else if (creature.Species == Species.Crawler) animal += CrawlerFeedingStatus(a, creature);
             else if (creature.Species == Species.Deer && creature.Owner == 0) animal += " · 5–7 m Abstand halten und stillstehen";
         }
         _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation());
@@ -214,7 +217,12 @@ public partial class Main : Node3D
         if (!_rig.PointerReleased && (interact || herd) && _entities.NearestAnimal(_pos, 2.5f) is { } target)
         {
             if (herd) _session.Herd(target);
-            else _session.Interact(target);
+            else
+            {
+                var id = _session.Interact(target);
+                if (_session.Creatures[target].Species == Species.Crawler)
+                    (_feedingEdit, _feedingTarget) = (id, target);
+            }
         }
         if (Input.IsActionJustPressed("next_block")) _selected++;
         if (Input.IsActionJustPressed("talk") && _entities.NearestNpc(_pos, 6) != null)
@@ -316,6 +324,23 @@ public partial class Main : Node3D
         var fill = selected is { } material && EditRules.IsShapeableGround(material) ? material : Block.Air;
         var column = _terrainMode == CommandKind.LevelArea ? target.Block with { Y = _levelHeight } : target.Block;
         _terrainEdit = _session.Edit(_terrainMode, column, fill);
+    }
+
+    private string CrawlerFeedingStatus(int target, CreatureView creature)
+    {
+        if (creature.Owner != 0) return "";
+        if (_feedingEdit > 0 && _feedingTarget == target && _session.Acks.TryGetValue(_feedingEdit, out var ack))
+        {
+            return ack.Error switch
+            {
+                EditError.NoItem => " · G/Y: zum Füttern brauchst du ein Ei",
+                EditError.FeedingCooldown => " · kurz warten, dann erneut G/Y drücken",
+                EditError.CreatureAgitated => " · Ruhe abwarten, dann G/Y drücken",
+                EditError.NotYours => " · ein anderer Spieler füttert ihn bereits",
+                _ => " · G/Y: ein Ei anbieten",
+            };
+        }
+        return " · G/Y: ein Ei anbieten";
     }
 
     private string Orientation()

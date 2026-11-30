@@ -305,6 +305,54 @@ public class CreatureTests
     }
 
     [Fact]
+    public void Crawler_FeedingConsumesOneEggPerAcceptedOfferAndPersistsTrust()
+    {
+        using var dir = new TempDir();
+        int id;
+        using (var store = new SqliteWorldStore(dir.Db))
+        {
+            var w = store.LoadOrCreate(42);
+            var c = First(w, Species.Crawler);
+            id = c.Id;
+            var p = w.AddPlayer(1, "Alex", c.Pos);
+            var other = w.AddPlayer(2, "Bea", c.Pos);
+            var y = CrawlerCave.FloorHeight(w.World.Generator);
+            var offer = new Command(1, 2, CommandKind.Interact, id, 0, 0);
+            Assert.Equal(EditError.OutOfReach, w.Apply(offer with { Id = 1 }).Error);
+            p.FeetY = other.FeetY = y;
+            Assert.Equal(EditError.NoItem, w.Apply(offer).Error);
+            w.Inventories.Add(1, Block.Egg, 4);
+            w.Inventories.Add(2, Block.Egg, 1);
+            c.Timer = 1;
+            Assert.Equal(EditError.CreatureAgitated, w.Apply(offer with { Id = 3 }).Error);
+            c.Timer = 0;
+
+            offer = offer with { Id = 4 };
+            Assert.True(w.Apply(offer).Applied);
+            Assert.True(w.Apply(offer).Duplicate);
+            Assert.Equal(EditError.FeedingCooldown, w.Apply(offer with { Id = 5 }).Error);
+            Assert.Equal(EditError.NotYours, w.Apply(offer with { Player = 2, Id = 1 }).Error);
+            Assert.Equal(3, w.Inventories.Count(1, Block.Egg));
+            Assert.Equal(1, w.Inventories.Count(2, Block.Egg));
+            store.Commit(w);
+        }
+        using var restored = new SqliteWorldStore(dir.Db);
+        var loaded = restored.LoadOrCreate(42);
+        var crawler = First(loaded, Species.Crawler);
+        Assert.Equal(25, crawler.Bond);
+        Assert.Equal(EditError.FeedingCooldown, loaded.Apply(new Command(1, 6, CommandKind.Interact, id, 0, 0)).Error);
+        for (var offerId = 7; offerId <= 9; offerId++)
+        {
+            for (var i = 0; i < CrawlerCave.FeedingInterval; i++) loaded.Step();
+            Assert.True(loaded.Apply(new Command(1, offerId, CommandKind.Interact, id, 0, 0)).Applied);
+        }
+        Assert.Equal(1, crawler.Owner);
+        Assert.Equal(100, crawler.Bond);
+        Assert.Equal(0, loaded.Inventories.Count(1, Block.Egg));
+        Assert.Equal(EditError.AlreadyBonded, loaded.Apply(new Command(1, 10, CommandKind.Interact, id, 0, 0)).Error);
+    }
+
+    [Fact]
     public void Crawler_FollowsExcavationNoiseAndAvoidsDaylight()
     {
         var w = NewWorld();

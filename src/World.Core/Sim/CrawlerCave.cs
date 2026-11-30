@@ -41,6 +41,31 @@ public static class CrawlerCave
         return true;
     }
 
+    internal const int FeedingInterval = 20;
+    private const int FeedingTrust = 25;
+
+    internal static EditError Feed(GameWorld w, PlayerState player, CreatureRecord crawler)
+    {
+        var y = FloorHeight(w.World.Generator);
+        if (crawler.Pos.Chebyshev(new Point(player.X, player.Z)) > Creatures.InteractReach ||
+            Math.Abs((long)w.PlayerHeight(player) - y) > 1 ||
+            !Walkability.CanStandAt(w.World, crawler.X, y, crawler.Z))
+            return EditError.OutOfReach;
+        if (crawler.Owner == player.Id) return EditError.AlreadyBonded;
+        if (crawler.TrustVisitor is { } visitor && visitor != player.Id) return EditError.NotYours;
+        if (crawler.Timer > 0 || crawler.Mood != CrawlerMood.Resting || Daylight(w.World, crawler.Pos, y))
+            return EditError.CreatureAgitated;
+        if (w.Tick < crawler.NextFeedingTick) return EditError.FeedingCooldown;
+        if (w.Inventories.Count(player.Id, Block.Egg) == 0) return EditError.NoItem;
+
+        w.Inventories.Add(player.Id, Block.Egg, -1);
+        crawler.TrustVisitor = player.Id;
+        crawler.NextFeedingTick = w.Tick + FeedingInterval;
+        crawler.Bond = Math.Min(Creatures.MaxBond, crawler.Bond + FeedingTrust);
+        if (crawler.Bond == Creatures.MaxBond) crawler.Owner = player.Id;
+        return EditError.None;
+    }
+
     internal static void HearExcavation(GameWorld w, BlockPos edit)
     {
         if (!w.Sim.CrawlerSeeded || Math.Abs(edit.Y - FloorHeight(w.World.Generator)) > 2) return;

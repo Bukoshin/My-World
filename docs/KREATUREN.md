@@ -41,7 +41,7 @@ Weitere 48 Tiere und Regionalvarianten sind in [Tierwelt nach Biomen](BIOME-TIER
 
 | Kreatur | Lebensraum und Verhalten | Annäherung ohne Kampf |
 |---|---|---|
-| Grubenkrabbler | Höhle am Südwesthang, folgt Grabgeräuschen und meidet direkte Tageslichtschächte | Ruhige Bewegung und Futter |
+| Grubenkrabbler | Höhle am Südwesthang, folgt Grabgeräuschen und meidet direkte Tageslichtschächte | Vier Hühnereier mit Pausen, wenn er im Dunkeln und ruhig ist |
 | Moorlicht | Moor, lockt Reisende von trockenen Pfaden weg | Ritual an einem sicheren Ufer |
 | Geröllwühler | Geröllhalden, gräbt Gänge und rollt sich bei Gefahr ein | Mineralien anbieten, Rückzug erlauben |
 | Dornläufer | Dickicht, verteidigt sein Nest und warnt mit raschelnden Dornen | Abstand halten und Jungen versorgen |

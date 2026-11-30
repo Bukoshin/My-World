@@ -69,12 +69,18 @@ public partial class Entities : Node3D
     public string AnimalLabel(CreatureView a)
     {
         var text = Creatures.Name(a.Species);
-        if (a.Species == Species.Crawler) return a.Mood switch
+        if (a.Species == Species.Crawler)
         {
-            CrawlerMood.Investigating => text + " · folgt dem Geräusch",
-            CrawlerMood.AvoidingLight => text + " · weicht vor Licht zurück",
-            _ => text + " · ruht",
-        };
+            var trust = a.Owner == 0 ? $"Vertrauen {a.Bond}%" :
+                a.Owner == _session.PlayerId ? "vertraut dir" : "vertraut einem anderen Spieler";
+            var mood = a.Mood switch
+            {
+                CrawlerMood.Investigating => "folgt dem Geräusch",
+                CrawlerMood.AvoidingLight => "weicht vor Licht zurück",
+                _ => "ruht",
+            };
+            return $"{text} · {mood} · {trust}";
+        }
         if (a.Species == Species.Deer)
             return a.Owner == 0 ? $"Reh · Vertrauen {a.Bond}%" : "Reh · vertraut " +
                 (a.Owner == _session.PlayerId ? "dir" : _session.Names.GetValueOrDefault(a.Owner).Name ?? "einem anderen Spieler");

@@ -36,6 +36,7 @@ public sealed class CreatureRecord
     public bool Following { get; set; }
     public bool PenResident { get; set; }
 
+    public long NextFeedingTick { get; set; }
     public Point? NoiseTarget { get; set; }
     public CrawlerMood Mood { get; set; }
 
@@ -318,7 +319,7 @@ public static class Creatures
     /// <summary>
     /// "Interact" with an animal next to the player: an ownerless farm animal becomes the player's,
     /// the own animal hands over its eggs or wool and trusts its owner a little more. Wild animals
-    /// and other players' animals refuse.
+    /// and other players' animals refuse, except for the crawler's separate feeding rules.
     /// </summary>
     internal static EditError Interact(GameWorld w, int player, int creatureId)
     {
@@ -326,6 +327,7 @@ public static class Creatures
         if (p == null) return EditError.UnknownActor;
         var c = w.Sim.Creatures.FirstOrDefault(x => x.Id == creatureId);
         if (c == null) return EditError.NoCreature;
+        if (c.Species == Species.Crawler) return CrawlerCave.Feed(w, p, c);
         if (c.Pos.Chebyshev(new Point(p.X, p.Z)) > InteractReach || !SameLevel(w, p, w.StandHeight(c.Pos), InteractHeight))
             return EditError.OutOfReach; // also a player in a tunnel right under the animal
         if (!IsLivestock(c.Species)) return EditError.Wild;
