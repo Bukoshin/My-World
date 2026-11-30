@@ -134,6 +134,7 @@ public sealed class GameWorld
             CommandKind.Mine => TryMine(command.Player, target),
             CommandKind.Place => TryPlace(command.Player, target, command.Block),
             CommandKind.Interact => Creatures.Interact(this, command.Player, command.X),
+            CommandKind.Craft => Craft(command.Player, command.Block),
             CommandKind.HuntAnimal => Creatures.Hunt(this, command.Player, command.X),
             CommandKind.HerdAnimal => Creatures.Herd(this, command.Player, command.X),
             CommandKind.LowerGround or CommandKind.RaiseGround or CommandKind.LevelGround => ShapeGround(command, target.Column),
@@ -142,6 +143,19 @@ public sealed class GameWorld
             CommandKind.LevelArea => ShapeArea(command with { Kind = CommandKind.LevelGround }, target.Column),
             _ => EditError.UnknownCommand,
         };
+    }
+
+    private EditError Craft(int player, ushort output)
+    {
+        var recipe = output switch
+        {
+            Block.Planks => (Input: Block.Log, Used: 1, Made: Village.PlanksPerLog),
+            Block.Thatch => (Input: Block.Leaves, Used: 2, Made: 1),
+            _ => (Input: Block.Air, Used: 0, Made: 0),
+        };
+        if (recipe.Input == Block.Air) return EditError.UnknownRecipe;
+        return Inventories.Craft(player, recipe.Input, recipe.Used, output, recipe.Made)
+            ? EditError.None : EditError.NoItem;
     }
 
     private static readonly Point[] BrushNeighbors = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];

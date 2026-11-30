@@ -197,3 +197,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 
 - [x] F4/LB+Start öffnet eine Übersicht über Brücke, Grubenkrabbler, Wurzelhirsch und Ortsausbau. Anzeigen werden aus den tatsächlichen Blöcken, Kreaturen und der Ortsstufe abgeleitet. Frühere Siege werden anhand ihrer einmaligen Beute erkannt. Neue Siege erhalten einen eindeutigen Spielstandsmarker.
 - [x] 100 .NET-Tests und der Windows-Starttest bestanden. Zwei LAN-Clients zeigen übereinstimmend Schäden und Begegnungsergebnisse. Der Weltstand bleibt nach SQLite-Neustart erhalten.
+
+## Handwerk
+
+- [x] Spieler verarbeiten einen Stamm zu vier Brettern und zwei Laubblöcke zu einem Strohdachblock. Beide Rezepte verwenden dieselbe Inventarlogik wie NPCs und laufen über das Serverjournal. Tastatur und Gamepad haben direkte Eingaben.
+- [x] 101 .NET-Tests bestanden. Der LAN-Test prüft Rezepte, fehlendes Material, ungültige Ausgaben, einmalige Ausführung bei Wiederholung und Speicherung nach Neustart.
+- Der erste Startversuch vor Abschluss der Exportdateien meldete einen .NET-Hostfehler. Nach Fertigstellung des Exports lief der Windows-Starttest erfolgreich.

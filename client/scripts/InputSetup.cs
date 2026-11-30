@@ -35,6 +35,8 @@ public static class InputSetup
         Add("interact", Key.G, JoyButton.Y);
         Add("herd_animal", Key.H);
         Add("hunt_animal", Key.J);
+        Add("craft_planks", Key.K);
+        Add("craft_thatch", Key.L);
         Add("cut_toggle", Key.C, JoyButton.DpadLeft);
         Add("cut_up", Key.Pageup, JoyButton.DpadUp);
         Add("cut_down", Key.Pagedown, JoyButton.DpadDown);

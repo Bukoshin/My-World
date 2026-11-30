@@ -4,6 +4,10 @@ Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für W
 
 Die beiden zusätzlichen Spielplätze liegen im selben Ordner und verwenden `welt-2.db` bzw. `welt-3.db`. Für den Direktstart per Kommandozeile kannst du `-- --local --world-slot=2` verwenden.
 
+## Handwerk
+
+**K** oder **LB halten + Steuerkreuz rechts** macht aus einem Stamm vier Bretter. **L** oder **RB halten + Steuerkreuz rechts** macht aus zwei Laubblöcken einen Strohdachblock. Beide Ergebnisse landen im Inventar und können im Baumodus gesetzt werden.
+
 ## Bäume fällen
 
 Suche einen Baum im Wald östlich vom Dorf. Ziele auf den untersten Stammblock und baue ihn mit **Rechtsklick / B** im Baumodus ab. Der Baum kippt, wenn er in einer der vier Richtungen Platz zum Landen hat. Zerlege danach die liegenden Stammstücke, um Holz zu erhalten. NPC-Holzfäller nutzen dieselbe Regel. Die Animation folgt den tatsächlichen Landeplätzen, auch an Hängen. Für das LAN benötigen Host und Gäste denselben aktuellen Build.

@@ -37,7 +37,8 @@ public partial class Hud : CanvasLayer
                    "Rechtsklick/B: abbauen · Linksklick/A: setzen · R/Steuerkreuz rechts: Block wählen\n" +
                    "V/Rechter Stick drücken: unter dir abbauen · F2/linken Stick drücken: Geländewerkzeug wechseln\n" +
                    "T/X: mit NPC sprechen · G/Y: Tier interagieren · C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
-                   "F: Foveation · F1/Start: Hilfe · F4/LB+Start: Ziele im Tal",
+                   "F: Foveation · F1/Start: Hilfe · F4/LB+Start: Ziele im Tal\n" +
+                   "Handwerk: K/L oder LB/RB halten + Steuerkreuz rechts · Bretter/Strohdach",
         };
         _answer = new Label { Position = new Vector2(16, 300), AutowrapMode = TextServer.AutowrapMode.WordSmart, Size = new Vector2(700, 100) };
         _input = new LineEdit { Position = new Vector2(16, 260), Size = new Vector2(500, 32), Visible = false, PlaceholderText = DefaultQuestion };
@@ -112,7 +113,7 @@ public partial class Hud : CanvasLayer
         _ => "in dieser Welt derzeit nicht verfügbar",
     };
 
-    public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local, string terrainMode, string? nearAnimal, string orientation)
+    public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local, string terrainMode, string? nearAnimal, string orientation, string? craftStatus)
     {
         var sb = new StringBuilder();
         sb.AppendLine(s.Connected ? $"Verbunden{(local ? " (lokaler Host)" : "")} · Tick {s.ServerTick} · {fps:F0} FPS · Foveation {(foveation ? "an" : "aus")}" : "Verbinde …");
@@ -134,6 +135,7 @@ public partial class Hud : CanvasLayer
             else if (raid == RaidStatus.Raided) sb.AppendLine("Wölfe haben beim letzten Angriff Nahrung erbeutet");
         }
         if (nearNpc is { } id && s.Names.TryGetValue(id, out var n)) sb.AppendLine($"In der Nähe: {n.Name} (T/X zum Sprechen)");
+        if (craftStatus != null) sb.AppendLine(craftStatus);
         if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal}");
         _status.Text = sb.ToString();
         if (_progressPanel.Visible) ShowProgress(s);

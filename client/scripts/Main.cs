@@ -46,6 +46,8 @@ public partial class Main : Node3D
     private CommandKind _terrainMode = CommandKind.LowerArea;
     private int _levelHeight;
     private int _terrainEdit;
+    private int _craftEdit;
+    private ushort _craftOutput;
     private int _feedingEdit;
     private int _feedingTarget;
     private bool _foveation = true;
@@ -263,7 +265,7 @@ public partial class Main : Node3D
             }
             else if (creature.Species == Species.Deer && creature.Owner == 0) animal += " · 5–7 m Abstand halten und stillstehen";
         }
-        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation());
+        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation(), CraftStatus());
         if (_hud.Typing) return;
 
         if (Input.IsActionJustPressed("terrain_mode"))
@@ -297,7 +299,17 @@ public partial class Main : Node3D
                     (_feedingEdit, _feedingTarget) = (id, target);
             }
         }
-        if (Input.IsActionJustPressed("next_block")) _selected++;
+        var nextBlock = Input.IsActionJustPressed("next_block");
+        var planks = Input.IsActionJustPressed("craft_planks") ||
+            (nextBlock && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder));
+        var thatch = Input.IsActionJustPressed("craft_thatch") ||
+            (nextBlock && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
+        if (planks || thatch)
+        {
+            _craftOutput = planks ? Block.Planks : Block.Thatch;
+            _craftEdit = _session.Craft(_craftOutput);
+        }
+        else if (nextBlock) _selected++;
         if (Input.IsActionJustPressed("talk") && _entities.NearestNpc(_pos, 6) != null)
         {
             _hud.OpenQuestion(gamepad: Input.GetConnectedJoypads().Count > 0 && !_rig.MouseActive);
@@ -400,6 +412,18 @@ public partial class Main : Node3D
         var fill = selected is { } material && EditRules.IsShapeableGround(material) ? material : Block.Air;
         var column = _terrainMode == CommandKind.LevelArea ? target.Block with { Y = _levelHeight } : target.Block;
         _terrainEdit = _session.Edit(_terrainMode, column, fill);
+    }
+
+    private string? CraftStatus()
+    {
+        if (_craftEdit == 0 || !_session.Acks.TryGetValue(_craftEdit, out var ack)) return null;
+        var name = Block.Name(_craftOutput);
+        return ack.Error switch
+        {
+            EditError.None when ack.Flags.HasFlag(AckFlags.Applied) => $"Hergestellt: {name}",
+            EditError.NoItem => _craftOutput == Block.Planks ? "Für Bretter brauchst du einen Stamm." : "Für Strohdach brauchst du zwei Laubblöcke.",
+            _ => null,
+        };
     }
 
     private string CrawlerFeedingStatus(int target, CreatureView creature)

@@ -7,6 +7,7 @@ public enum CommandKind
     Interact = 2, // X is the creature ID.
     HerdAnimal = 3, // X is the creature ID.
     HuntAnimal = 4, // X is the creature ID.
+    Craft = 5, // Block is the requested recipe output.
     LowerGround = 10,
     RaiseGround = 11,
     LevelGround = 12,
