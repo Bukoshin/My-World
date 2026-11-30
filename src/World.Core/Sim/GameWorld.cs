@@ -200,6 +200,7 @@ public sealed class GameWorld
     public void Step(IReadOnlySet<int>? activePlayers = null)
     {
         Sim.Tick++;
+        SettlementDefense.Step(this, activePlayers);
         Village.Tick();
         DiscoverDamage();
         Village.Plan();

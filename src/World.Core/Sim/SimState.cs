@@ -96,6 +96,9 @@ public sealed class SimState
     public List<HouseholdRecord> Households { get; set; } = new();
     public BlockPos? GranaryRoof { get; set; }
     public BlockPos? TownHallRoof { get; set; }
+    public long NextWolfRaidTick { get; set; } = 3600;
+    public WolfRaidRecord? WolfRaid { get; set; }
+    public RaidStatus LastRaidStatus { get; set; }
     public int StoredFood { get; set; }
     public List<NpcRecord> Npcs { get; set; } = new();
     public List<RepairTask> RepairTasks { get; set; } = new();

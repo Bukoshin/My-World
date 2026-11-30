@@ -91,9 +91,12 @@ public partial class Hud : CanvasLayer
         if (selected == Block.Brace) sb.AppendLine("▶ Stütze (1 Stamm) · auf tragfähigem Boden setzen");
         if (s.Settlement.Residents > 0)
         {
-            var (residents, families, homes, food, rank, capacity) = s.Settlement;
+            var (residents, families, homes, food, rank, capacity, raid) = s.Settlement;
             var place = rank switch { SettlementRank.Town => "Stadt", SettlementRank.Settlement => "Siedlung", _ => "Dorf" };
             sb.AppendLine($"{place} · {residents} Einwohner · {families} Familien · {homes} Familienhäuser · Vorrat {food}/{capacity}");
+            if (raid == RaidStatus.Approaching) sb.AppendLine("Wolfsalarm · verteidige das Lager an der Ostseite des Dorfs");
+            else if (raid == RaidStatus.Defended) sb.AppendLine("Letzter Wolfsangriff abgewehrt");
+            else if (raid == RaidStatus.Raided) sb.AppendLine("Wölfe haben beim letzten Angriff Nahrung erbeutet");
         }
         if (nearNpc is { } id && s.Names.TryGetValue(id, out var n)) sb.AppendLine($"In der Nähe: {n.Name} (T/X zum Sprechen)");
         if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal}");

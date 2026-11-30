@@ -37,6 +37,7 @@ public sealed class CreatureRecord
     public bool PenResident { get; set; }
 
     public long BornTick { get; set; }
+    public bool RaidReturning { get; set; }
     public int HuntHits { get; set; }
     public long NextFeedingTick { get; set; }
     public Point? NoiseTarget { get; set; }
@@ -147,6 +148,8 @@ public static class Creatures
                     CrawlerCave.Step(w, c);
                     break;
                 case Species.Wolf:
+                    if (w.Sim.WolfRaid?.Wolves.Contains(c.Id) == true) break;
+                    if (SettlementDefense.ReturnToTerritory(w, c)) break;
                     if (c.Following && c.Owner != null) Follow(w, c);
                     else if (!BuildWildTrust(w, c, activePlayers)) Wolf(w, c, safePen);
                     break;

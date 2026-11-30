@@ -93,6 +93,11 @@ public sealed class Village
         for (var k = 0; k < npcs.Count; k++)
         {
             var n = npcs[(start + k) % npcs.Count];
+            if (_w.Sim.WolfRaid?.Guards.Contains(n.Id) == true)
+            {
+                WalkTo(n, StockpileSpot);
+                continue;
+            }
             switch (n.Job)
             {
                 case Job.Farmer: Commute(n); break;

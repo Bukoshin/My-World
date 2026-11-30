@@ -74,6 +74,10 @@ Dorfbewohner können nach wiederholten Begegnungen eine Familie bilden. Familien
 
 Bei mindestens 28 Einwohnern, vier Familienhäusern entsteht nördlich des Dorfs ein Kornspeicher. Damit wird der Ort zur Siedlung und kann 120 statt 60 Nahrung lagern. Ab 40 Einwohnern und zehn Familienhäusern wird ein Rathaus gebaut. Mit beiden Gebäuden gilt der Ort als Stadt. Fehlende Dachblöcke an der tragenden Ecke können ersetzt werden.
 
+## Wolfsangriffe
+
+Wenn mehrere wilde Wölfe hungrig sind, können sie gemeinsam zum Vorratslager an der Ostseite des Dorfs ziehen. Der Alarm erscheint im HUD. Du kannst das Lager bewachen oder die Wölfe mit der Jagdaktion aufhalten. Mit der Siedlung kommen Wachen hinzu. Hindernisse beeinflussen den Weg der Wölfe. Erreichen sie das unbewachte Lager, verlieren die Bewohner Nahrung.
+
 ## Jagd und Wildbestände
 
 Mit **J** oder **RB halten + Y** jagst du ein wildes Reh oder einen Wolf in unmittelbarer Nähe. Nach mehreren Treffern erhältst du ein Fell. Tiere, die einem Spieler vertrauen, sind vor der Jagd geschützt. Zwei erwachsene Wildtiere derselben Art müssen in derselben Gegend leben, damit Nachwuchs möglich ist. Ein vollständig verschwundener Bestand wird auch nach einem Neustart nicht neu erzeugt.
