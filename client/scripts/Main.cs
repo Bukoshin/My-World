@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using World.Core.Nav;
@@ -41,6 +42,7 @@ public partial class Main : Node3D
     private Vector3 _pos;
     private int _feetY;
     private bool _kneeling;
+    private bool _padKneeling;
     private float _jumpTime;
     private Leap? _leap;
     private bool _leapPending;
@@ -53,7 +55,7 @@ public partial class Main : Node3D
     private Vector2 _facing = new(1, 0);
     private bool _placed;
     private int _selected;
-    private CommandKind _terrainMode = CommandKind.LowerArea;
+    private CommandKind _terrainMode = CommandKind.Place;
     private int _levelHeight;
     private int _terrainEdit;
     private int _bridgeDayEdit;
@@ -331,7 +333,9 @@ public partial class Main : Node3D
             _placed = true;
             _avatar.AddChild(Figures.Build(_session.People, _session.Look)); // what the server saved, which may be an earlier choice
         }
-        _rig.SetDialogOpen(_hud.Typing);
+        if (!_hud.Typing && Input.IsActionJustPressed("game_menu")) _hud.ToggleMenu();
+        if (!_hud.Typing && Input.IsActionJustPressed("inventory")) _hud.ToggleInventory();
+        _rig.SetDialogOpen(_hud.BlocksInput);
         var previousPosition = _pos;
         if (_placed) Walk((float)delta);
         var visualPosition = _pos + Vector3.Up * _jumpOffset;
@@ -346,7 +350,7 @@ public partial class Main : Node3D
         _world.Focus = _pos;
         _entities.Focus = _pos;
         UpdateCursor(out var hit);
-        _hud.ShowAim(_placed && _rig.FirstPerson && !_rig.PointerReleased && !_hud.Typing);
+        _hud.ShowAim(_placed && _rig.FirstPerson && !_hud.BlocksInput);
         string? animal = null;
         var nearTarget = _entities.NearestAnimal(_pos, 2.5f);
         var nearby = nearTarget ?? _entities.NearestAnimal(_pos, 8.5f, wildTrustOnly: true);
@@ -369,8 +373,11 @@ public partial class Main : Node3D
             }
             else if (creature.Species == Species.Deer && creature.Owner == 0) animal += " · 5–7 m Abstand halten und stillstehen";
         }
+        var buildItems = BuildItems();
+        _hud.ShowHotbar(buildItems, Selected());
         _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation(), CraftStatus(), BridgeDayStatus());
-        if (_hud.Typing || _leap != null || _leapPending) return;
+        if (_hud.BlocksInput || _leap != null || _leapPending) return;
+        SelectHotbar(hit);
 
         if (Input.IsActionJustPressed("terrain_mode"))
         {
@@ -385,8 +392,7 @@ public partial class Main : Node3D
             _terrainEdit = 0;
         }
 
-        var captureClick = _rig.TakeCaptureClick();
-        if (_placed && !captureClick && !_rig.PointerReleased) EditAtCursor(hit);
+        if (_placed) EditAtCursor(hit);
         var interact = Input.IsActionJustPressed("interact");
         var herd = Input.IsActionJustPressed("herd_animal") ||
             (interact && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder));
@@ -394,7 +400,7 @@ public partial class Main : Node3D
             (interact && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
         var bothShoulders = Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder) && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder);
         var toggleVest = Input.IsActionJustPressed("toggle_vest") || (interact && bothShoulders);
-        if (!_rig.PointerReleased && !toggleVest && (interact || herd || hunt) && _entities.NearestAnimal(_pos, 2.5f) is { } target)
+        if (!toggleVest && (interact || herd || hunt) && _entities.NearestAnimal(_pos, 2.5f) is { } target)
         {
             if (hunt) _session.Hunt(target);
             else if (herd) _session.Herd(target);
@@ -466,7 +472,7 @@ public partial class Main : Node3D
             return;
         }
         if (_leapPending) return;
-        var canMove = _session.Connected && !_hud.Typing && !_rig.PointerReleased;
+        var canMove = _session.Connected && !_hud.BlocksInput;
         var input = canMove ? Input.GetVector("move_left", "move_right", "move_forward", "move_back") : Vector2.Zero;
         var direction = input.Rotated(-_rig.Yaw);
         var moving = direction.LengthSquared() > 0.01f;
@@ -481,8 +487,11 @@ public partial class Main : Node3D
 
         if (canMove)
         {
-            if (_slideTime <= 0 && _jumpTime <= 0 && (Input.IsActionJustPressed("kneel") || (padB && !padSlide)))
-                _kneeling = !_kneeling || !canStand;
+            if (_slideTime <= 0 && _jumpTime <= 0)
+            {
+                if (padB && !padSlide) _padKneeling = !_padKneeling;
+                _kneeling = _padKneeling || Input.IsActionPressed("kneel") || !canStand;
+            }
             if (_slideTime <= 0 && _jumpTime <= 0 && moving && (Input.IsActionJustPressed("slide") || padSlide))
             {
                 _slideTime = SlideDuration;
@@ -509,7 +518,8 @@ public partial class Main : Node3D
         }
         else if (moving)
         {
-            var next = new Vector2(_pos.X, _pos.Z) + direction * (_kneeling ? 2.5f : WalkSpeed) * dt;
+            var speed = _kneeling ? 2.5f : Input.IsActionPressed("sprint") ? 7.5f : WalkSpeed;
+            var next = new Vector2(_pos.X, _pos.Z) + direction * speed * dt;
             if (!TryWalk(next) && !TryWalk(new Vector2(next.X, _pos.Z)))
                 TryWalk(new Vector2(_pos.X, next.Y));
         }
@@ -544,7 +554,7 @@ public partial class Main : Node3D
         if (x != Mathf.FloorToInt(_pos.X) || z != Mathf.FloorToInt(_pos.Z))
         {
             var height = Walkability.StepHeight(_session, x, z, _feetY, lowProfile: _kneeling || _slideTime > 0);
-            if (height == Walkability.NoGround) return false;
+            if (height == Walkability.NoGround || (Input.IsActionPressed("kneel") && height < _feetY)) return false;
             _feetY = height;
         }
         (_pos.X, _pos.Z) = (next.X, next.Y);
@@ -565,7 +575,7 @@ public partial class Main : Node3D
         }
         var rayLength = _rig.FirstPerson ? 12 : 300;
         hit = VoxelRaycast.Cast(_session, o.X, o.Y, o.Z, d.X, d.Y, d.Z, rayLength, _world.CutY);
-        _cursor.Visible = _placed && hit != null && !_rig.PointerReleased && !_hud.Typing;
+        _cursor.Visible = _placed && hit != null && !_hud.BlocksInput;
         if (hit is not { } h) return;
         _cursor.GlobalPosition = new Vector3(h.Block.X + 0.5f, h.Block.Y + 0.5f, h.Block.Z + 0.5f);
         ((StandardMaterial3D)_cursor.MaterialOverride).AlbedoColor = InReach(h.Block) ? new Color(1, 1, 0, 0.35f) : new Color(1, 0.2f, 0.2f, 0.3f);
@@ -577,6 +587,26 @@ public partial class Main : Node3D
             (Input.IsActionJustPressed("place_block") || Input.IsActionJustPressed("remove_block"))) return;
         if (Input.IsActionJustPressed("mine_below") && GroundBelow() is { } ground)
             _session.Edit(CommandKind.Mine, ground);
+
+        if (GetViewport().GetCamera3D() is { } camera)
+        {
+            var pointer = _rig.FirstPerson ? GetViewport().GetVisibleRect().Size * 0.5f : GetViewport().GetMousePosition();
+            if (_entities.AimAnimal(camera, pointer, _pos) is { } animal && _session.Creatures.TryGetValue(animal, out var creature))
+            {
+                if (Input.IsActionJustPressed("remove_block") &&
+                    (Creatures.IsHuntable(creature.Species) || creature.Species is Species.Crawler or Species.RootStag))
+                {
+                    _session.Hunt(animal);
+                    return;
+                }
+                if (Input.IsActionJustPressed("place_block"))
+                {
+                    var id = _session.Interact(animal);
+                    if (creature.Species is Species.Crawler or Species.RootStag) (_feedingEdit, _feedingTarget) = (id, animal);
+                    return;
+                }
+            }
+        }
 
         if (hit is not { } target) return;
         if (Input.IsActionJustPressed("remove_block") && InReach(target.Block))
@@ -711,11 +741,32 @@ public partial class Main : Node3D
     private bool InReach(BlockPos b) =>
         EditRules.InReach(Mathf.FloorToInt(_pos.X), Mathf.RoundToInt(_pos.Y), Mathf.FloorToInt(_pos.Z), b);
 
-    private ushort? Selected()
+    private List<ushort> BuildItems()
     {
         var items = _session.Inventory.Where(kv => kv.Value > 0 && EditRules.IsPlaceable(kv.Key)).Select(kv => kv.Key).OrderBy(b => b).ToList();
         if (_session.Inventory.TryGetValue(Block.Log, out var logs) && logs > 0) items.Add(Block.Brace);
-        return items.Count == 0 ? null : items[_selected % items.Count];
+        return items;
+    }
+
+    private ushort? Selected()
+    {
+        var items = BuildItems();
+        return items.Count == 0 ? null : items[Mathf.PosMod(_selected, items.Count)];
+    }
+
+    private void SelectHotbar(VoxelHit? hit)
+    {
+        var items = BuildItems();
+        if (items.Count == 0) return;
+        if (!Input.IsKeyPressed(Key.Alt))
+        {
+            if (Input.IsActionJustPressed("zoom_step_in")) _selected--;
+            if (Input.IsActionJustPressed("zoom_step_out")) _selected++;
+        }
+        for (var slot = 1; slot <= Math.Min(9, items.Count); slot++)
+            if (Input.IsActionJustPressed($"hotbar_{slot}")) _selected = slot - 1;
+        if (Input.IsActionJustPressed("pick_block") && hit is { } target && items.IndexOf(target.Id) is var index && index >= 0)
+            _selected = index;
     }
 
     /// <summary>
@@ -730,7 +781,7 @@ public partial class Main : Node3D
             _smokeZoom = SmokeZoom();
         }
         _smoke -= delta;
-        if (_placed && !_smokeMovement && !_rig.PointerReleased) _smokeMovement = SmokeMovement();
+        if (_placed && !_smokeMovement) _smokeMovement = SmokeMovement();
         if (_placed && _smokeEdit == 0 && _world.Pending == 0 && _world.ChunkCount > 0 && GroundBelow() is { } ground)
             _smokeEdit = _session.Edit(CommandKind.Mine, ground);
         if (_smoke > 0) return;
@@ -740,12 +791,14 @@ public partial class Main : Node3D
         var figure = _avatar.GetChildCount() > 0 ? _avatar.GetChild(0).Name.ToString() : "keine";
         var peopleOk = _expectSmoke is not { } expected || (_session.People == expected && _session.Look == 3 && figure == $"Figur_{expected}_3");
         GD.Print($"SMOKE-PEOPLE people={_session.People} look={_session.Look} figure={figure} selection={(_expectSmoke != null ? "gamepad" : "skipped")} ok={peopleOk}");
+        var controlsOk = SmokeControls();
+        GD.Print($"SMOKE-CONTROLS ok={controlsOk}");
         var spritesOk = _entities.SmokeCreatureSprites();
         var charactersOk = _avatar.GetChildCount() > 0 && _avatar.GetChild(0) is DirectionalSprite { Texture: not null }
             && _entities.SmokeCharacterSprites() && SmokeSpriteDirections();
         GD.Print($"SMOKE-SPRITES ok={spritesOk} characters={charactersOk}");
         GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true
-            && _smokeCamera && _smokeMovement && spritesOk && charactersOk && peopleOk ? 0 : 1);
+            && _smokeCamera && _smokeMovement && spritesOk && charactersOk && peopleOk && controlsOk ? 0 : 1);
         _smoke = double.MaxValue;
     }
 
@@ -755,6 +808,21 @@ public partial class Main : Node3D
         DirectionalSprite.SelectView(Vector3.Left, Vector3.Back) == SpriteView.Side &&
         DirectionalSprite.SelectView(Vector3.Right, Vector3.Back) == SpriteView.Side &&
         Peoples.All.All(people => System.Enum.GetValues<SpriteView>().All(view => Figures.Portrait(people, 0, view) != null));
+
+    private bool SmokeControls()
+    {
+        var attack = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true };
+        var use = new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true };
+        _hud.ToggleInventory();
+        var inventoryOpened = _hud.BlocksInput;
+        _hud.ToggleMenu();
+        var inventoryClosed = !_hud.BlocksInput;
+        _hud.ToggleMenu();
+        var menuOpened = _hud.BlocksInput;
+        _hud.ToggleMenu();
+        return attack.IsActionPressed("remove_block") && use.IsActionPressed("place_block")
+            && inventoryOpened && inventoryClosed && menuOpened && !_hud.BlocksInput;
+    }
 
     private bool SmokeMovement()
     {
@@ -802,10 +870,10 @@ public partial class Main : Node3D
     private bool SmokeZoom()
     {
         var before = _rig.ZoomSize;
-        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, Factor = 1 });
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, Factor = 1, AltPressed = true });
         Input.FlushBufferedEvents();
         var closer = _rig.ZoomSize;
-        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true, Factor = 1 });
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true, Factor = 1, AltPressed = true });
         Input.FlushBufferedEvents();
         return closer < before && _rig.ZoomSize > closer;
     }

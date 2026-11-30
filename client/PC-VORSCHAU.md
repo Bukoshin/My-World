@@ -14,7 +14,7 @@ Mit **U** oder **LB halten + X** verarbeitest du Schafwolle zu einem Verband. Mi
 
 ## Bäume fällen
 
-Suche einen Baum im Wald östlich vom Dorf. Ziele auf den untersten Stammblock und baue ihn mit **Rechtsklick / B** im Baumodus ab. Der Baum kippt, wenn er in einer der vier Richtungen Platz zum Landen hat. Zerlege danach die liegenden Stammstücke, um Holz zu erhalten. NPC-Holzfäller nutzen dieselbe Regel. Die Animation folgt den tatsächlichen Landeplätzen, auch an Hängen. Für das LAN benötigen Host und Gäste denselben aktuellen Build.
+Suche einen Baum im Wald östlich vom Dorf. Ziele auf den untersten Stammblock und baue ihn mit **Linksklick / B** im Baumodus ab. Der Baum kippt, wenn er in einer der vier Richtungen Platz zum Landen hat. Zerlege danach die liegenden Stammstücke, um Holz zu erhalten. NPC-Holzfäller nutzen dieselbe Regel. Die Animation folgt den tatsächlichen Landeplätzen, auch an Hängen. Für das LAN benötigen Host und Gäste denselben aktuellen Build.
 
 ## Charakter auswählen
 
@@ -51,22 +51,22 @@ Neue Welten haben drei begehbare Startergebäude. Ältere Welten erhalten sie ei
 
 ## Ego-Perspektive
 
-Mit **B** sägst du aus einem Brett zwei Holz-Halbblöcke (0,5 × 0,5 × 0,5 m). **O/P** fertigt stattdessen zwei Zaunriegel für Ost–West oder Nord–Süd. Mit **R** wechselst du zum Bauteil. Jedes Bauteil belegt einen Rasterplatz.
+Mit **B** sägst du aus einem Brett zwei Holz-Halbblöcke (0,5 × 0,5 × 0,5 m). **O/P** fertigt stattdessen zwei Zaunriegel für Ost–West oder Nord–Süd. Mit **1–9**, **Mausrad** oder **R** wechselst du zum Bauteil. Jedes Bauteil belegt einen Rasterplatz.
 
 Halte eine Laufrichtung und drücke **Leertaste** (Gamepad **LB+A**), um über einen schmalen Graben oder von einer erhöhten Fläche zu springen. Der Sprung braucht eine freie Flugbahn und einen festen Landeplatz in Reichweite. Im Stand hüpfst du auf der Stelle.
 
-Die Vorschau startet in der 2,5D-Übersicht. Gelände und Gebäude sind räumlich. Spielfiguren, Dorfbewohner, Tiere und Monster erscheinen als 2D-Sprites mit Vorder-, Seiten- und Rückenansicht. Die Ansicht folgt der Laufrichtung und dem Kamerawinkel. Mit **Mausrad** zoomst du, mit **Q/E** oder **LB/RB** drehst du die Übersicht. **F3** oder **Back** wechselt in die Ego-Ansicht und zurück. Dort steuerst du den Blick mit **Maus** oder **rechtem Stick** und zielst mit dem Fadenkreuz. **Esc** gibt in Ego die Maus frei. Linksklick fängt sie wieder ein.
+Die Vorschau startet in der 2,5D-Übersicht. Gelände und Gebäude sind räumlich. Spielfiguren, Dorfbewohner, Tiere und Monster erscheinen als 2D-Sprites mit Vorder-, Seiten- und Rückenansicht. Die Ansicht folgt der Laufrichtung und dem Kamerawinkel. Mit **Alt+Mausrad** zoomst du, mit **Pfeil links/rechts** oder **LB/RB** drehst du die Übersicht. **F5** oder **Back** wechselt in die Ego-Ansicht und zurück. Dort steuerst du den Blick mit **Maus** oder **rechtem Stick** und zielst mit dem Fadenkreuz. **Esc** öffnet das Spielmenü und **E** das Inventar. Mit **F8** kannst du eine getrennte LAN-Verbindung erneut aufbauen.
 
 ## Springen, knien und rutschen
 
-**Leertaste / LB halten + A** springt. **Strg / LB halten + B** wechselt zwischen Stehen und Knien. **Shift / LB und RB halten + B** lässt dich beim Laufen kurz in Laufrichtung rutschen. Hindernisse stoppen das Rutschen. In der Ego-Ansicht bewegt sich die Kamera mit. Mitspieler sehen deine Sprunghöhe und Körperhaltung im LAN. Kniend oder rutschend passt du durch einen Block hohe Durchgänge. Unter einer niedrigen Decke bleibst du automatisch unten. Die bisherigen Grenzen für Geländestufen gelten weiter.
+**Leertaste / LB halten + A** springt. **Shift** hält dich in der Schleichhaltung. **Strg** lässt dich sprinten. Am Gamepad schaltet **LB+B** die Schleichhaltung um. **Z / LB und RB halten + B** lässt dich beim Laufen kurz in Laufrichtung rutschen. Hindernisse stoppen das Rutschen. In der Ego-Ansicht bewegt sich die Kamera mit. Mitspieler sehen deine Sprunghöhe und Körperhaltung im LAN. Kniend oder rutschend passt du durch einen Block hohe Durchgänge. Unter einer niedrigen Decke bleibst du automatisch unten. Die bisherigen Grenzen für Geländestufen gelten weiter.
 
 ## Oberfläche formen
 
-Die Vorschau startet mit dem Flächenwerkzeug **Absenken**. Rechtsklick oder B auf Erde, Gras, Sand oder Kies bearbeitet die anvisierte Spalte und bis zu vier angrenzende Spalten. Beim Absenken bleiben tiefere Nachbarfelder stehen, beim Anheben bleiben höhere Nachbarfelder stehen. Das Material bewegt sich zwischen Gelände und Inventar.
+Die Vorschau startet im **Baumodus**. Mit **F2** oder einem Druck auf den linken Stick wechselst du zum Flächenwerkzeug **Absenken**. Linksklick oder B auf Erde, Gras, Sand oder Kies bearbeitet die anvisierte Spalte und bis zu vier angrenzende Spalten. Beim Absenken bleiben tiefere Nachbarfelder stehen, beim Anheben bleiben höhere Nachbarfelder stehen. Das Material bewegt sich zwischen Gelände und Inventar.
 
 - **F2 / linken Stick drücken** wechselt zwischen Absenken, Anheben, Ebnen und Bauen. **Linksklick / A** wendet das gewählte Werkzeug an.
-- **Ebnen** arbeitet pro Anwendung bis zu eine Schicht in Richtung Zielhöhe. **Rechtsklick / B** übernimmt die Höhe der anvisierten Oberfläche.
+- **Ebnen** arbeitet pro Anwendung bis zu eine Schicht in Richtung Zielhöhe. **Linksklick / B** übernimmt die Höhe der anvisierten Oberfläche.
 - Im Modus **Bauen und Einzelblockabbau** kannst du einzelne Bauteile setzen und abbauen. **V / rechten Stick drücken** gräbt gezielt unter der Figur. Fels, Wasser und Bauwerke lassen sich mit den Flächenwerkzeugen nicht verändern.
 
 Bei freiem Gelände werden Übergänge von einer Höhenstufe als schräge Flächen dargestellt. Steile Kanten, Bauwerke und die Schnittebene im Tiefbau behalten ihre klaren Kanten. Reichweite, Material, Kollision und Spielstände folgen weiterhin dem Voxelraster.
@@ -85,7 +85,7 @@ Du kannst die Begegnung auch als Kampf spielen. **J / RB halten + Y** greift in 
 
 ## Tiefe Gruben und Tunnel
 
-Grabe mit Rechtsklick oder B stufenweise in einen Hang. Mit C oder Steuerkreuz links blendest du das Gelände oberhalb der Schnittebene aus. Bild auf/ab beziehungsweise Steuerkreuz hoch/runter verschieben die Ebene. Mit V oder dem rechten Stick gräbst du unter deinen Füßen.
+Grabe mit Linksklick oder B stufenweise in einen Hang. Mit C oder Steuerkreuz links blendest du das Gelände oberhalb der Schnittebene aus. Bild auf/ab beziehungsweise Steuerkreuz hoch/runter verschieben die Ebene. Mit V oder dem rechten Stick gräbst du unter deinen Füßen.
 
 Für eine Stütze brauchst du einen Stamm im Inventar. Wähle **Stütze** mit R oder Steuerkreuz rechts und setze sie mit Linksklick oder A auf tragfähigen Boden neben den geplanten Gang. Stützen lassen sich stapeln. Eine Stütze neben dem Gang sichert das benachbarte Feld, wenn sie auf Höhe der unteren oder oberen Gangzelle steht. Sichere den nächsten Abschnitt, bevor du tiefer gräbst.
 
@@ -95,7 +95,7 @@ Für den LAN-Beitritt brauchen Host und Gäste dieselbe Version. Bestehende Spie
 
 ## Was ihr ausprobieren könnt
 
-- WASD oder linker Stick zum Laufen. Rechtsklick oder B baut ab, Linksklick oder A setzt einen Block. Mit dem Mausrad oder den Triggern zoomst du. Mit V oder einem Druck auf den rechten Stick baust du direkt unter deiner Figur ab. F1 oder Start öffnet die Hilfe.
+- WASD oder linker Stick zum Laufen. Linksklick oder B baut ab, Rechtsklick oder A setzt einen Block. Mit dem Mausrad wählst du einen Block. Alt+Mausrad oder die Trigger zoomen. Mit V oder einem Druck auf den rechten Stick baust du direkt unter deiner Figur ab. F1 oder Start öffnet die Hilfe.
 - Die Brücke liegt etwa 80 m östlich vom Dorf. Baut die Bretter mittig über die ganze Breite ab. Beobachtet, wie das Dorf reagiert und die Brücke mit selbst beschafftem Holz repariert.
 - In der Nähe des Fischers öffnet T das Fragefeld. X auf dem Gamepad fragt „Was ist passiert?“. Die Vorschau antwortet aus gespeicherten NPC-Erinnerungen mit vorgefertigten Antworten.
 - Nach der Reparatur das Spiel schließen und erneut öffnen, um den gespeicherten Zustand zu sehen.

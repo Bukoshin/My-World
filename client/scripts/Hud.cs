@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Text;
 using Godot;
 using World.Core.Sim;
@@ -21,10 +22,15 @@ public partial class Hud : CanvasLayer
     private Label _aim = null!;
     private LineEdit _input = null!;
     private int _answers;
+    private PanelContainer _menu = null!;
+    private PanelContainer _inventory = null!;
+    private Label _inventoryText = null!;
+    private Label _hotbar = null!;
 
     public event Action<string>? Question;
 
     public bool Typing => _input.Visible;
+    public bool BlocksInput => Typing || _menu.Visible || _inventory.Visible;
 
     public override void _Ready()
     {
@@ -34,10 +40,10 @@ public partial class Hud : CanvasLayer
         _help = new Label
         {
             Position = new Vector2(16, 420), Visible = false,
-            Text = "WASD/Linker Stick: gehen · Maus/Rechter Stick: umsehen · Mausrad/Trigger: Zoom\n" +
-                   "Leertaste/LB+A: springen · Strg/LB+B: knien · Shift/LB+RB+B in Bewegung: rutschen\n" +
-                   "F3/Back: Ansicht wechseln · Esc: Maus freigeben · Q/E oder LB/RB: 2,5D drehen\n" +
-                   "Rechtsklick/B: abbauen · Linksklick/A: setzen · R/Steuerkreuz rechts: Block wählen\n" +
+            Text = "WASD/Linker Stick: gehen · Maus/Rechter Stick: umsehen · Alt+Mausrad/Trigger: Zoom\n" +
+                   "Leertaste/LB+A: springen · Shift: schleichen · Strg: sprinten · Z: rutschen · LB+B / LB+RB+B\n" +
+                   "F5/Back: Ansicht wechseln · Esc: Menü · Pfeile links/rechts oder LB/RB: 2,5D drehen\n" +
+                   "Linksklick/B: abbauen · Rechtsklick/A: setzen · 1–9/Mausrad: Block wählen · E: Inventar\n" +
                    "V/Rechter Stick drücken: unter dir abbauen · F2/linken Stick drücken: Geländewerkzeug wechseln\n" +
                    "T/X: mit NPC sprechen · G/Y: Tier interagieren · C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
                    "F: Foveation · F1/Start: Hilfe · F4/LB+Start: Ziele im Tal\n" +
@@ -73,6 +79,52 @@ public partial class Hud : CanvasLayer
         AddChild(_progressPanel);
         AddChild(_answer);
         AddChild(_input);
+        _hotbar = new Label
+        {
+            HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        _hotbar.AddThemeColorOverride("font_outline_color", new Color("#25261f"));
+        _hotbar.AddThemeConstantOverride("outline_size", 5);
+        AddChild(_hotbar);
+        _hotbar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        _hotbar.OffsetTop = -52;
+        _hotbar.OffsetBottom = -18;
+
+        _menu = new PanelContainer { Position = new Vector2(700, 300), Visible = false, CustomMinimumSize = new Vector2(200, 125) };
+        var menuItems = new VBoxContainer();
+        menuItems.AddChild(new Label { Text = "Spielmenü", HorizontalAlignment = HorizontalAlignment.Center });
+        var resume = new Button { Text = "Zurück ins Spiel" };
+        resume.Pressed += ToggleMenu;
+        menuItems.AddChild(resume);
+        var quit = new Button { Text = "Spiel beenden" };
+        quit.Pressed += () => GetTree().Quit();
+        menuItems.AddChild(quit);
+        _menu.AddChild(menuItems);
+        AddChild(_menu);
+
+        _inventory = new PanelContainer { Position = new Vector2(615, 270), Visible = false, CustomMinimumSize = new Vector2(370, 0) };
+        _inventoryText = new Label();
+        _inventory.AddChild(_inventoryText);
+        AddChild(_inventory);
+    }
+
+    public void ToggleMenu()
+    {
+        if (_inventory.Visible) { _inventory.Hide(); return; }
+        _menu.Visible = !_menu.Visible;
+    }
+
+    public void ToggleInventory()
+    {
+        if (_menu.Visible) return;
+        _inventory.Visible = !_inventory.Visible;
+    }
+
+    public void ShowHotbar(IReadOnlyList<ushort> items, ushort? selected)
+    {
+        _hotbar.Text = string.Join("    ", items.Select((item, index) => (item, index))
+            .Where(slot => slot.index < 9 || slot.item == selected)
+            .Select(slot => slot.item == selected ? $"[{slot.index + 1} {Block.Name(slot.item)}]" : $"{slot.index + 1} {Block.Name(slot.item)}"));
     }
 
     /// <summary>Keyboard: free text. Gamepad: the default question right away (no on-screen keyboard in the slice).</summary>
@@ -127,7 +179,7 @@ public partial class Hud : CanvasLayer
         else if (_help.Visible) sb.AppendLine($"Verbunden{(local ? " (lokaler Host)" : "")} · Tick {s.ServerTick} · {fps:F0} FPS · Foveation {(foveation ? "an" : "aus")}");
         else sb.AppendLine("F1 / Start · Steuerung");
         if (!s.Connected && s.LastDisconnect != null)
-            sb.AppendLine("Verbindung unterbrochen · F5 oder RB+Start: erneut verbinden");
+            sb.AppendLine("Verbindung unterbrochen · F8 oder RB+Start: erneut verbinden");
         if (_help.Visible || world.CutY != GreedyMesher.NoCut) sb.AppendLine($"Chunks {world.ChunkCount} (+{world.Pending}) · offene Befehle {s.UnackedCount}{(world.CutY == GreedyMesher.NoCut ? "" : $" · Schnitt bei {world.CutY}")}");
         sb.AppendLine(orientation);
         sb.AppendLine($"Werkzeug: {terrainMode} (F2/linken Stick drücken)");
@@ -152,6 +204,10 @@ public partial class Hud : CanvasLayer
         if (craftStatus != null) sb.AppendLine(craftStatus);
         if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal}");
         _status.Text = sb.ToString();
+        if (_inventory.Visible)
+            _inventoryText.Text = "Inventar · E/Esc zum Schließen\n\n" + (s.Inventory.Count == 0 ? "Leer" :
+                string.Join("\n", s.Inventory.Where(item => item.Value > 0).OrderBy(item => item.Key)
+                    .Select(item => $"{Block.Name(item.Key)}  ×{item.Value}")));
         if (_progressPanel.Visible) ShowProgress(s);
         if (s.Answers.Count != _answers)
         {

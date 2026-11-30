@@ -87,6 +87,23 @@ public partial class Entities : Node3D
         return best;
     }
 
+    public int? AimAnimal(Camera3D camera, Vector2 pointer, Vector3 playerPosition)
+    {
+        int? closest = null;
+        var best = 30f * 30f;
+        foreach (var (id, animal) in _animals)
+        {
+            var feet = animal.Node.GlobalPosition;
+            var center = feet + Vector3.Up * animal.Sprite.Texture.GetHeight() * animal.Sprite.PixelSize * 0.5f;
+            if (playerPosition.DistanceSquaredTo(feet) > 2.5f * 2.5f || camera.IsPositionBehind(center)) continue;
+            var distance = camera.UnprojectPosition(center).DistanceSquaredTo(pointer);
+            if (distance >= best) continue;
+            best = distance;
+            closest = id;
+        }
+        return closest;
+    }
+
     public string AnimalLabel(CreatureView a)
     {
         var text = Creatures.Name(a.Species) + (a.Juvenile ? " · Jungtier" : "");
