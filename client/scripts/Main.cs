@@ -19,7 +19,10 @@ public partial class Main : Node3D
 {
     public const float WalkSpeed = 5f; // m/s, server allows up to 8
 
-    private const string ProfilePath = "user://profil.cfg";
+    private int _worldSlot = 1;
+    private string WorldPath => WorldPathFor(_worldSlot);
+    private string ProfilePath => _worldSlot == 1 ? "user://profil.cfg" : $"user://profil-{_worldSlot}.cfg";
+    private static string WorldPathFor(int slot) => slot == 1 ? "user://welt.db" : $"user://welt-{slot}.db";
 
     private ClientSession _session = null!; // created once people and look are known
     private CharacterSelect? _select;
@@ -105,6 +108,61 @@ public partial class Main : Node3D
         _hud.Question += q => { if (_entities.NearestNpc(_pos, 6) is { } npc) _session?.Ask(npc, q); };
         Foveation.Apply(GetViewport(), _foveation);
 
+        var slotArgument = Text(args, "--world-slot=", "");
+        if (_startLocal && _smoke < 0 && slotArgument.Length == 0)
+        {
+            ShowWorldMenu(args);
+            return;
+        }
+        if (_startLocal && slotArgument.Length != 0)
+        {
+            if (!int.TryParse(slotArgument, out var slot) || slot is < 1 or > 3)
+            {
+                GD.PushError("--world-slot erwartet 1, 2 oder 3.");
+                GetTree().Quit(2);
+                return;
+            }
+            _worldSlot = slot;
+        }
+        ChooseCharacter(args);
+    }
+
+    private void ShowWorldMenu(string[] args)
+    {
+        _hud.Visible = false;
+        var layer = new CanvasLayer();
+        AddChild(layer);
+        var background = new ColorRect { Color = new Color(0.1f, 0.12f, 0.16f) };
+        background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(background);
+        var column = new VBoxContainer { Position = new Vector2(60, 60), CustomMinimumSize = new Vector2(380, 0) };
+        column.AddThemeConstantOverride("separation", 16);
+        layer.AddChild(column);
+        column.AddChild(new Label { Text = "Welt auswählen" });
+        for (var slot = 1; slot <= 3; slot++)
+        {
+            var chosenSlot = slot;
+            var exists = Godot.FileAccess.FileExists(WorldPathFor(slot));
+            var button = new Button
+            {
+                Text = exists ? $"Welt {slot} fortsetzen" : $"Neue Welt auf Platz {slot}",
+                CustomMinimumSize = new Vector2(0, 48),
+            };
+            button.Pressed += () =>
+            {
+                _worldSlot = chosenSlot;
+                layer.QueueFree();
+                _hud.Visible = true;
+                ChooseCharacter(args);
+            };
+            column.AddChild(button);
+            if (slot == 1) button.GrabFocus();
+        }
+    }
+
+    private void ChooseCharacter(string[] args)
+    {
+        var id = _login.Id;
         // Choice from the command line, else the saved one for this id (not in a smoke test), else the selection.
         var chosen = ParsePeople(Text(args, "--people=", "")) is { } given ? (given, (byte)Math.Clamp(Number(args, "--look=", 0), 0, Peoples.Looks - 1)) : (_smoke < 0 ? LoadChoice(id) : null);
         if (chosen is { } c) { StartSession(c.Item1, c.Item2); return; }
@@ -124,7 +182,7 @@ public partial class Main : Node3D
     private void StartSession(People people, byte look)
     {
         if (_startLocal)
-            _local = new LocalServer(ProjectSettings.GlobalizePath("user://welt.db"), _login.Port, _login.Id);
+            _local = new LocalServer(ProjectSettings.GlobalizePath(WorldPath), _login.Port, _login.Id);
         _session = new ClientSession(_login.Host, _login.Port, _login.Id, _login.Name, people, look);
         _rig.SetDialogOpen(false);
         _world.Attach(_session);
@@ -132,7 +190,7 @@ public partial class Main : Node3D
     }
 
     /// <summary>Remembered per player id, so the selection appears only before the first entry (the server keeps the real record).</summary>
-    private static (People, byte)? LoadChoice(int id)
+    private (People, byte)? LoadChoice(int id)
     {
         var cfg = new ConfigFile();
         if (cfg.Load(ProfilePath) != Error.Ok || !cfg.HasSection($"spieler_{id}")) return null;
@@ -141,7 +199,7 @@ public partial class Main : Node3D
         return Peoples.IsValid((byte)people, (byte)look) ? ((People)people, (byte)look) : null;
     }
 
-    private static void SaveChoice(int id, People people, byte look)
+    private void SaveChoice(int id, People people, byte look)
     {
         var cfg = new ConfigFile();
         cfg.Load(ProfilePath);
@@ -420,7 +478,7 @@ public partial class Main : Node3D
             _smokeEdit = _session.Edit(CommandKind.Mine, ground);
         if (_smoke > 0) return;
         var ack = _smokeEdit > 0 && _session.Acks.TryGetValue(_smokeEdit, out var a) ? a.Flags.ToString() : "keins";
-        GD.Print($"SMOKE connected={_session.Connected} chunks={_session.Chunks.Count} meshed={_world.ChunkCount} pending={_world.Pending} " +
+        GD.Print($"SMOKE connected={_session.Connected} slot={_worldSlot} chunks={_session.Chunks.Count} meshed={_world.ChunkCount} pending={_world.Pending} " +
                  $"npcs={_session.Npcs.Count} names={_session.Names.Count} animals={_session.Creatures.Count}/{_entities.AnimalCount} ack={ack} wheel={_smokeZoom} camera={_smokeCamera} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
         var figure = _avatar.GetChildCount() > 0 ? _avatar.GetChild(0).Name.ToString() : "keine";
         var peopleOk = _expectSmoke is not { } expected || (_session.People == expected && _session.Look == 3 && figure == $"Figur_{expected}_3");

@@ -1,6 +1,8 @@
 # Das Tal – Windows-PC-Vorschau
 
-Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für Windows x64. Sie öffnet das Tal mit einem eingebauten Host und speichert unter `%APPDATA%\Unwritten Realms - Tal PC Preview\welt.db`.
+Entpacke den gesamten Ordner und starte **Das Tal.exe**. Die Vorschau ist für Windows x64. Wähle beim Start einen von drei Spielplätzen. Ein belegter Platz setzt seine Welt fort, ein freier Platz startet eine neue Welt. Die bisherige Standardwelt ist Platz 1. Sie läuft mit einem eingebauten Host und speichert unter `%APPDATA%\Unwritten Realms - Tal PC Preview\welt.db`.
+
+Die beiden zusätzlichen Spielplätze liegen im selben Ordner und verwenden `welt-2.db` bzw. `welt-3.db`. Für den Direktstart per Kommandozeile kannst du `-- --local --world-slot=2` verwenden.
 
 ## Bäume fällen
 

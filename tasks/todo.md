@@ -187,3 +187,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Zwei wiederbegrünte Äsungsplätze ermöglichen ein Abkommen. Beide Auflösungen vergeben einmalig ein Wurzelherz und bleiben im Spielstand erhalten. Der erste Test zeigte, dass das Anlegen des ersten Platzes den zweiten im selben Chunk blockierte. Die Prüfung verwendet jetzt den Stand vor dem Anlegen beider Plätze.
 - [x] 99 .NET-Tests und der Windows-Starttest bestanden. Geprüft sind Ausweichen, Sieg, die Begrünung über Spielbefehle und die Persistenz beider Ergebnisse.
 - [ ] Grafischer Spieltest der Bossvorwarnungen und der Sichtbarkeit der Äsungsplätze.
+
+## Weltenauswahl
+
+- [x] Lokaler Start bietet drei Spielplätze zur Auswahl. Platz 1 verwendet den bisherigen Spielstand und das bestehende Profil. Plätze 2 und 3 speichern Welt und Charakterauswahl separat. Der Direktstart akzeptiert `--local --world-slot=N` und lehnt ungültige Plätze ab. Beim ersten Export wurde ein Namenskonflikt zwischen Godot und dem .NET-Dateizugriff erkannt. Die Auswahl verwendet jetzt ausdrücklich Godots Dateizugriff.
+- [x] 99 .NET-Tests bestanden. Die Windows-Rauchtests bestätigten, dass die Auswahl beim Öffnen keine Welt anlegt, Platz 2 eine eigene Weltdatei verwendet und Platz 1 bytegenau erhalten bleibt.
