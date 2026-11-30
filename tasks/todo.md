@@ -255,3 +255,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 ## Furtstation und Talgestaltung
 
 - [x] Furtstation am Westufer mit HUD-Wegweiser, ueberarbeitete Licht- und Wasserfarben sowie leichter Nebel. 126 .NET-Tests und Windows-Starttest bestanden. Ein Test prueft Fussweg, LAN-Synchronisation und Speicherung.
+
+## Tiermodelle
+
+- [x] Huhn, Schaf, Reh, Wolf, Wildschwein, Feldhase und Wurzelhirsch mit eigenen Silhouetten. Tiermodelle drehen sich in Laufrichtung. 126 .NET-Tests und Windows-Starttest bestanden. Die Sichtprüfung im Spielfenster steht aus.
+- [x] Godots Exportprozess musste nach dem Zeitlimit beendet werden. Das Exportprotokoll bestätigte das fertig geschriebene Paket. Clientbibliothek, Start und ZIP-Inhalt wurden anschließend separat geprüft.

@@ -10,7 +10,7 @@ namespace UnwrittenRealms.Client;
 /// <summary>
 /// Other players and NPCs as simple figures with name labels. The server sends NPC positions twice per
 /// second (one block per simulation step) and player positions every tick; the client interpolates.
-/// Animals are placeholder boxes per species, labelled with owner, bond and what is ready to collect.
+/// Animals have species-specific silhouettes and labels for ownership, bond and available produce.
 /// </summary>
 public partial class Entities : Node3D
 {
@@ -52,7 +52,11 @@ public partial class Entities : Node3D
             if (!_animals.TryGetValue(id, out var f)) f = _animals[id] = CreateAnimal(a.Species);
             var h = a.FeetY > 0 ? a.FeetY : Walkability.StandHeight(_session, a.X, a.Z);
             var target = new Vector3(a.X + 0.5f, h < 1 ? f.Node.Position.Y : h, a.Z + 0.5f);
-            f.Node.Position = f.Node.Position.DistanceTo(target) > 6 ? target : f.Node.Position.Lerp(target, 1f - Mathf.Exp(-6f * (float)delta));
+            var offset = target - f.Node.Position;
+            var blend = 1f - Mathf.Exp(-6f * (float)delta);
+            f.Node.Position = offset.LengthSquared() > 36 ? target : f.Node.Position.Lerp(target, blend);
+            if (offset.X * offset.X + offset.Z * offset.Z is > 0.01f and < 36f)
+                f.Node.Rotation = new Vector3(0, Mathf.LerpAngle(f.Node.Rotation.Y, Mathf.Atan2(-offset.X, -offset.Z), blend), 0);
             f.Node.Scale = Vector3.One * (a.Juvenile ? 0.65f : 1f);
             f.Label.Text = AnimalLabel(a);
         }
@@ -131,11 +135,10 @@ public partial class Entities : Node3D
             _ => (new Vector3(0.45f, 0.8f, 1.2f), new Color(0.35f, 0.35f, 0.38f)),
         };
         var node = new Node3D();
-        node.AddChild(new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = size }, Position = new Vector3(0, size.Y / 2, 0),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = color },
-        });
+        if (s == Species.Crawler)
+            AnimalPart(node, color, size, new Vector3(0, size.Y / 2, 0));
+        else
+            AddAnimalShape(node, s, size, color);
         if (s == Species.Crawler)
         {
             var chitin = new StandardMaterial3D { AlbedoColor = new Color(0.22f, 0.13f, 0.09f) };
@@ -153,12 +156,73 @@ public partial class Entities : Node3D
         }
         var label = new Label3D
         {
-            Position = new Vector3(0, size.Y + 0.5f, 0), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            Position = new Vector3(0, size.Y * (s == Species.RootStag ? 1.55f : 1.2f) + 0.5f, 0), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             FontSize = 40, PixelSize = 0.01f, NoDepthTest = s != Species.Crawler,
         };
         node.AddChild(label);
         AddChild(node);
         return (node, label);
+    }
+
+    private static void AnimalPart(Node3D node, Color color, Vector3 size, Vector3 position, float pitch = 0)
+    {
+        node.AddChild(new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = size },
+            Position = position,
+            RotationDegrees = new Vector3(pitch, 0, 0),
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = color },
+        });
+    }
+
+    private static void AddAnimalShape(Node3D node, Species species, Vector3 size, Color coat)
+    {
+        var dark = coat.Darkened(0.35f);
+        var light = coat.Lightened(0.25f);
+        var legHeight = size.Y * (species is Species.Deer or Species.RootStag ? 0.52f : 0.30f);
+        var shoulder = size.Y * 0.76f;
+        var headY = size.Y * (species is Species.Deer or Species.RootStag ? 1.03f : 0.84f);
+        var headZ = -size.Z * 0.41f;
+
+        // Parts use the same proportions for adults and the scaled juvenile model.
+        void Part(Color color, float w, float h, float l, float x, float y, float z, float pitch = 0) =>
+            AnimalPart(node, color, new Vector3(w * size.X, h * size.Y, l * size.Z),
+                new Vector3(x * size.X, y, z * size.Z), pitch);
+
+        Part(coat, 1, (shoulder - legHeight) / size.Y, 0.76f, 0, (shoulder + legHeight) / 2, 0.04f);
+        foreach (var side in new[] { -1, 1 })
+        {
+            Part(dark, 0.19f, legHeight / size.Y, 0.14f, side * 0.30f, legHeight / 2, -0.19f);
+            if (species != Species.Chicken)
+                Part(dark, 0.22f, legHeight / size.Y, 0.19f, side * 0.30f, legHeight / 2, 0.29f);
+        }
+        Part(coat, 0.44f, (headY - shoulder) / size.Y + 0.19f, 0.25f, 0, (shoulder + headY) / 2, -0.30f);
+        Part(species == Species.Sheep ? dark : coat, 0.57f, 0.32f, 0.31f, 0, headY, headZ / size.Z);
+
+        var muzzle = species == Species.Chicken ? new Color(0.88f, 0.56f, 0.16f) : light;
+        Part(muzzle, 0.29f, 0.15f, species is Species.Boar or Species.Wolf ? 0.26f : 0.13f, 0, headY - size.Y * 0.04f, -0.58f);
+
+        if (species == Species.Chicken)
+        {
+            Part(new Color(0.70f, 0.15f, 0.10f), 0.15f, 0.18f, 0.24f, 0, headY + size.Y * 0.17f, -0.39f);
+            Part(coat, 0.26f, 0.50f, 0.16f, 0, shoulder, 0.38f, 35);
+            return;
+        }
+
+        foreach (var side in new[] { -1, 1 })
+        {
+            var earHeight = species == Species.Hare ? 0.56f : 0.22f;
+            Part(coat, 0.18f, earHeight, 0.11f, side * 0.22f, headY + size.Y * (0.12f + earHeight / 2), -0.38f, -12);
+            if (species == Species.Boar)
+                Part(new Color(0.91f, 0.85f, 0.72f), 0.12f, 0.23f, 0.09f, side * 0.22f, headY - size.Y * 0.04f, -0.55f, -18);
+            if (species == Species.RootStag)
+            {
+                Part(dark, 0.13f, 0.42f, 0.10f, side * 0.32f, headY + size.Y * 0.29f, -0.29f, -20);
+                Part(dark, 0.13f, 0.23f, 0.10f, side * 0.32f, headY + size.Y * 0.33f, -0.20f, 45);
+            }
+        }
+        Part(species == Species.Hare ? light : coat, 0.25f, species == Species.Wolf ? 0.50f : 0.20f,
+            0.16f, 0, shoulder - size.Y * 0.07f, 0.45f, species == Species.Wolf ? -58 : 25);
     }
 
     /// <summary>Nearest NPC within the radius (for talking), or null.</summary>
