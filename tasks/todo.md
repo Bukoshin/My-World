@@ -210,3 +210,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 
 - [x] Ein Lederwams lässt sich aus zwei Rehfellen oder einem Wolfspelz herstellen. Rehfelle haben Vorrang. Das angelegte Wams reduziert Treffer von Grubenkrabbler und Wurzelhirsch um 10. Der Ausrüstungszustand bleibt gespeichert.
 - [x] 103 .NET-Tests bestanden. Der LAN-Test prüft beide Rezepte, den Vorrang von Rehfellen, Anlegen, einmalige Ausführung, Schadensminderung und Neustart.
+
+## LAN-Einstieg
+
+- [x] Gäste können im Startmenü eine Host-Adresse und eine Spieler-ID eingeben. Das Menü prüft die Adresse vor dem Verbinden; die Kommandozeile nutzt dieselbe Prüfung. F5/RB+Start verbindet nach einem Abbruch erneut.
+- [x] 116 .NET-Tests bestanden. Im Windows-Zweiprozess-Test trat der Gast dem Host bei und erhielt Welt und Figuren. Der reguläre Abbau-Rauchtest ist für diesen Aufbau nicht geeignet, da der Host auf dem Zielblock steht. Der Abbau wird separat im lokalen Einzelspieler-Rauchtest geprüft.

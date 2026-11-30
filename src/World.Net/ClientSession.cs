@@ -83,6 +83,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
 
     public void Connect()
     {
+        LastDisconnect = null;
         var hello = new NetDataWriter();
         hello.Put(Protocol.Key, 64);
         hello.Put(PlayerId);

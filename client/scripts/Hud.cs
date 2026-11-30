@@ -119,6 +119,8 @@ public partial class Hud : CanvasLayer
     {
         var sb = new StringBuilder();
         sb.AppendLine(s.Connected ? $"Verbunden{(local ? " (lokaler Host)" : "")} · Tick {s.ServerTick} · {fps:F0} FPS · Foveation {(foveation ? "an" : "aus")}" : "Verbinde …");
+        if (!s.Connected && s.LastDisconnect != null)
+            sb.AppendLine("Verbindung unterbrochen · F5 oder RB+Start: erneut verbinden");
         sb.AppendLine($"Chunks {world.ChunkCount} (+{world.Pending}) · offene Befehle {s.UnackedCount}{(world.CutY == GreedyMesher.NoCut ? "" : $" · Schnitt bei {world.CutY}")}");
         sb.AppendLine(orientation);
         sb.AppendLine($"Werkzeug: {terrainMode} (F2/linken Stick drücken)");

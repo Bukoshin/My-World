@@ -23,13 +23,13 @@ Beim ersten Start wählst du mit Maus, Tastatur oder Gamepad zwischen Mensch, Ka
 ## Im LAN spielen
 
 1. Die Person, die hostet, startet **Das Tal.exe** und lässt das Spiel offen. Der Host verwendet UDP-Port 7777.
-2. Die anderen öffnen PowerShell im entpackten Ordner und starten ihren Client mit der privaten LAN-Adresse des Hosts:
+2. Die anderen wählen im Startmenü **LAN-Spiel beitreten**, geben die private LAN-Adresse des Hosts ein und wählen jeweils eine freie Spieler-ID. Alternativ geht der Direktstart aus PowerShell:
 
    ```powershell
    & '.\Das Tal.exe' -- --server=192.168.1.20:7777 --id=2 --name=Bea
    ```
 
-3. Ersetzt die Beispieladresse durch die des Hosts und verwendet unterschiedliche IDs (2, 3, 4). Wenn Windows nach Netzwerkzugriff fragt, reicht der Zugriff im privaten Netzwerk. Der geschlossene Host beendet die gemeinsame Sitzung.
+3. Ersetzt die Beispieladresse durch die des Hosts und verwendet unterschiedliche IDs (2, 3, 4). Wenn Windows nach Netzwerkzugriff fragt, reicht der Zugriff im privaten Netzwerk. Der geschlossene Host beendet die gemeinsame Sitzung. Bei einem Verbindungsabbruch kannst du mit **F5** oder **RB halten + Start** erneut verbinden.
 
 ## Ziele und Orientierung
 

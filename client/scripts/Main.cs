@@ -64,12 +64,15 @@ public partial class Main : Node3D
         var args = OS.GetCmdlineUserArgs();
         var id = (int)Number(args, "--id=", 1);
         var name = Text(args, "--name=", $"Spieler{id}");
-        var (host, port) = ("127.0.0.1", 7777);
+        var endpoint = new LanEndpoint("127.0.0.1", LanEndpoint.DefaultPort);
         if (Text(args, "--server=", "") is { Length: > 0 } server)
         {
-            var parts = server.Split(':');
-            host = parts[0];
-            if (parts.Length > 1) port = int.Parse(parts[1], CultureInfo.InvariantCulture);
+            if (!LanEndpoint.TryParse(server, out endpoint))
+            {
+                GD.PushError("Ungültige LAN-Adresse. Beispiel: 192.168.1.20:7777.");
+                GetTree().Quit(2);
+                return;
+            }
         }
         _smoke = Number(args, "--smoke=", -1);
         _startLocal = args.Contains("--local") || (args.Length == 0 && !OS.HasFeature("editor"));
@@ -107,7 +110,7 @@ public partial class Main : Node3D
         };
         AddChild(_cursor);
 
-        _login = (host, port, id, name);
+        _login = (endpoint.Host, endpoint.Port, id, name);
         _hud.Question += q => { if (_entities.NearestNpc(_pos, 6) is { } npc) _session?.Ask(npc, q); };
         Foveation.Apply(GetViewport(), _foveation);
 
@@ -161,6 +164,55 @@ public partial class Main : Node3D
             column.AddChild(button);
             if (slot == 1) button.GrabFocus();
         }
+        var lan = new Button { Text = "LAN-Spiel beitreten", CustomMinimumSize = new Vector2(0, 48) };
+        lan.Pressed += () => ShowLanMenu(layer, column, args);
+        column.AddChild(lan);
+    }
+
+    private void ShowLanMenu(CanvasLayer previous, VBoxContainer column, string[] args)
+    {
+        previous.QueueFree();
+        var layer = new CanvasLayer();
+        AddChild(layer);
+        var backdrop = new ColorRect { Color = new Color(0.1f, 0.12f, 0.16f) };
+        backdrop.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(backdrop);
+        var form = new VBoxContainer { Position = column.Position, CustomMinimumSize = new Vector2(450, 0) };
+        form.AddThemeConstantOverride("separation", 12);
+        layer.AddChild(form);
+        form.AddChild(new Label { Text = "LAN-Spiel beitreten" });
+        var address = new LineEdit { PlaceholderText = "Adresse des Hosts, z. B. 192.168.1.20:7777", MaxLength = 255 };
+        var guestName = new LineEdit { PlaceholderText = "Name (optional)", MaxLength = Protocol.MaxNameLength };
+        var guestId = new SpinBox { MinValue = 2, MaxValue = 999, Value = 2, Step = 1, Rounded = true };
+        var status = new Label();
+        var connect = new Button { Text = "Beitreten", CustomMinimumSize = new Vector2(0, 42) };
+        var back = new Button { Text = "Zurück", CustomMinimumSize = new Vector2(0, 42) };
+        form.AddChild(address);
+        form.AddChild(guestName);
+        form.AddChild(new Label { Text = "Spieler-ID (jede ID nur einmal)" });
+        form.AddChild(guestId);
+        form.AddChild(status);
+        form.AddChild(connect);
+        form.AddChild(back);
+        connect.Pressed += () =>
+        {
+            if (!LanEndpoint.TryParse(address.Text, out var server))
+            {
+                status.Text = "Gib eine gültige Host-Adresse und gegebenenfalls einen Port ein.";
+                address.GrabFocus();
+                return;
+            }
+            var id = (int)guestId.Value;
+            var name = guestName.Text.Trim();
+            _startLocal = false;
+            _login = (server.Host, server.Port, id, name.Length == 0 ? $"Spieler{id}" : name);
+            layer.QueueFree();
+            _hud.Visible = true;
+            ChooseCharacter(args);
+        };
+        address.TextSubmitted += _ => connect.EmitSignal(Button.SignalName.Pressed);
+        back.Pressed += () => { layer.QueueFree(); ShowWorldMenu(args); };
+        address.GrabFocus();
     }
 
     private void ChooseCharacter(string[] args)
@@ -227,6 +279,18 @@ public partial class Main : Node3D
         if (_select != null) { if (_smoke >= 0) SmokeSelect(delta); return; }
         if (_session == null) return;
         _session.Poll();
+        if (!_session.Connected && _session.LastDisconnect != null &&
+            (Input.IsActionJustPressed("retry_connection") ||
+             (Input.IsActionJustPressed("toggle_help") && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder))))
+        {
+            _placed = false;
+            foreach (var child in _avatar.GetChildren())
+            {
+                _avatar.RemoveChild(child);
+                child.QueueFree();
+            }
+            _session.Reconnect();
+        }
         if (_session.Connected && !_placed && _session.Chunks.Count > 0)
         {
             _feetY = _session.FeetY;
