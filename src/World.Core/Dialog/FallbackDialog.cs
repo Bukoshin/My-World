@@ -31,6 +31,10 @@ public static class FallbackDialog
     /// <summary>"Was ist passiert?" and similar: the most recent damage memory, plus whether it is repaired now.</summary>
     public static string Answer(GameWorld w, NpcRecord npc, string question)
     {
+        if (question.Contains("kultur", StringComparison.OrdinalIgnoreCase) ||
+            question.Contains("tradition", StringComparison.OrdinalIgnoreCase) || question.Contains("herkunft", StringComparison.OrdinalIgnoreCase))
+            return Peoples.Culture(Peoples.OfResident(npc));
+
         var damage = npc.Memories.Where(m => m.Kind != MemoryKind.WitnessedRepair)
             .OrderByDescending(m => m.Culprit != null).ThenByDescending(m => m.Tick).FirstOrDefault();
         if (damage == null) return "Hier ist nichts Besonderes passiert.";

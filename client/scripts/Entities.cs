@@ -177,8 +177,8 @@ public partial class Entities : Node3D
     private void Place(int id, float x, float z, double delta, bool isPlayer, float? height = null)
     {
         if (!_figures.TryGetValue(id, out var f)) f = _figures[id] = Create(id, isPlayer);
-        // Players get their people's silhouette as soon as the server has sent it (with the name).
-        if (isPlayer && _session.Looks.TryGetValue(id, out var look) && f.Node.GetNodeOrNull($"Figur_{look.People}_{look.Look}") == null)
+        // Figures get their people's silhouette as soon as the server has sent it (with the name).
+        if (_session.Looks.TryGetValue(id, out var look) && f.Node.GetNodeOrNull($"Figur_{look.People}_{look.Look}") == null)
         {
             foreach (var child in f.Node.GetChildren()) if (child is MeshInstance3D or Node3D && child != f.Label) child.QueueFree();
             f.Node.AddChild(Figures.Build(look.People, look.Look));
@@ -187,8 +187,15 @@ public partial class Entities : Node3D
         var y = h < 1 ? f.Node.Position.Y : h;
         var target = new Vector3(x, y, z);
         f.Node.Position = f.Node.Position.DistanceTo(target) > 6 ? target : f.Node.Position.Lerp(target, 1f - Mathf.Exp(-6f * (float)delta));
-        if (_session.Names.TryGetValue(id, out var n)) f.Label.Text = n.Name;
+        if (_session.Names.TryGetValue(id, out var n)) f.Label.Text = !isPlayer && _session.Looks.TryGetValue(id, out var resident)
+            ? $"{n.Name} · {Peoples.Name(resident.People)}{Profession(n.Job)}" : n.Name;
     }
+
+    private static string Profession(Job job) => job switch
+    {
+        Job.Farmer => " · Feldarbeit", Job.Woodcutter => " · Holzfällen",
+        Job.Sawyer => " · Sägewerk", Job.Builder => " · Bau", _ => "",
+    };
 
     private (Node3D, Label3D) Create(int id, bool isPlayer)
     {

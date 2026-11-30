@@ -50,6 +50,7 @@ public static class ValleySetup
                 w.Sim.Npcs.Add(new NpcRecord
                 {
                     Id = id, Name = job == Job.Villager && k == 0 ? "Fischer " + Names[i] : Names[i], Job = job,
+                    People = Peoples.All[i % Peoples.All.Length],
                     X = home.X, Z = home.Z, Home = home, Work = work,
                     Phase = Phase.Rest, Timer = 1 + i * 3, // staggered start
                 });

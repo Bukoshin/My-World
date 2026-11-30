@@ -242,3 +242,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 ## Feldhasen, Wildschweine und Traditionen
 
 - [x] Zwei neue Wildtierarten mit lokalen Beständen, Nachwuchs und Jagd. Wildschweine kündigen nach einem Treffer einen Gegenangriff an. Die Charakterauswahl zeigt Traditionen und Herkunftsregionen für alle fünf spielbaren Völker. 121 .NET-Tests und der Windows-Starttest sind bestanden.
+
+## Völker im Dorf und Jagdhandwerk
+
+- [x] Alle fünf spielbaren Völker sind unter den Dorfbewohnern vertreten. Gespräche über Tradition, Kultur oder Herkunft geben Einblick in ihre Gemeinschaften. Kinder erhalten die Zugehörigkeit eines Elternteils. Wildschweinhaut und Hasenfelle können zum Lederwams verarbeitet werden.
+- [x] 124 .NET-Tests und der Windows-Starttest sind bestanden. Zwei LAN-Clients sehen dieselbe Volkszugehörigkeit. Beide neuen Lederwams-Rezepte wurden geprüft.

@@ -155,6 +155,8 @@ public sealed class GameWorld
         {
             Block.Planks => (Input: Block.Log, Used: 1, Made: Village.PlanksPerLog),
             Block.LeatherVest when Inventories.Count(player, Block.DeerHide) >= 2 => (Input: Block.DeerHide, Used: 2, Made: 1),
+            Block.LeatherVest when Inventories.Count(player, Block.BoarHide) >= 1 => (Input: Block.BoarHide, Used: 1, Made: 1),
+            Block.LeatherVest when Inventories.Count(player, Block.HareFur) >= 3 => (Input: Block.HareFur, Used: 3, Made: 1),
             Block.LeatherVest => (Input: Block.WolfPelt, Used: 1, Made: 1),
             Block.Bandage => (Input: Block.Wool, Used: 1, Made: 1),
             Block.Thatch => (Input: Block.Leaves, Used: 2, Made: 1),

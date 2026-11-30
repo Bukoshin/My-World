@@ -7,6 +7,19 @@ namespace World.Tests;
 
 public sealed class CraftingTests
 {
+    [Theory]
+    [InlineData(Block.BoarHide, 1)]
+    [InlineData(Block.HareFur, 3)]
+    public void NewHuntingLootCanBeMadeIntoAVest(ushort material, int count)
+    {
+        var world = GameWorld.CreateNew(42);
+        world.AddPlayer(1, "Alex", ValleySetup.StartingPoint(world));
+        world.Inventories.Add(1, material, count);
+        Assert.True(world.Apply(new Command(1, 1, CommandKind.Craft, 0, 0, 0, Block.LeatherVest)).Applied);
+        Assert.Equal(0, world.Inventories.Count(1, material));
+        Assert.Equal(1, world.Inventories.Count(1, Block.LeatherVest));
+    }
+
     [Fact]
     public void LeatherVestPrefersDeerAndPersistsTheEquippedState()
     {

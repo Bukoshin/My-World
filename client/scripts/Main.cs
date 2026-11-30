@@ -577,7 +577,7 @@ public partial class Main : Node3D
             {
                 Block.Planks => "Für Bretter brauchst du einen Stamm.",
                 Block.Thatch => "Für Strohdach brauchst du zwei Laubblöcke.",
-                Block.LeatherVest => "Für ein Lederwams brauchst du zwei Rehfelle oder einen Wolfspelz.",
+                Block.LeatherVest => "Für ein Lederwams brauchst du zwei Rehfelle, eine Wildschweinhaut, drei Hasenfelle oder einen Wolfspelz.",
                 _ => "Für einen Verband brauchst du Schafwolle.",
             },
             _ => null,

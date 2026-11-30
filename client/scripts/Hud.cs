@@ -44,7 +44,7 @@ public partial class Hud : CanvasLayer
                    "Lederwams: N/LB+RB+X herstellen · M/LB+RB+Y an- oder ausziehen",
         };
         _answer = new Label { Position = new Vector2(16, 300), AutowrapMode = TextServer.AutowrapMode.WordSmart, Size = new Vector2(700, 100) };
-        _input = new LineEdit { Position = new Vector2(16, 260), Size = new Vector2(500, 32), Visible = false, PlaceholderText = DefaultQuestion };
+        _input = new LineEdit { Position = new Vector2(16, 260), Size = new Vector2(500, 32), Visible = false, PlaceholderText = "Was ist passiert? Oder frag nach Traditionen …" };
         _input.TextSubmitted += t =>
         {
             Question?.Invoke(string.IsNullOrWhiteSpace(t) ? DefaultQuestion : t.Trim());

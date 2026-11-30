@@ -10,7 +10,7 @@ Die beiden zusätzlichen Spielplätze liegen im selben Ordner und verwenden `wel
 
 Mit **U** oder **LB halten + X** verarbeitest du Schafwolle zu einem Verband. Mit **I** oder **RB halten + X** verwendest du ihn. Ein Verband stellt bis zu 35 Gesundheit wieder her. Bei voller Gesundheit wird keiner verbraucht.
 
-**N** oder **LB und RB halten + X** stellt aus zwei Rehfellen oder einem Wolfspelz ein Lederwams her. Rehfelle werden zuerst verwendet. Mit **M** oder **LB und RB halten + Y** ziehst du es an oder aus. Das Wams reduziert jeden Treffer von Grubenkrabbler oder Wurzelhirsch um 10 Schaden.
+**N** oder **LB und RB halten + X** stellt ein Lederwams her. Das Spiel verwendet der Reihe nach zwei Rehfelle, eine Wildschweinhaut, drei Hasenfelle oder einen Wolfspelz. Mit **M** oder **LB und RB halten + Y** ziehst du es an oder aus. Das Wams reduziert jeden Treffer von Grubenkrabbler oder Wurzelhirsch um 10 Schaden.
 
 ## Bäume fällen
 
@@ -34,6 +34,8 @@ Beim ersten Start wählst du mit Maus, Tastatur oder Gamepad zwischen Mensch, Ka
 ## Ziele und Orientierung
 
 Mit **F4** oder **LB halten + Start** öffnest du die Übersicht. Sie zeigt den Zustand der Brücke, offene und abgeschlossene Begegnungen sowie die nächste Ortsstufe. Im LAN sehen alle denselben Weltstand.
+
+Mit **T** kannst du Dorfbewohner nach ihrer Kultur, Herkunft oder ihren Traditionen fragen. Alle fünf spielbaren Völker sind auch im Dorf vertreten.
 
 ## Dorfstart und Orientierung
 

@@ -38,6 +38,7 @@ internal static class VillagePopulation
             world.Sim.Npcs.Add(new NpcRecord
             {
                 Id = id, Name = $"Kind {id - GameWorld.FirstNpcId + 1}", Job = Job.Villager,
+                People = Peoples.OfResident(world.Npc(id % 2 == 0 ? family.Id : family.Partner)!),
                 BornTick = world.Tick, BirthHousehold = family.Id, X = doorstep.X, Z = doorstep.Z,
                 Home = doorstep, Work = doorstep, Timer = CheckInterval,
             });

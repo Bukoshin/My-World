@@ -297,7 +297,7 @@ public sealed class GameServer : IDisposable
         var players = _clients.Values.Where(o => o != c).Select(o => o.Player).ToList();
         var npcs = World.Sim.Npcs.Where(n => n.Pos.Chebyshev(here) <= EntityRadius).ToList();
 
-        var unnamed = npcs.Where(n => c.Named.Add(n.Id)).Select(n => (n.Id, Job: (byte)n.Job, n.Name, People: People.Human, Look: (byte)0)) // NPC peoples come later
+        var unnamed = npcs.Where(n => c.Named.Add(n.Id)).Select(n => (n.Id, Job: (byte)n.Job, n.Name, People: Peoples.OfResident(n), Look: (byte)((n.Id - GameWorld.FirstNpcId) % Peoples.Looks)))
             .Concat(players.Where(id => c.Named.Add(id)).Select(id => World.Player(id)!)
                 .Select(p => (p.Id, Job: Protocol.PlayerJob, p.Name, p.People, p.Look))).ToList();
         if (unnamed.Count > 0)

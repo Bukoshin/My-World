@@ -75,6 +75,24 @@ public sealed class NetFixture : IDisposable
 public class NetworkTests
 {
     [Fact]
+    public void MixedVillageSharesResidentAppearanceAndTraditions()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var a = f.Join(1, "Alex");
+        var b = f.Join(2, "Bea");
+        var w = f.Server.World;
+        var npc = w.Sim.Npcs.First(n => Peoples.OfResident(n) == People.Catfolk);
+        var p = w.Player(1)!;
+        (npc.X, npc.Z) = (p.X, p.Z);
+        f.Run(until: () => a.Looks.ContainsKey(npc.Id) && b.Looks.ContainsKey(npc.Id));
+        Assert.Equal(People.Catfolk, a.Looks[npc.Id].People);
+        Assert.Equal(a.Looks[npc.Id], b.Looks[npc.Id]);
+        a.Ask(npc.Id, "Was sind deine Traditionen?");
+        f.Run(until: () => a.Answers.Count != 0);
+        Assert.Equal(Peoples.Culture(People.Catfolk), a.Answers[^1].Text);
+    }
+
+    [Fact]
     public void LanMovementRequiresLowPoseToEnterOneBlockPassage()
     {
         using var f = new NetFixture(stepEvery: 1_000_000);

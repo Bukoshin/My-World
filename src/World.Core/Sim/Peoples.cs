@@ -25,6 +25,8 @@ public static class Peoples
         People.Dwarf => "Zwerg", People.Orc => "Ork", _ => $"Volk {(byte)p}",
     };
 
+    public static People OfResident(NpcRecord resident) => resident.People ?? All[Math.Max(0, resident.Id - GameWorld.FirstNpcId) % All.Length];
+
     public static string Culture(People people) => people switch
     {
         People.Human => "In den Flussstädten stiften mehrere Gemeinden gemeinsam Brücken und Märkte.",
