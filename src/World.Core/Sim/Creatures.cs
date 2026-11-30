@@ -136,7 +136,7 @@ public static class Creatures
                     else Calm(w, c, everyOther: c.Species == Species.Chicken);
                     break;
                 case Species.Deer:
-                    if (ObserveDeer(w, c, activePlayers)) break;
+                    if (BuildWildTrust(w, c, activePlayers)) break;
                     if (Threat(w, c) is { } t) Flee(w, c, t);
                     else Calm(w, c, everyOther: true);
                     break;
@@ -144,45 +144,49 @@ public static class Creatures
                     CrawlerCave.Step(w, c);
                     break;
                 case Species.Wolf:
-                    Wolf(w, c, safePen);
+                    if (c.Following && c.Owner != null) Follow(w, c);
+                    else if (!BuildWildTrust(w, c, activePlayers)) Wolf(w, c, safePen);
                     break;
             }
         }
     }
 
-    private static bool ObserveDeer(GameWorld w, CreatureRecord deer, IReadOnlySet<int>? activePlayers)
+    private static bool BuildWildTrust(GameWorld w, CreatureRecord animal, IReadOnlySet<int>? activePlayers)
     {
-        if (deer.Owner != null) return false;
-        var player = FindNearestPlayer(w, deer.Pos, DeerShyRadius, activePlayers: activePlayers);
-        if (deer.Fleeing > 0 || player == null ||
-            Dist2(new Point(player.X, player.Z), deer.Pos) < DeerTrustMinDistance * DeerTrustMinDistance ||
-            Nearest(w, deer, Species.Wolf, DeerShyRadius + 1) != null)
+        if (animal.Owner != null) return false;
+        var isDeer = animal.Species == Species.Deer;
+        var minimum = isDeer ? DeerTrustMinDistance : WolfShyRadius + 1;
+        var maximum = isDeer ? DeerShyRadius : WolfShyRadius + 3;
+        var player = FindNearestPlayer(w, animal.Pos, maximum, activePlayers: activePlayers);
+        if (animal.Fleeing > 0 || player == null ||
+            Dist2(new Point(player.X, player.Z), animal.Pos) < minimum * minimum ||
+            (isDeer && Nearest(w, animal, Species.Wolf, DeerShyRadius + 1) != null))
         {
-            deer.TrustSteps = 0;
+            animal.TrustSteps = 0;
             return false;
         }
 
         var at = new Point(player.X, player.Z);
-        if (deer.TrustVisitor != player.Id)
+        if (animal.TrustVisitor != player.Id)
         {
-            deer.TrustVisitor = player.Id;
-            deer.Bond = 0;
-            deer.TrustSteps = 0;
+            animal.TrustVisitor = player.Id;
+            animal.Bond = 0;
+            animal.TrustSteps = 0;
         }
-        else if (deer.TrustPosition != at)
+        else if (animal.TrustPosition != at)
         {
-            deer.TrustSteps = 0;
-            deer.TrustPosition = at;
+            animal.TrustSteps = 0;
+            animal.TrustPosition = at;
             return false;
         }
 
-        deer.TrustPosition = at;
-        deer.Fleeing = 0;
-        if (++deer.TrustSteps >= DeerTrustInterval)
+        animal.TrustPosition = at;
+        animal.Fleeing = 0;
+        if (++animal.TrustSteps >= DeerTrustInterval)
         {
-            deer.TrustSteps = 0;
-            deer.Bond = Math.Min(MaxBond, deer.Bond + DeerTrustGain);
-            if (deer.Bond == MaxBond) deer.Owner = player.Id;
+            animal.TrustSteps = 0;
+            animal.Bond = Math.Min(MaxBond, animal.Bond + DeerTrustGain);
+            if (animal.Bond == MaxBond) animal.Owner = player.Id;
         }
         return true;
     }
@@ -200,9 +204,9 @@ public static class Creatures
     {
         c.Timer++;
         // Keeps its distance to people, with a margin once it has turned away (no dithering at the edge).
-        if (NearestPlayer(w, c.Pos, c.Fleeing > 0 ? WolfShyRadius + 3 : WolfShyRadius) is { } player) { Flee(w, c, player); return; }
+        if (NearestPlayer(w, c.Pos, c.Fleeing > 0 ? WolfShyRadius + 3 : WolfShyRadius, c.Owner) is { } player) { Flee(w, c, player); return; }
         c.Fleeing = 0;
-        var prey = c.Timer >= WolfHungerSteps ? NearestPrey(w, c, safePen) : null;
+        var prey = c.Owner == null && c.Timer >= WolfHungerSteps ? NearestPrey(w, c, safePen) : null;
         if (prey == null) { Wander(w, c); return; }
         for (var i = 0; i < 2 && c.Pos.Chebyshev(prey.Pos) > 1; i++) Move(w, c, prey.Pos, toward: true, Range(Species.Wolf) * 2);
         if (c.Pos.Chebyshev(prey.Pos) > 1) return;
@@ -351,11 +355,11 @@ public static class Creatures
         var at = new Point(p.X, p.Z);
         if (c.Pos.Chebyshev(at) > InteractReach || !SameLevel(w, p, w.StandHeight(c.Pos), InteractHeight))
             return EditError.OutOfReach;
-        if (!IsLivestock(c.Species)) return EditError.Wild;
+        if (!IsLivestock(c.Species) && (c.Species != Species.Wolf || c.Owner == null)) return EditError.Wild;
         if (c.Owner != player) return EditError.NotYours;
 
         c.Following = !c.Following;
-        c.PenResident = !c.Following && AnimalPen.Contains(w, at) &&
+        c.PenResident = IsLivestock(c.Species) && !c.Following && AnimalPen.Contains(w, at) &&
             AnimalPen.Contains(w, c.Pos) && AnimalPen.IsIntact(w);
         if (!c.Following) c.Home = c.PenResident ? AnimalPen.Home(w) : c.Pos;
         return EditError.None;

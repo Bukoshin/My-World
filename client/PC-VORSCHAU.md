@@ -76,5 +76,6 @@ Das umzäunte Gehege liegt im Südwesten des Dorfs. Der Eingang ist auf der Nord
 - Suche die Schafe auf der Weide am Ostufer. Nimm ein Schaf an, sammle Wolle und schau, wie es auf Wölfe aus dem Wald reagiert.
 - Drücke bei deinem Tier **H** oder halte **LB** und drücke **Y**, damit es dir folgt. Führe es durch den Eingang und gib denselben Befehl im Gehege erneut, sobald ihr beide darin seid. Der Status „im Gehege“ bleibt im Spielstand gespeichert.
 - Ein intakter Zaun schützt die Tiere im Gehege vor Wölfen. Abgebaute Zaunbretter kannst du durch Bretter an derselben Stelle ersetzen. Bei älteren Welten wird das Gehege auf einer freien Fläche ergänzt.
+- - Halte bei einem ruhigen Wolf 6–8 Meter Abstand und bleib stehen. Nach vier ruhigen Abschnitten von je zehn Sekunden vertraut er dir. Mit **H / LB+Y** kannst du ihn dir folgen oder warten lassen. Ein Wolf mit vollem Vertrauen jagt keine Nutztiere mehr.
 - Halte am Waldrand etwa 5–7 Meter Abstand zu einem Reh und bleib stehen. Nach jeweils zehn ruhigen Sekunden wächst sein Vertrauen. Bei vollem Vertrauen lässt es dich auch näher heran. Zu dichtes Herangehen oder ein Wolf in der Nähe lässt das Reh fliehen.
 - Wenn ihr im LAN testet, prüft gemeinsam, wem das Tier gehört und ob beide dieselben Änderungen beim Einsammeln und Führen sehen.

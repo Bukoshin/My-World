@@ -157,3 +157,9 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Vertrauensaufbau beim Grubenkrabbler. G/Y bietet in der Kammer ein Ei an, wenn das Tier ruhig und im Dunkeln ist. Zwischen Angeboten liegen zehn Sekunden. Der erste fütternde Spieler baut die Bindung auf. Das Befehlsjournal verhindert doppelten Verbrauch bei Wiederholung, der Spielstand erhält den Fortschritt.
 - [x] 86 .NET-Tests bestanden. Der neue Test prüft Höhe, fehlendes Futter, Unruhe, Pause, Wiederholung, konkurrierende Angebote und den Neustart mit SQLite.
 - [ ] Kampf beim Grubenkrabbler.
+
+## Wolfsbindung
+
+- [x] Wölfe gewöhnen sich bei 6–8 Metern Abstand an ruhige Spieler. Vor zu dichtem Annähern fliehen sie weiterhin.
+- [x] Bei voller Bindung folgt der Wolf auf H/LB+Y und jagt keine Nutztiere mehr. Der Server speichert Bindung und Führstatus über die vorhandenen Tierfelder.
+- [x] 87 .NET-Tests bestanden. Der neue Test prüft Vertrauensaufbau, Folgen, Warten und den Schutz von Nutztieren.

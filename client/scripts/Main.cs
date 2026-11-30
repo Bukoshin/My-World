@@ -184,13 +184,18 @@ public partial class Main : Node3D
         UpdateCursor(out var hit);
         _hud.ShowAim(_placed && _rig.FirstPerson && !_rig.PointerReleased && !_hud.Typing);
         string? animal = null;
-        var nearby = _entities.NearestAnimal(_pos, 2.5f) ?? _entities.NearestAnimal(_pos, 8f, Species.Deer);
+        var nearby = _entities.NearestAnimal(_pos, 2.5f) ?? _entities.NearestAnimal(_pos, 8.5f, wildTrustOnly: true);
         if (nearby is { } a)
         {
             var creature = _session.Creatures[a];
             animal = _entities.AnimalLabel(creature);
             if (Creatures.IsLivestock(creature.Species)) animal += " · G/Y: versorgen · H/LB+Y: führen";
             else if (creature.Species == Species.Crawler) animal += CrawlerFeedingStatus(a, creature);
+            else if (creature.Species == Species.Wolf)
+            {
+                if (creature.Owner == 0) animal += " · 6–8 m Abstand halten und stillstehen";
+                else if (creature.Owner == _session.PlayerId) animal += " · H/LB+Y: folgen oder warten";
+            }
             else if (creature.Species == Species.Deer && creature.Owner == 0) animal += " · 5–7 m Abstand halten und stillstehen";
         }
         _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation());

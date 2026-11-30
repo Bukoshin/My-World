@@ -111,6 +111,35 @@ public class CreatureTests
     }
 
     [Fact]
+    public void WolfTrust_LetsOwnerApproachAndLead()
+    {
+        var w = NewWorld();
+        var wolf = First(w, Species.Wolf);
+        var home = AnimalPen.Home(w);
+        (wolf.X, wolf.Z, wolf.Home, wolf.Timer) = (home.X, home.Z, home, Creatures.WolfHungerSteps);
+        var p = w.AddPlayer(1, "Alex", home with { X = home.X + 7 });
+        for (var i = 0; i < 4 * Creatures.DeerTrustInterval; i++) w.Step();
+        Assert.Equal(1, wolf.Owner);
+        Assert.Equal(100, wolf.Bond);
+
+        (p.X, p.Z, p.FeetY) = (wolf.X, wolf.Z, null);
+        Assert.True(w.Apply(new Command(1, 1, CommandKind.HerdAnimal, wolf.Id, 0, 0)).Applied);
+        Assert.True(wolf.Following);
+        var start = wolf.Pos;
+        p.Z -= 3;
+        w.Step();
+        Assert.NotEqual(start, wolf.Pos);
+        Assert.True(w.Apply(new Command(1, 2, CommandKind.HerdAnimal, wolf.Id, 0, 0)).Applied);
+        Assert.False(wolf.Following);
+
+        var sheep = First(w, Species.Sheep);
+        (sheep.X, sheep.Z, sheep.Home) = (wolf.X, wolf.Z, wolf.Pos);
+        (p.X, p.Z) = (home.X + 30, home.Z);
+        for (var i = 0; i < 3; i++) w.Step();
+        Assert.Contains(sheep, w.Sim.Creatures);
+    }
+
+    [Fact]
     public void HungryWolf_CatchesASheep_AndTheSheepIsGone()
     {
         var w = NewWorld();

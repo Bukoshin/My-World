@@ -52,13 +52,13 @@ public partial class Entities : Node3D
     }
 
     /// <summary>Nearest animal within the radius (for interacting), or null.</summary>
-    public int? NearestAnimal(Vector3 at, float radius, Species? species = null)
+    public int? NearestAnimal(Vector3 at, float radius, bool wildTrustOnly = false)
     {
         int? best = null;
         var bestD = radius;
         foreach (var (id, a) in _session.Creatures)
         {
-            if (species != null && a.Species != species) continue;
+            if (wildTrustOnly && a.Species is not (Species.Deer or Species.Wolf)) continue;
             if (a.FeetY > 0 && Mathf.Abs(a.FeetY - at.Y) > 2) continue;
             var d = new Vector2(a.X + 0.5f - at.X, a.Z + 0.5f - at.Z).Length();
             if (d <= bestD) { best = id; bestD = d; }
@@ -81,9 +81,10 @@ public partial class Entities : Node3D
             };
             return $"{text} · {mood} · {trust}";
         }
-        if (a.Species == Species.Deer)
-            return a.Owner == 0 ? $"Reh · Vertrauen {a.Bond}%" : "Reh · vertraut " +
-                (a.Owner == _session.PlayerId ? "dir" : _session.Names.GetValueOrDefault(a.Owner).Name ?? "einem anderen Spieler");
+        if (a.Species is Species.Deer or Species.Wolf)
+            return a.Owner == 0 ? $"{text} · Vertrauen {a.Bond}%" : $"{text} · vertraut " +
+                (a.Owner == _session.PlayerId ? "dir" : _session.Names.GetValueOrDefault(a.Owner).Name ?? "einem anderen Spieler") +
+                (a.Following ? " · folgt" : "");
         if (a.Owner != 0)
             text += a.Owner == _session.PlayerId ? $" (deins, Bindung {a.Bond})"
                 : $" ({(_session.Names.TryGetValue(a.Owner, out var n) ? n.Name : $"Spieler {a.Owner}")})";
