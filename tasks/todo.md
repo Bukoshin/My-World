@@ -137,7 +137,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Eigene Hühner und Schafe folgen auf Befehl und können dem Gehege zugewiesen werden. Ein intakter Zaun schützt das Vieh vor Wölfen.
 - [x] 75 .NET-Tests bestanden. Neue Tests prüfen die Route durch das Tor, den Besitzschutz, die Synchronisierung zwischen zwei UDP-Clients, den Neustart mit SQLite und den Schutzverlust bei Zaunschäden.
 - [ ] Grafischer Spieltest mit Gamepad und LAN auf zwei PCs.
-- [ ] Überdachter Stall.
+- [x] Überdachter Unterstand im Gehege. Zugewiesene Tiere weichen bei einem Wolf in der Nähe darunter aus. Abgebaute Dachblöcke werden beim Laden nicht ersetzt.
+- [x] 79 .NET-Tests bestanden, darunter der Weg unter das Dach und der Schutz eines bereits bearbeiteten Standorts beim Laden eines älteren Geheges.
 
 ## Vertrauen bei Rehen
 

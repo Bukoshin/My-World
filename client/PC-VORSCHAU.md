@@ -64,7 +64,7 @@ Dies ist eine PC-Vorschau. Sichtprüfung, Gamepad-Spielgefühl und eine Partie a
 
 ## Tierhaltung im Dorf
 
-Das umzäunte Gehege liegt im Südwesten des Dorfs. Der Eingang ist auf der Nordseite.
+Das umzäunte Gehege liegt im Südwesten des Dorfs. Der Eingang ist auf der Nordseite. Bei einem Wolf in der Nähe weichen zugewiesene Hühner und Schafe unter das Strohdach aus. Bretter und Dachblöcke lassen sich abbauen. In bestehenden Welten kommt der Unterstand nur auf eine freie Fläche im intakten Gehege.
 
 - Geh zu einem Huhn am Hof. **G** oder **Y** am Gamepad interagiert mit dem nächsten Tier. Nimm ein herrenloses Huhn an und sammle später Eier.
 - Suche die Schafe auf der Weide am Ostufer. Nimm ein Schaf an, sammle Wolle und schau, wie es auf Wölfe aus dem Wald reagiert.

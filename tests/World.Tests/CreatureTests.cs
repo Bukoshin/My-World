@@ -305,6 +305,54 @@ public class CreatureTests
     }
 
     [Fact]
+    public void PennedSheep_RetreatsUnderTheRoof()
+    {
+        var w = NewWorld();
+        var center = AnimalPen.ShelterCenter(w);
+        var floor = w.World.Generator.SurfaceHeight(center.X, center.Z) + 1;
+        Assert.Equal(floor, w.StandHeight(center));
+        var roof = Enumerable.Range(floor + 2, 8)
+            .First(y => w.World.GetBlock(center.X, y, center.Z) == Block.Thatch);
+        var home = AnimalPen.Home(w);
+        var sheep = First(w, Species.Sheep);
+        var wolf = First(w, Species.Wolf);
+        (sheep.X, sheep.Z, sheep.Home, sheep.PenResident) = (home.X, home.Z, home, true);
+        (wolf.X, wolf.Z, wolf.Home) = (home.X, home.Z, home);
+        for (var i = 0; i < 8; i++) w.Step();
+        Assert.Equal(center, sheep.Pos);
+
+        w.World.SetBlock(center.X, roof, center.Z, Block.Air);
+        Assert.False(AnimalPen.SeekShelter(w, sheep));
+    }
+
+    [Fact]
+    public void OldPen_PreservesAnEditedShelterSiteAcrossReload()
+    {
+        using var dir = new TempDir();
+        var center = AnimalPen.ShelterCenter(NewWorld());
+        var floor = 0;
+        using (var store = new SqliteWorldStore(dir.Db))
+        {
+            var w = store.LoadOrCreate(42);
+            floor = w.StandHeight(center);
+            for (var x = center.X - 2; x <= center.X + 2; x++)
+            for (var z = center.Z - 1; z <= center.Z + 1; z++)
+            for (var y = w.World.Generator.SurfaceHeight(x, z) + 1; y < VoxelWorld.SizeY; y++)
+                if (w.World.GetBlock(x, y, z) is Block.Thatch or Block.Log)
+                    w.World.SetBlock(x, y, z, Block.Air);
+            w.World.SetBlock(center.X, floor, center.Z, Block.Stone);
+            w.Sim.AnimalShelterChecked = false;
+            store.Commit(w);
+        }
+        using var saved = new SqliteWorldStore(dir.Db);
+        var restored = saved.LoadOrCreate(42);
+        Assert.True(restored.Sim.AnimalShelterChecked);
+        Assert.Equal(Block.Stone, restored.World.GetBlock(center.X, floor, center.Z));
+        Assert.All(Enumerable.Range(floor, 8),
+            y => Assert.NotEqual(Block.Thatch, restored.World.GetBlock(center.X, y, center.Z)));
+    }
+
+    [Fact]
     public void Pen_ProtectsLivestockUntilFenceIsDamaged()
     {
         var w = NewWorld();

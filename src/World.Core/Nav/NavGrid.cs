@@ -8,7 +8,7 @@ public static class Walkability
 
     /// <summary>
     /// Height an actor stands at in this column (one above the top solid block), or <see cref="NoGround"/>.
-    /// Leaves above count as canopy, not as ground: one walks under a tree crown, not on it.
+    /// Leaves and thatch are overhead cover. Navigation checks the headroom below them.
     /// Water or a tree trunk on top makes the column unwalkable. Two air blocks of headroom are required.
     /// </summary>
     public static int StandHeight(IBlockReader world, int x, int z)
@@ -18,7 +18,7 @@ public static class Walkability
         {
             var b = world.GetBlock(x, y, z);
             if (b == Block.Air) { air++; continue; }
-            if (b == Block.Leaves) { air = 0; continue; }
+            if (b is Block.Leaves or Block.Thatch) { air = 0; continue; }
             if (b is Block.Water or Block.Log or Block.Brace or Block.FallenLog) return NoGround;
             return air >= 2 ? y + 1 : NoGround;
         }
@@ -48,7 +48,7 @@ public static class Walkability
         return NoGround;
     }
 
-    private static bool IsFloor(ushort block) => Block.IsSolid(block) && block is not (Block.Log or Block.Brace or Block.FallenLog);
+    private static bool IsFloor(ushort block) => Block.IsSolid(block) && block is not (Block.Log or Block.Brace or Block.FallenLog or Block.Thatch);
 }
 
 /// <summary>

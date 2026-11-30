@@ -71,6 +71,7 @@ public sealed class GameWorld
         var game = new GameWorld(world, sim, new Inventories(), new CommandLog(), new List<WorldEvent>());
         VillageBuildings.Seed(game);
         AnimalPen.Seed(game);
+        AnimalPen.SeedShelter(game);
         ValleySetup.Populate(game);
         return game;
     }

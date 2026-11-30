@@ -123,7 +123,11 @@ public static class Creatures
             {
                 case Species.Chicken or Species.Sheep:
                     if (c.Following) { Follow(w, c); break; }
-                    if (Nearest(w, c, Species.Wolf, PredatorAlarmRadius) is { } wolf) Flee(w, c, wolf);
+                    if (Nearest(w, c, Species.Wolf, PredatorAlarmRadius) is { } wolf)
+                    {
+                        if (!safePen || !c.PenResident || !AnimalPen.Contains(w, c.Pos) || !AnimalPen.SeekShelter(w, c))
+                            Flee(w, c, wolf);
+                    }
                     else Calm(w, c, everyOther: c.Species == Species.Chicken);
                     break;
                 case Species.Deer:
