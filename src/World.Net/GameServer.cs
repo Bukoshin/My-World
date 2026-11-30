@@ -308,7 +308,7 @@ public sealed class GameServer : IDisposable
         _w.Put((byte)players.Count);
         foreach (var id in players) { var m = _motion[id]; _w.Put(id); _w.Put(m.X); _w.Put(m.Z); _w.Put((short)World.PlayerHeight(World.Player(id)!)); }
         _w.Put((ushort)npcs.Count);
-        foreach (var n in npcs) { _w.Put(n.Id); _w.Put((short)n.X); _w.Put((short)n.Z); }
+        foreach (var n in npcs) { _w.Put(n.Id); _w.Put((short)n.X); _w.Put((short)n.Z); _w.Put(n.IsChild(World.Tick)); }
         var animals = World.Sim.Creatures.Where(a => a.Pos.Chebyshev(here) <= EntityRadius).ToList();
         _w.Put((ushort)animals.Count);
         foreach (var a in animals)
@@ -319,6 +319,10 @@ public sealed class GameServer : IDisposable
             _w.Put((short)(a.Species == Species.Crawler ? CrawlerCave.FloorHeight(World.World.Generator) : 0));
             _w.Put((byte)a.Mood);
         }
+        _w.Put((ushort)World.Sim.Npcs.Count);
+        _w.Put((ushort)World.Sim.Households.Count);
+        _w.Put((ushort)World.Sim.Households.Count(h => h.Home != null));
+        _w.Put((ushort)World.Sim.StoredFood);
         c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 

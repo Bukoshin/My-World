@@ -57,7 +57,8 @@ public sealed class ClientSession : IBlockReader, IDisposable
 
     public Dictionary<ChunkPos, ushort[]> Chunks { get; } = new();
     public Dictionary<int, (float X, float Z, short FeetY)> Players { get; } = new();
-    public Dictionary<int, (int X, int Z)> Npcs { get; } = new();
+    public (int Residents, int Families, int Homes, int Food) Settlement { get; private set; }
+    public Dictionary<int, (int X, int Z, bool Child)> Npcs { get; } = new();
     public Dictionary<int, (Job Job, string Name)> Names { get; } = new();
     /// <summary>Animals in view, by creature id (own id space, separate from players and NPCs).</summary>
     public Dictionary<int, CreatureView> Creatures { get; } = new();
@@ -216,10 +217,11 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 Players.Clear();
                 for (int i = 0, n = r.GetByte(); i < n; i++) Players[r.GetInt()] = (r.GetFloat(), r.GetFloat(), r.GetShort());
                 Npcs.Clear();
-                for (int i = 0, n = r.GetUShort(); i < n; i++) Npcs[r.GetInt()] = (r.GetShort(), r.GetShort());
+                for (int i = 0, n = r.GetUShort(); i < n; i++) Npcs[r.GetInt()] = (r.GetShort(), r.GetShort(), r.GetBool());
                 Creatures.Clear();
                 for (int i = 0, n = r.GetUShort(); i < n; i++)
                     Creatures[r.GetInt()] = new CreatureView((Species)r.GetByte(), r.GetShort(), r.GetShort(), r.GetInt(), r.GetByte(), r.GetByte(), r.GetBool(), r.GetBool(), r.GetShort(), (CrawlerMood)r.GetByte());
+                Settlement = (r.GetUShort(), r.GetUShort(), r.GetUShort(), r.GetUShort());
                 break;
             }
             case Msg.Names:

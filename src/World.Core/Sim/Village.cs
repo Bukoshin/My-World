@@ -116,7 +116,11 @@ public sealed class Village
                 if (WalkTo(n, n.Work)) { n.Phase = Phase.Work; n.Timer = WorkTicks; }
                 break;
             case Phase.Work:
-                if (--n.Timer <= 0) n.Phase = Phase.ToHome;
+                if (--n.Timer <= 0)
+                {
+                    _w.Sim.StoredFood = Math.Min(60, _w.Sim.StoredFood + 1);
+                    n.Phase = Phase.ToHome;
+                }
                 break;
             case Phase.ToHome:
                 if (WalkTo(n, n.Home)) { n.Phase = Phase.Rest; n.Timer = RestTicks; }

@@ -203,6 +203,7 @@ public sealed class GameWorld
         Village.Tick();
         DiscoverDamage();
         Village.Plan();
+        VillagePopulation.Step(this);
         Creatures.Step(this, activePlayers);
         WildlifePopulation.Step(this);
     }
@@ -327,7 +328,7 @@ public sealed class GameWorld
         }
     }
 
-    private void AfterEdit(int actor, BlockPos p, ushort before, ushort after)
+    internal void AfterEdit(int actor, BlockPos p, ushort before, ushort after)
     {
         if (actor > Stockpile && actor < FirstNpcId && after == Block.Air && Block.IsTerrain(before))
             CrawlerCave.HearExcavation(this, p);

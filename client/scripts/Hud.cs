@@ -88,6 +88,11 @@ public partial class Hud : CanvasLayer
         sb.AppendLine("Inventar: " + (s.Inventory.Count == 0 ? "leer" : string.Join(", ", s.Inventory.Where(kv => kv.Value > 0)
             .Select(kv => (kv.Key == selected ? "▶" : "") + $"{Block.Name(kv.Key)} {kv.Value}"))));
         if (selected == Block.Brace) sb.AppendLine("▶ Stütze (1 Stamm) · auf tragfähigem Boden setzen");
+        if (s.Settlement.Residents > 0)
+        {
+            var (residents, families, homes, food) = s.Settlement;
+            sb.AppendLine($"Dorf · {residents} Einwohner · {families} Familien · {homes} Familienhäuser · {food} Vorrat");
+        }
         if (nearNpc is { } id && s.Names.TryGetValue(id, out var n)) sb.AppendLine($"In der Nähe: {n.Name} (T/X zum Sprechen)");
         if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal}");
         _status.Text = sb.ToString();

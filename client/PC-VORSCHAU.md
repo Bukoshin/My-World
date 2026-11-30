@@ -68,6 +68,10 @@ Für den LAN-Beitritt brauchen Host und Gäste dieselbe Version. Bestehende Spie
 
 Dies ist eine PC-Vorschau. Sichtprüfung, Gamepad-Spielgefühl und eine Partie auf mehreren PCs stehen als Spieltests aus.
 
+## Wie das Dorf wächst
+
+Dorfbewohner können nach wiederholten Begegnungen eine Familie bilden. Familien brauchen Wohnraum und einen Nahrungsvorrat, bevor ein Kind geboren werden kann. Bauern füllen den Vorrat. Neue Familienhäuser entstehen westlich vom Dorf, sofern ein freier Bauplatz verfügbar ist. Kinder haben kleinere Figuren und wachsen heran. Im HUD stehen Einwohner, Familien, Familienhäuser und Nahrungsvorrat.
+
 ## Jagd und Wildbestände
 
 Mit **J** oder **RB halten + Y** jagst du ein wildes Reh oder einen Wolf in unmittelbarer Nähe. Nach mehreren Treffern erhältst du ein Fell. Tiere, die einem Spieler vertrauen, sind vor der Jagd geschützt. Zwei erwachsene Wildtiere derselben Art müssen in derselben Gegend leben, damit Nachwuchs möglich ist. Ein vollständig verschwundener Bestand wird auch nach einem Neustart nicht neu erzeugt.

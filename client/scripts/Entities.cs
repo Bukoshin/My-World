@@ -26,7 +26,12 @@ public partial class Entities : Node3D
     {
         if (_session == null) return;
         var seen = new HashSet<int>();
-        foreach (var (id, p) in _session.Npcs) { seen.Add(id); Place(id, p.X + 0.5f, p.Z + 0.5f, delta, isPlayer: false); }
+        foreach (var (id, p) in _session.Npcs)
+        {
+            seen.Add(id);
+            Place(id, p.X + 0.5f, p.Z + 0.5f, delta, isPlayer: false);
+            _figures[id].Node.Scale = Vector3.One * (p.Child ? 0.65f : 1f);
+        }
         foreach (var (id, p) in _session.Players) { seen.Add(id); Place(id, p.X, p.Z, delta, isPlayer: true, p.FeetY); }
         foreach (var id in new List<int>(_figures.Keys))
         {

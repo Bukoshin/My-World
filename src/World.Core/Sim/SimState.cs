@@ -33,6 +33,12 @@ public sealed class NpcRecord
     /// <summary>Where the NPC stands to work on its target.</summary>
     public Point? Spot { get; set; }
 
+    public int? Partner { get; set; }
+    public bool IsChild(long tick) => BornTick is { } birth && tick - birth < VillagePopulation.AdultAge;
+    public int? BirthHousehold { get; set; }
+    public long? BornTick { get; set; }
+    public Dictionary<int, int> Encounters { get; set; } = new();
+
     public List<Memory> Memories { get; set; } = new();
 
     public Point Pos => new(X, Z);
@@ -72,6 +78,14 @@ public sealed class FelledTree
     public List<BlockPos> Segments { get; set; } = new();
 }
 
+public sealed class HouseholdRecord
+{
+    public int Id { get; set; }
+    public int Partner { get; set; }
+    public Point? Home { get; set; }
+    public long NextBirthTick { get; set; }
+}
+
 public sealed class SimState
 {
     public long Tick { get; set; }
@@ -79,6 +93,8 @@ public sealed class SimState
     public long NextEventId { get; set; } = 1;
     public int NextTaskId { get; set; } = 1;
     public List<PlayerState> Players { get; set; } = new();
+    public List<HouseholdRecord> Households { get; set; } = new();
+    public int StoredFood { get; set; }
     public List<NpcRecord> Npcs { get; set; } = new();
     public List<RepairTask> RepairTasks { get; set; } = new();
     public List<StructureState> Structures { get; set; } = new();

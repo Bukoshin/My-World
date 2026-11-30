@@ -169,6 +169,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Wilde Rehe und Wölfe bekommen Nachwuchs, wenn zwei erwachsene Tiere derselben Art nahe genug beieinander sind. Nachwuchs muss heranwachsen. Bei zu kleinem oder erloschenem Bestand gibt es keinen Ersatz aus dem Nichts.
 - [x] Die Jagd entnimmt einzelne Tiere aus dem gespeicherten Bestand. Felle gibt es pro Tier einmal. Gebundene Tiere sind geschützt.
 - [x] 89 .NET-Tests und der Windows-Starttest bestanden. Die Wildtier-Tests prüfen Nachwuchs, Reifegrenze, einmalige Fellausgabe und dauerhafte Ausrottung nach SQLite-Neustart.
-- [ ] Dorfbewohner merken sich wiederholte Begegnungen, gehen Partnerschaften ein und gründen Haushalte. Geburten und Heranwachsen werden gespeichert. Nahrung und Wohnraum begrenzen das Wachstum.
-- [ ] Wachsende Haushalte lösen neue Wohn- und Versorgungsbauten aus. Ein Ort steigt nach tatsächlichem Ausbau vom Dorf über die Siedlung zur Stadt auf. Bauflächen mit Spieleränderungen bleiben erhalten.
+- [x] Dorfbewohner merken sich Begegnungen, bilden Haushalte und ziehen gemeinsam in ein neues Familienhaus. Geburten verbrauchen Nahrung aus der Feldarbeit. Kinder wachsen heran und werden als kleinere Figuren dargestellt. Beziehungen, Geburtszeit und Wohnort werden gespeichert.
+- [x] Neue Haushalte lösen Wohnungsbau westlich des Dorfs aus. Der Bau überspringt belegte oder bearbeitete Flächen. Einwohner, Haushalte, Familienhäuser und Nahrung sind im HUD sichtbar.
+- [x] 91 .NET-Tests und Windows-Starttest bestanden. Neue Tests prüfen das natürliche Wachstum des Startdorfs, den Schutz bearbeiteter Bauflächen sowie Haushalt und Geburt nach SQLite-Neustart.
+- [ ] Ausbau zu Siedlung und Stadt. Dazu kommen Versorgungsbauten und Stadtstufen, die sich am tatsächlichen Ausbau orientieren.
 - [ ] Wilde Rudel können bei Futterknappheit tatsächlich aus ihrem Bestand heraus Nutztiere und Siedlungen angreifen. Warnungen, Wachen und Befestigungen geben Bewohnern und Spielern Zeit zur Verteidigung. Ein erloschener Bestand erzeugt keine Angriffe.
