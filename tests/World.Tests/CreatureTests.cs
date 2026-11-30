@@ -62,6 +62,55 @@ public class CreatureTests
     }
 
     [Fact]
+    public void DeerTrust_SynchronizesAndContinuesAfterRestart()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var alex = f.Join(1, "Alex");
+        var bea = f.Join(2, "Bea");
+        var w = f.Server.World;
+        var deer = First(w, Species.Deer);
+        var start = AnimalPen.Home(w);
+        (deer.X, deer.Z, deer.Home) = (start.X, start.Z, start);
+        var p = w.Player(1)!;
+        (p.X, p.Z, p.FeetY) = (start.X + 6, start.Z, null);
+
+        for (var i = 0; i < Creatures.DeerTrustInterval * 2; i++) w.Step(new HashSet<int> { 1, 2 });
+        Assert.Equal(50, deer.Bond);
+        Assert.Null(deer.Owner);
+        f.Run(until: () => alex.Creatures.GetValueOrDefault(deer.Id).Bond == 50 &&
+            bea.Creatures.GetValueOrDefault(deer.Id).Bond == 50);
+        f.Store.Commit(w);
+
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        w = f.Server.World;
+        deer = w.Sim.Creatures.Single(c => c.Id == deer.Id);
+        Assert.Equal(50, deer.Bond);
+        Assert.Null(deer.Owner);
+        for (var i = 0; i < Creatures.DeerTrustInterval * 2; i++) w.Step(new HashSet<int> { 1, 2 });
+        Assert.Equal(1, deer.Owner);
+        Assert.Equal(Creatures.MaxBond, deer.Bond);
+        var owner = w.Player(1)!;
+        (owner.X, owner.Z, owner.FeetY) = (deer.X, deer.Z, null);
+        w.Step();
+        Assert.Equal(0, deer.Fleeing);
+    }
+
+    [Fact]
+    public void DeerTrust_DoesNotAccumulateForAnOfflineVisitor()
+    {
+        var w = NewWorld();
+        var deer = First(w, Species.Deer);
+        var at = AnimalPen.Home(w);
+        (deer.X, deer.Z, deer.Home) = (at.X, at.Z, at);
+        w.AddPlayer(1, "Alex", new Point(at.X + 6, at.Z));
+        w.Step(new HashSet<int> { 1 });
+        Assert.Equal(1, deer.TrustSteps);
+        w.Step(new HashSet<int>());
+        Assert.Equal(0, deer.TrustSteps);
+        Assert.Equal(0, deer.Bond);
+    }
+
+    [Fact]
     public void HungryWolf_CatchesASheep_AndTheSheepIsGone()
     {
         var w = NewWorld();

@@ -193,13 +193,13 @@ public sealed class GameWorld
         return TryPlace(command.Player, top with { Y = top.Y + 1 }, fill);
     }
 
-    public void Step()
+    public void Step(IReadOnlySet<int>? activePlayers = null)
     {
         Sim.Tick++;
         Village.Tick();
         DiscoverDamage();
         Village.Plan();
-        Creatures.Step(this);
+        Creatures.Step(this, activePlayers);
     }
 
     // ---- Edits: the only two ways a block changes. ----

@@ -76,7 +76,7 @@ public sealed class GameServer : IDisposable
         foreach (var (c, cmd) in _edits) World.Apply(cmd);
         var hadEdits = _edits.Count > 0;
         _edits.Clear();
-        if (++TickCount % StepEvery == 0) { World.Step(); _stepped = true; }
+        if (++TickCount % StepEvery == 0) { World.Step(_clients.Values.Select(c => c.Player).ToHashSet()); _stepped = true; }
 
         if (hadEdits || _stepped || World.Commands.New.Count > 0 || _pendingDeltas.Count > 0)
         {

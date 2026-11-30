@@ -17,7 +17,7 @@ public sealed class CreatureRecord
     public int Z { get; set; }
     /// <summary>Centre of its range: the farm yard, the pasture, the forest edge or the pack's territory.</summary>
     public Point Home { get; set; }
-    /// <summary>Owning player, or null while it belongs to nobody (wild animals always).</summary>
+    /// <summary>Owning player, or null until claimed or bonded.</summary>
     public int? Owner { get; set; }
     /// <summary>Trust in its owner, 0..100.</summary>
     public int Bond { get; set; }
@@ -27,6 +27,10 @@ public sealed class CreatureRecord
     public int Timer { get; set; }
     /// <summary>Steps it keeps fleeing after the threat is out of sight.</summary>
     public int Fleeing { get; set; }
+
+    public int? TrustVisitor { get; set; }
+    public Point TrustPosition { get; set; }
+    public int TrustSteps { get; set; }
 
     public bool Following { get; set; }
     public bool PenResident { get; set; }
@@ -58,6 +62,9 @@ public static class Creatures
     public const int WolfPreyRadius = 10;
     public const int WolfShyRadius = 5;
     public const int DeerShyRadius = 7;
+    private const int DeerTrustMinDistance = 5;
+    internal const int DeerTrustInterval = 20;
+    private const int DeerTrustGain = 25;
     public const int PredatorAlarmRadius = 6;
     public const int FleeSteps = 6;
 
@@ -103,7 +110,7 @@ public static class Creatures
 
     // ---- Simulation step. ----
 
-    internal static void Step(GameWorld w)
+    internal static void Step(GameWorld w, IReadOnlySet<int>? activePlayers)
     {
         var safePen = AnimalPen.IsIntact(w);
         // A fixed order (by id) keeps the result independent of how the list was built.
@@ -120,6 +127,7 @@ public static class Creatures
                     else Calm(w, c, everyOther: c.Species == Species.Chicken);
                     break;
                 case Species.Deer:
+                    if (ObserveDeer(w, c, activePlayers)) break;
                     if (Threat(w, c) is { } t) Flee(w, c, t);
                     else Calm(w, c, everyOther: true);
                     break;
@@ -130,10 +138,47 @@ public static class Creatures
         }
     }
 
+    private static bool ObserveDeer(GameWorld w, CreatureRecord deer, IReadOnlySet<int>? activePlayers)
+    {
+        if (deer.Owner != null) return false;
+        var player = FindNearestPlayer(w, deer.Pos, DeerShyRadius, activePlayers: activePlayers);
+        if (deer.Fleeing > 0 || player == null ||
+            Dist2(new Point(player.X, player.Z), deer.Pos) < DeerTrustMinDistance * DeerTrustMinDistance ||
+            Nearest(w, deer, Species.Wolf, DeerShyRadius + 1) != null)
+        {
+            deer.TrustSteps = 0;
+            return false;
+        }
+
+        var at = new Point(player.X, player.Z);
+        if (deer.TrustVisitor != player.Id)
+        {
+            deer.TrustVisitor = player.Id;
+            deer.Bond = 0;
+            deer.TrustSteps = 0;
+        }
+        else if (deer.TrustPosition != at)
+        {
+            deer.TrustSteps = 0;
+            deer.TrustPosition = at;
+            return false;
+        }
+
+        deer.TrustPosition = at;
+        deer.Fleeing = 0;
+        if (++deer.TrustSteps >= DeerTrustInterval)
+        {
+            deer.TrustSteps = 0;
+            deer.Bond = Math.Min(MaxBond, deer.Bond + DeerTrustGain);
+            if (deer.Bond == MaxBond) deer.Owner = player.Id;
+        }
+        return true;
+    }
+
     /// <summary>Deer flee from players and wolves early.</summary>
     private static Point? Threat(GameWorld w, CreatureRecord c)
     {
-        var player = NearestPlayer(w, c.Pos, DeerShyRadius);
+        var player = NearestPlayer(w, c.Pos, DeerShyRadius, c.Owner);
         var wolf = Nearest(w, c, Species.Wolf, DeerShyRadius + 1);
         if (player is { } p && (wolf is not { } q || Dist2(p, c.Pos) <= Dist2(q, c.Pos))) return p;
         return wolf;
@@ -222,15 +267,24 @@ public static class Creatures
         return f == Walkability.NoGround || Math.Abs(h - f) <= 1;
     }
 
-    private static Point? NearestPlayer(GameWorld w, Point at, int radius)
+    private static Point? NearestPlayer(GameWorld w, Point at, int radius, int? ignore = null)
     {
-        Point? best = null;
+        var player = FindNearestPlayer(w, at, radius, ignore);
+        return player == null ? null : new Point(player.X, player.Z);
+    }
+
+    private static PlayerState? FindNearestPlayer(GameWorld w, Point at, int radius, int? ignore = null,
+        IReadOnlySet<int>? activePlayers = null)
+    {
+        PlayerState? best = null;
+        var bestDistance = radius * radius;
         var y = w.StandHeight(at);
         foreach (var p in w.Sim.Players)
         {
-            var q = new Point(p.X, p.Z);
-            if (Dist2(q, at) > radius * radius || !SameLevel(w, p, y, SenseHeight)) continue; // through rock: unseen
-            if (best is not { } b || Dist2(q, at) < Dist2(b, at)) best = q;
+            if (p.Id == ignore || (activePlayers != null && !activePlayers.Contains(p.Id))) continue;
+            var distance = Dist2(new Point(p.X, p.Z), at);
+            if (distance > bestDistance || (best != null && distance == bestDistance) || !SameLevel(w, p, y, SenseHeight)) continue;
+            (best, bestDistance) = (p, distance);
         }
         return best;
     }

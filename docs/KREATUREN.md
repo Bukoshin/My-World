@@ -26,7 +26,7 @@ Weitere 48 Tiere und Regionalvarianten sind in [Tierwelt nach Biomen](BIOME-TIER
 |---|---|---|
 | Maus | Wald und Scheunen, versteckt sich bei Gefahr | Kleiner Begleiter, Beute für Räuber |
 | Hase | Wiesen und Hecken, flieht im Zickzack | Spurenlesen, behutsame Aufzucht |
-| Reh | Waldrand, äst in der Dämmerung und flieht früh | Jagd, Vertrauen aus Distanz |
+| Reh | Waldrand, äst in der Dämmerung und flieht früh | Im Tal wächst durch Stillstehen in 5–7 Metern Entfernung das Vertrauen. Voll vertraute Rehe bleiben im Revier und dulden die Nähe des vertrauten Spielers. |
 | Wildschwein | Dichtes Unterholz, verteidigt Frischlinge | Jagd, Wegbereiter zur Haltung |
 | Fuchs | Waldrand, jagt Mäuse und prüft ungesicherte Ställe | Wildbeobachtung, Schutz der Höfe |
 | Wolf | Wald und Gebirge, hält im Rudel Abstand zu Feuer | Herdenschutz als Gegenaufgabe, Bindung über Vertrauen |

@@ -137,4 +137,11 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Eigene Hühner und Schafe folgen auf Befehl und können dem Gehege zugewiesen werden. Ein intakter Zaun schützt das Vieh vor Wölfen.
 - [x] 75 .NET-Tests bestanden. Neue Tests prüfen die Route durch das Tor, den Besitzschutz, die Synchronisierung zwischen zwei UDP-Clients, den Neustart mit SQLite und den Schutzverlust bei Zaunschäden.
 - [ ] Grafischer Spieltest mit Gamepad und LAN auf zwei PCs.
-- [ ] Überdachter Stall und Bindung von Wildtieren.
+- [ ] Überdachter Stall.
+
+## Vertrauen bei Rehen
+
+- [x] Rehe gewöhnen sich an einen Spieler, der in 5–7 Metern Entfernung stehen bleibt. Nahes Herangehen und Wölfe lösen weiterhin Flucht aus. Volles Vertrauen gilt dem jeweiligen Spieler und bleibt nach dem Neustart erhalten.
+- [x] Im ersten Testlauf brachen Rehe die Flucht zu früh ab. Die Beobachtungsphase beginnt jetzt erst, wenn das Reh sich beruhigt hat.
+- [x] 77 .NET-Tests bestanden. Die neuen Tests prüfen übereinstimmendes Vertrauen bei zwei UDP-Clients, Fortsetzung nach SQLite-Neustart und ausbleibenden Fortschritt für getrennte Spieler.
+- [ ] Grafischer Spieltest zur Verständlichkeit des Abstandshinweises.

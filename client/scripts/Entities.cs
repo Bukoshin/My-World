@@ -52,12 +52,13 @@ public partial class Entities : Node3D
     }
 
     /// <summary>Nearest animal within the radius (for interacting), or null.</summary>
-    public int? NearestAnimal(Vector3 at, float radius)
+    public int? NearestAnimal(Vector3 at, float radius, Species? species = null)
     {
         int? best = null;
         var bestD = radius;
         foreach (var (id, a) in _session.Creatures)
         {
+            if (species != null && a.Species != species) continue;
             var d = new Vector2(a.X + 0.5f - at.X, a.Z + 0.5f - at.Z).Length();
             if (d <= bestD) { best = id; bestD = d; }
         }
@@ -67,6 +68,9 @@ public partial class Entities : Node3D
     public string AnimalLabel(CreatureView a)
     {
         var text = Creatures.Name(a.Species);
+        if (a.Species == Species.Deer)
+            return a.Owner == 0 ? $"Reh · Vertrauen {a.Bond}%" : "Reh · vertraut " +
+                (a.Owner == _session.PlayerId ? "dir" : _session.Names.GetValueOrDefault(a.Owner).Name ?? "einem anderen Spieler");
         if (a.Owner != 0)
             text += a.Owner == _session.PlayerId ? $" (deins, Bindung {a.Bond})"
                 : $" ({(_session.Names.TryGetValue(a.Owner, out var n) ? n.Name : $"Spieler {a.Owner}")})";
