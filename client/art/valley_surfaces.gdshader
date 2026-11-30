@@ -1,5 +1,7 @@
 shader_type spatial;
 
+uniform sampler2D plank_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+
 varying vec3 world_position;
 varying vec3 world_normal;
 varying vec2 block_data;
@@ -45,11 +47,9 @@ void fragment() {
     } else if (style == 2.0) {
         detail += step(0.86, fine) * 0.13;
     } else if (style == 3.0) {
-        float plank = floor(p.y * 4.0);
-        float seam = min(fract(p.y * 4.0), fract((p.x + plank * 1.64) * 0.5));
-        float fibers = grain(floor(p * vec2(3.0, 29.0)));
-        detail = (grain(vec2(plank, floor((p.x + plank * 1.64) * 0.5))) - 0.5) * 0.17
-            + (fibers - 0.5) * 0.13 - (1.0 - smoothstep(0.018, 0.075, seam)) * 0.33;
+        vec3 boards = texture(plank_texture, p.yx * 0.5).rgb;
+        tint = mix(tint, boards * 2.7, 0.84);
+        detail *= 0.25;
     } else if (style == 4.0) {
         float shingle = fract(p.y * 6.0 + grain(vec2(floor(p.x * 9.0), 0.0)) * 0.24);
         detail += (shingle - 0.5) * 0.23 + (grain(floor(p * vec2(27.0, 4.0))) - 0.5) * 0.19;

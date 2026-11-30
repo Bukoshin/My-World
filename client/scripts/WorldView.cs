@@ -34,6 +34,7 @@ public partial class WorldView : Node3D
     public override void _Ready()
     {
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://art/valley_surfaces.gdshader") };
+        _material.SetShaderParameter("plank_texture", GD.Load<Texture2D>("res://art/materials/weathered_planks.jpg"));
         _waterMaterial = new StandardMaterial3D
         {
             VertexColorUseAsAlbedo = true, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
