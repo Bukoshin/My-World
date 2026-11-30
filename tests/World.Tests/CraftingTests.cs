@@ -8,6 +8,37 @@ namespace World.Tests;
 public sealed class CraftingTests
 {
     [Fact]
+    public void BandageHealsOnceAndDoesNotConsumeAtFullHealth()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var client = f.Join(1, "Alex");
+        var w = f.Server.World;
+        w.Inventories.Add(1, Block.Wool, 2);
+        for (var i = 0; i < 2; i++)
+        {
+            var id = client.Craft(Block.Bandage);
+            f.Run(until: () => client.Acks.ContainsKey(id));
+            Assert.True(client.Acks[id].Flags.HasFlag(AckFlags.Applied));
+        }
+
+        var healthy = client.UseBandage();
+        f.Run(until: () => client.Acks.ContainsKey(healthy));
+        Assert.Equal(EditError.NoInjury, client.Acks[healthy].Error);
+
+        w.Player(1)!.Health = 45;
+        var heal = client.UseBandage();
+        f.Run(until: () => client.Acks.ContainsKey(heal) && client.Health == 80);
+        Assert.True(client.Acks[heal].Flags.HasFlag(AckFlags.Applied));
+        Assert.True(w.Apply(new Command(1, heal, CommandKind.UseBandage, 0, 0, 0)).Duplicate);
+        var early = client.UseBandage();
+        f.Run(until: () => client.Acks.ContainsKey(early));
+        Assert.Equal(EditError.CannotBandage, client.Acks[early].Error);
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        Assert.Equal(80, f.Server.World.Player(1)!.Health);
+        Assert.Equal(1, f.Server.World.Inventories.Count(1, Block.Bandage));
+    }
+
+    [Fact]
     public void CraftCommitsOnlyOnceAndPersistsAcrossRestart()
     {
         using var f = new NetFixture(stepEvery: 1_000_000);

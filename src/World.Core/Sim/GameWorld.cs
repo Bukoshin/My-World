@@ -134,6 +134,7 @@ public sealed class GameWorld
             CommandKind.Mine => TryMine(command.Player, target),
             CommandKind.Place => TryPlace(command.Player, target, command.Block),
             CommandKind.Interact => Creatures.Interact(this, command.Player, command.X),
+            CommandKind.UseBandage => UseBandage(Player(command.Player)!),
             CommandKind.Craft => Craft(command.Player, command.Block),
             CommandKind.HuntAnimal => Creatures.Hunt(this, command.Player, command.X),
             CommandKind.HerdAnimal => Creatures.Herd(this, command.Player, command.X),
@@ -150,12 +151,24 @@ public sealed class GameWorld
         var recipe = output switch
         {
             Block.Planks => (Input: Block.Log, Used: 1, Made: Village.PlanksPerLog),
+            Block.Bandage => (Input: Block.Wool, Used: 1, Made: 1),
             Block.Thatch => (Input: Block.Leaves, Used: 2, Made: 1),
             _ => (Input: Block.Air, Used: 0, Made: 0),
         };
         if (recipe.Input == Block.Air) return EditError.UnknownRecipe;
         return Inventories.Craft(player, recipe.Input, recipe.Used, output, recipe.Made)
             ? EditError.None : EditError.NoItem;
+    }
+
+    private EditError UseBandage(PlayerState player)
+    {
+        if (player.Health >= 100) return EditError.NoInjury;
+        if (player.Health == 0 || Tick < player.NextBandageTick) return EditError.CannotBandage;
+        if (Inventories.Count(player.Id, Block.Bandage) == 0) return EditError.NoItem;
+        Inventories.Add(player.Id, Block.Bandage, -1);
+        player.Health = Math.Min(100, player.Health + 35);
+        player.NextBandageTick = Tick + 6;
+        return EditError.None;
     }
 
     private static readonly Point[] BrushNeighbors = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];

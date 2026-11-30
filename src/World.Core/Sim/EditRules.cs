@@ -5,8 +5,8 @@ namespace World.Core.Sim;
 public enum EditError
 {
     None, UnknownActor, OutOfWorld, NotMineable, NotPlaceable, OutOfReach, NotEmpty, NoSupport, NoItem, Occupied,
-    NoCreature = 10, Wild = 11, NotYours = 12, CreatureAgitated = 13, FeedingCooldown = 14, AlreadyBonded = 15, ProtectedAnimal = 16, HuntCooldown = 17, UnknownRecipe = 18,
-    NoTerrainSurface = 20, AlreadyLevel = 21, UnknownCommand = 22,
+    NoCreature = 10, Wild = 11, NotYours = 12, CreatureAgitated = 13, FeedingCooldown = 14, AlreadyBonded = 15, ProtectedAnimal = 16, HuntCooldown = 17, UnknownRecipe = 18, NoInjury = 19,
+    NoTerrainSurface = 20, AlreadyLevel = 21, UnknownCommand = 22, CannotBandage = 23,
 }
 
 /// <summary>

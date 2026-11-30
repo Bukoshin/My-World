@@ -48,6 +48,7 @@ public partial class Main : Node3D
     private int _terrainEdit;
     private int _craftEdit;
     private ushort _craftOutput;
+    private bool _lastActionWasBandage;
     private int _feedingEdit;
     private int _feedingTarget;
     private bool _foveation = true;
@@ -304,13 +305,22 @@ public partial class Main : Node3D
             (nextBlock && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder));
         var thatch = Input.IsActionJustPressed("craft_thatch") ||
             (nextBlock && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
-        if (planks || thatch)
+        var talk = Input.IsActionJustPressed("talk");
+        var makeBandage = Input.IsActionJustPressed("craft_bandage") || (talk && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder));
+        var useBandage = Input.IsActionJustPressed("use_bandage") || (talk && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
+        if (planks || thatch || makeBandage)
         {
-            _craftOutput = planks ? Block.Planks : Block.Thatch;
+            _lastActionWasBandage = false;
+            _craftOutput = makeBandage ? Block.Bandage : planks ? Block.Planks : Block.Thatch;
             _craftEdit = _session.Craft(_craftOutput);
         }
         else if (nextBlock) _selected++;
-        if (Input.IsActionJustPressed("talk") && _entities.NearestNpc(_pos, 6) != null)
+        if (useBandage)
+        {
+            _lastActionWasBandage = true;
+            _craftEdit = _session.UseBandage();
+        }
+        else if (talk && !makeBandage && _entities.NearestNpc(_pos, 6) != null)
         {
             _hud.OpenQuestion(gamepad: Input.GetConnectedJoypads().Count > 0 && !_rig.MouseActive);
             _rig.SetDialogOpen(_hud.Typing);
@@ -417,11 +427,25 @@ public partial class Main : Node3D
     private string? CraftStatus()
     {
         if (_craftEdit == 0 || !_session.Acks.TryGetValue(_craftEdit, out var ack)) return null;
+        if (_lastActionWasBandage)
+            return ack.Error switch
+            {
+                EditError.None when ack.Flags.HasFlag(AckFlags.Applied) => "Verband benutzt",
+                EditError.NoInjury => "Gesundheit ist bereits voll",
+                EditError.CannotBandage => "Du kannst gerade keinen Verband benutzen",
+                EditError.NoItem => "Kein Verband im Inventar",
+                _ => null,
+            };
         var name = Block.Name(_craftOutput);
         return ack.Error switch
         {
             EditError.None when ack.Flags.HasFlag(AckFlags.Applied) => $"Hergestellt: {name}",
-            EditError.NoItem => _craftOutput == Block.Planks ? "Für Bretter brauchst du einen Stamm." : "Für Strohdach brauchst du zwei Laubblöcke.",
+            EditError.NoItem => _craftOutput switch
+            {
+                Block.Planks => "Für Bretter brauchst du einen Stamm.",
+                Block.Thatch => "Für Strohdach brauchst du zwei Laubblöcke.",
+                _ => "Für einen Verband brauchst du Schafwolle.",
+            },
             _ => null,
         };
     }

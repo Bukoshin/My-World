@@ -51,6 +51,7 @@ public sealed class PlayerState
     public int X { get; set; }
     public int Z { get; set; }
     public int Health { get; set; } = 100;
+    public long NextBandageTick { get; set; }
     public long RecoveryTick { get; set; }
     public long NextHuntTick { get; set; }
     public int? FeetY { get; set; }

@@ -203,3 +203,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Spieler verarbeiten einen Stamm zu vier Brettern und zwei Laubblöcke zu einem Strohdachblock. Beide Rezepte verwenden dieselbe Inventarlogik wie NPCs und laufen über das Serverjournal. Tastatur und Gamepad haben direkte Eingaben.
 - [x] 101 .NET-Tests bestanden. Der LAN-Test prüft Rezepte, fehlendes Material, ungültige Ausgaben, einmalige Ausführung bei Wiederholung und Speicherung nach Neustart.
 - Der erste Startversuch vor Abschluss der Exportdateien meldete einen .NET-Hostfehler. Nach Fertigstellung des Exports lief der Windows-Starttest erfolgreich.
+- [x] Schafwolle kann zu einem Verband verarbeitet werden. Verbände stellen bis zu 35 Gesundheit wieder her. Bei voller Gesundheit, Benommenheit oder während der kurzen Wartezeit bleibt der Verband erhalten.
+- [x] 102 .NET-Tests bestanden. Der neue LAN-Test prüft Heilung, Materialverbrauch, Wiederholungsschutz und Persistenz von Gesundheit und Inventar.

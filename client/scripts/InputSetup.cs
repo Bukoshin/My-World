@@ -37,6 +37,8 @@ public static class InputSetup
         Add("hunt_animal", Key.J);
         Add("craft_planks", Key.K);
         Add("craft_thatch", Key.L);
+        Add("craft_bandage", Key.U);
+        Add("use_bandage", Key.I);
         Add("cut_toggle", Key.C, JoyButton.DpadLeft);
         Add("cut_up", Key.Pageup, JoyButton.DpadUp);
         Add("cut_down", Key.Pagedown, JoyButton.DpadDown);
