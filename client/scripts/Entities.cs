@@ -80,6 +80,8 @@ public partial class Entities : Node3D
                 a.Owner == _session.PlayerId ? "vertraut dir" : "vertraut einem anderen Spieler";
             var mood = a.Mood switch
             {
+                CrawlerMood.Windup => "holt aus · ausweichen!",
+                CrawlerMood.Recovering => "ungeschützt · J/RB+Y",
                 CrawlerMood.Investigating => "folgt dem Geräusch",
                 CrawlerMood.AvoidingLight => "weicht vor Licht zurück",
                 _ => "ruht",

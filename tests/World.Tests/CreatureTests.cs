@@ -384,6 +384,37 @@ public class CreatureTests
     }
 
     [Fact]
+    public void Crawler_WarnsBeforeStrikingAndCanBeDefeatedAfterDodging()
+    {
+        var w = NewWorld();
+        var crawler = First(w, Species.Crawler);
+        var at = crawler.Pos;
+        var p = w.AddPlayer(1, "Alex", at);
+        var y = CrawlerCave.FloorHeight(w.World.Generator);
+        p.FeetY = y;
+        var attack = new Command(1, 1, CommandKind.HuntAnimal, crawler.Id, 0, 0);
+
+        Assert.True(w.Apply(attack).Applied);
+        Assert.Equal(CrawlerMood.Windup, crawler.Mood);
+        Assert.Equal(EditError.HuntCooldown, w.Apply(attack with { Id = 2 }).Error);
+        p.X += 2;
+        for (var i = 0; i < 4; i++) w.Step();
+        Assert.Equal(100, p.Health);
+        Assert.Equal(CrawlerMood.Recovering, crawler.Mood);
+        p.X = at.X;
+        Assert.True(w.Apply(attack with { Id = 3 }).Applied);
+        for (var i = 0; i < 10; i++) w.Step();
+        Assert.Equal(75, p.Health);
+        Assert.True(w.Apply(attack with { Id = 4 }).Applied);
+        for (var i = 0; i < 2; i++) w.Step();
+        var final = attack with { Id = 5 };
+        Assert.True(w.Apply(final).Applied);
+        Assert.True(w.Apply(final).Duplicate);
+        Assert.DoesNotContain(crawler, w.Sim.Creatures);
+        Assert.Equal(1, w.Inventories.Count(1, Block.CrawlerShell));
+    }
+
+    [Fact]
     public void Crawler_FeedingConsumesOneEggPerAcceptedOfferAndPersistsTrust()
     {
         using var dir = new TempDir();

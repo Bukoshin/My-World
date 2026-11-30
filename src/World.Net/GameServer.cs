@@ -326,6 +326,7 @@ public sealed class GameServer : IDisposable
         _w.Put((byte)SettlementGrowth.Rank(World));
         _w.Put((ushort)SettlementGrowth.FoodCapacity(World));
         _w.Put((byte)World.Sim.LastRaidStatus);
+        _w.Put((byte)me.Health);
         c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 

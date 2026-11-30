@@ -80,9 +80,10 @@ public static class CrawlerCave
         }
     }
 
-    internal static void Step(GameWorld w, CreatureRecord crawler)
+    internal static void Step(GameWorld w, CreatureRecord crawler, IReadOnlySet<int>? activePlayers)
     {
         var y = FloorHeight(w.World.Generator);
+        if (StepCombat(w, crawler, y, activePlayers)) return;
         var at = crawler.Pos;
         var options = new Point[] { new(at.X - 1, at.Z), new(at.X + 1, at.Z),
                                     new(at.X, at.Z - 1), new(at.X, at.Z + 1) };
@@ -102,6 +103,77 @@ public static class CrawlerCave
         else crawler.Mood = CrawlerMood.Resting;
 
         if (crawler.Timer > 0 && --crawler.Timer == 0) crawler.NoiseTarget = null;
+    }
+
+    internal static EditError Counterattack(GameWorld w, PlayerState player, CreatureRecord crawler)
+    {
+        if (++crawler.HuntHits >= 4)
+        {
+            w.Sim.Creatures.Remove(crawler);
+            w.Inventories.Add(player.Id, Block.CrawlerShell, 1);
+            return EditError.None;
+        }
+        if (crawler.CombatTarget == null)
+            Warn(w, crawler, player);
+        return EditError.None;
+    }
+
+    private static bool StepCombat(GameWorld w, CreatureRecord crawler, int y, IReadOnlySet<int>? activePlayers)
+    {
+        if (crawler.CombatTarget is not { } id) return false;
+        var player = w.Player(id);
+        if (player == null || (activePlayers != null && !activePlayers.Contains(id)) ||
+            !InChamber(w, crawler, player, y) || player.Health == 0 ||
+            Daylight(w.World, crawler.Pos, y))
+        {
+            crawler.CombatTarget = null;
+            return false;
+        }
+        if (w.Tick < crawler.NextAttackTick) return true;
+        if (crawler.Mood == CrawlerMood.Recovering)
+        {
+            Warn(w, crawler, player);
+            return true;
+        }
+
+        var at = new Point(player.X, player.Z);
+        var dx = player.X - crawler.X;
+        var dz = player.Z - crawler.Z;
+        if (at.Chebyshev(crawler.StrikeAt) <= 1 && at.Chebyshev(crawler.Pos) <= 3 &&
+            VoxelRaycast.Cast(w.World, crawler.X + 0.5, y + 0.5, crawler.Z + 0.5,
+                dx, 0, dz, Math.Sqrt(dx * dx + dz * dz)) == null)
+        {
+            player.Health = Math.Max(0, player.Health - 25);
+            player.RecoveryTick = w.Tick + (player.Health == 0 ? 16 : 30);
+        }
+        crawler.Mood = CrawlerMood.Recovering;
+        crawler.NextAttackTick = w.Tick + 6;
+        return true;
+    }
+
+    private static bool InChamber(GameWorld w, CreatureRecord crawler, PlayerState player, int y) =>
+        new Point(player.X, player.Z).Chebyshev(crawler.Home) <= 3 &&
+        Math.Abs((long)w.PlayerHeight(player) - y) <= 1;
+
+    private static void Warn(GameWorld w, CreatureRecord crawler, PlayerState player)
+    {
+        crawler.CombatTarget = player.Id;
+        crawler.StrikeAt = new Point(player.X, player.Z);
+        crawler.Mood = CrawlerMood.Windup;
+        crawler.NextAttackTick = w.Tick + 4;
+    }
+
+    internal static void RecoverPlayers(GameWorld w, IReadOnlySet<int>? activePlayers)
+    {
+        foreach (var player in w.Sim.Players)
+        {
+            if (player.Health >= 100 || w.Tick < player.RecoveryTick ||
+                (activePlayers != null && !activePlayers.Contains(player.Id))) continue;
+            if (player.Health != 0 && w.Sim.Creatures.Any(c => c.Species == Species.Crawler &&
+                c.CombatTarget == player.Id)) continue;
+            player.Health = player.Health == 0 ? 25 : Math.Min(100, player.Health + 5);
+            player.RecoveryTick = w.Tick + 4;
+        }
     }
 
     private static bool Daylight(VoxelWorld world, Point p, int feetY)

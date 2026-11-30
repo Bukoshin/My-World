@@ -156,7 +156,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] 85 .NET-Tests bestanden. Beim ersten Windows-Export führte eine versehentlich auf NPC-Beschriftungen angewandte Änderung zu einem Kompilierfehler. Die Tiefenprüfung wurde auf die Beschriftung des Krabblers begrenzt.
 - [x] Vertrauensaufbau beim Grubenkrabbler. G/Y bietet in der Kammer ein Ei an, wenn das Tier ruhig und im Dunkeln ist. Zwischen Angeboten liegen zehn Sekunden. Der erste fütternde Spieler baut die Bindung auf. Das Befehlsjournal verhindert doppelten Verbrauch bei Wiederholung, der Spielstand erhält den Fortschritt.
 - [x] 86 .NET-Tests bestanden. Der neue Test prüft Höhe, fehlendes Futter, Unruhe, Pause, Wiederholung, konkurrierende Angebote und den Neustart mit SQLite.
-- [ ] Kampf beim Grubenkrabbler.
+- [x] Kampf beim Grubenkrabbler. Er kündigt Gegenangriffe an und bleibt danach kurz offen für Treffer. Gesundheit erholt sich nach dem Rückzug. Der Sieg vergibt einmalig einen Krabblerpanzer. Füttern und Bindung bleiben möglich.
+- [x] 97 .NET-Tests und der Windows-Starttest bestanden. Geprüft sind Vorwarnung, Ausweichen, Trefferschaden, Gegenangriff und einmalige Beute.
 
 ## Wolfsbindung
 

@@ -193,7 +193,8 @@ public partial class Main : Node3D
             if (creature.Owner == 0 && Creatures.IsHuntable(creature.Species) && nearTarget == a)
                 animal += " · J/RB+Y: jagen";
             if (Creatures.IsLivestock(creature.Species)) animal += " · G/Y: versorgen · H/LB+Y: führen";
-            else if (creature.Species == Species.Crawler) animal += CrawlerFeedingStatus(a, creature);
+            else if (creature.Species == Species.Crawler) animal += creature.Mood is CrawlerMood.Windup or CrawlerMood.Recovering ? "" :
+                CrawlerFeedingStatus(a, creature) + (creature.Owner == 0 ? " · J/RB+Y: angreifen" : "");
             else if (creature.Species == Species.Wolf)
             {
                 if (creature.Owner == 0) animal += " · 6–8 m Abstand halten und stillstehen";

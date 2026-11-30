@@ -49,6 +49,8 @@ Vom Dorfspawn liegt der Eingang rund 32 Meter westlich und 52 Meter südlich. Ei
 
 In der Kammer lebt ein Grubenkrabbler. Baust du im Baumodus in seiner Nähe Erdreich oder Stein ab, läuft er in Richtung der Erschütterung. Fällt durch einen geöffneten Schacht Tageslicht auf ihn, sucht er einen dunkleren Platz. Wenn er ruht, kannst du ihm aus der Nähe mit **G / Y** ein Hühnerei anbieten. Vier Eier mit jeweils zehn Sekunden Pause bauen volles Vertrauen auf. Das HUD zeigt den Fortschritt.
 
+Du kannst die Begegnung auch als Kampf spielen. **J / RB halten + Y** greift in unmittelbarer Nähe an. Wenn der Krabbler ausholt, weiche etwa zwei Meter zur Seite aus. Greife im Erholungsfenster erneut an. Nach vier Treffern bleibt ein Krabblerpanzer zurück. Im Rückzug erholst du dich von Treffern.
+
 ## Tiefe Gruben und Tunnel
 
 Grabe mit Rechtsklick oder B stufenweise in einen Hang. Mit C oder Steuerkreuz links blendest du das Gelände oberhalb der Schnittebene aus. Bild auf/ab beziehungsweise Steuerkreuz hoch/runter verschieben die Ebene. Mit V oder dem rechten Stick gräbst du unter deinen Füßen.

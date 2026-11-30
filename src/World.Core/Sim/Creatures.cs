@@ -4,7 +4,7 @@ using World.Core.Voxel;
 namespace World.Core.Sim;
 
 public enum Species : byte { Chicken, Sheep, Deer, Wolf, Crawler }
-public enum CrawlerMood : byte { Resting, Investigating, AvoidingLight }
+public enum CrawlerMood : byte { Resting, Investigating, AvoidingLight, Windup, Recovering }
 
 /// <summary>
 /// One animal, persisted with the rest of <see cref="SimState"/>. The id never changes and is never
@@ -37,6 +37,9 @@ public sealed class CreatureRecord
     public bool PenResident { get; set; }
 
     public long BornTick { get; set; }
+    public int? CombatTarget { get; set; }
+    public Point StrikeAt { get; set; }
+    public long NextAttackTick { get; set; }
     public bool RaidReturning { get; set; }
     public int HuntHits { get; set; }
     public long NextFeedingTick { get; set; }
@@ -145,7 +148,7 @@ public static class Creatures
                     else Calm(w, c, everyOther: true);
                     break;
                 case Species.Crawler:
-                    CrawlerCave.Step(w, c);
+                    CrawlerCave.Step(w, c, activePlayers);
                     break;
                 case Species.Wolf:
                     if (w.Sim.WolfRaid?.Wolves.Contains(c.Id) == true) break;
@@ -358,10 +361,12 @@ public static class Creatures
         if (p == null) return EditError.UnknownActor;
         var c = w.Sim.Creatures.FirstOrDefault(x => x.Id == creatureId);
         if (c == null) return EditError.NoCreature;
-        if (!IsHuntable(c.Species) || c.Owner != null) return EditError.ProtectedAnimal;
+        if ((!IsHuntable(c.Species) && c.Species != Species.Crawler) || c.Owner != null) return EditError.ProtectedAnimal;
+        if (p.Health == 0) return EditError.HuntCooldown;
+        if (c.Species == Species.Crawler && c.Mood == CrawlerMood.Windup) return EditError.HuntCooldown;
 
         var origin = new Point(p.X, p.Z);
-        var animalY = w.StandHeight(c.Pos);
+        var animalY = c.Species == Species.Crawler ? CrawlerCave.FloorHeight(w.World.Generator) : w.StandHeight(c.Pos);
         if (Dist2(c.Pos, origin) > InteractReach * InteractReach || !SameLevel(w, p, animalY, 1))
             return EditError.OutOfReach;
         var dx = c.X - p.X;
@@ -372,6 +377,7 @@ public static class Creatures
             return EditError.OutOfReach;
         if (w.Tick < p.NextHuntTick) return EditError.HuntCooldown;
         p.NextHuntTick = w.Tick + 2;
+        if (c.Species == Species.Crawler) return CrawlerCave.Counterattack(w, p, c);
         if (++c.HuntHits < (c.Species == Species.Wolf ? 3 : 2))
         {
             c.Fleeing = FleeSteps;
