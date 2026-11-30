@@ -6,6 +6,7 @@ public enum CommandKind
     Place = 1,
     Interact = 2, // X is the creature ID.
     HerdAnimal = 3, // X is the creature ID.
+    HuntAnimal = 4, // X is the creature ID.
     LowerGround = 10,
     RaiseGround = 11,
     LevelGround = 12,

@@ -140,6 +140,56 @@ public class CreatureTests
     }
 
     [Fact]
+    public void Wildlife_ReproducesInPairsAndExtinctionSurvivesReload()
+    {
+        using var dir = new TempDir();
+        using var store = new SqliteWorldStore(dir.Db);
+        var w = store.LoadOrCreate(42);
+        var site = ValleySetup.StartingPoint(w);
+        var p = w.AddPlayer(1, "Alex", site);
+        foreach (var wolf in w.Sim.Creatures.Where(c => c.Species == Species.Wolf))
+            (wolf.X, wolf.Z, wolf.Home) = (site.X, site.Z, site);
+        w.Sim.Tick = WildlifePopulation.BirthInterval;
+        WildlifePopulation.Step(w);
+        Assert.Equal(3, w.Sim.Creatures.Count(c => c.Species == Species.Wolf));
+
+        var command = 0;
+        foreach (var wolf in w.Sim.Creatures.Where(c => c.Species == Species.Wolf).ToArray())
+        {
+            for (var hit = 0; hit < 3; hit++)
+            {
+                var strike = new Command(1, ++command, CommandKind.HuntAnimal, wolf.Id, 0, 0);
+                p.FeetY = w.StandHeight(site);
+                Assert.True(w.Apply(strike).Applied);
+                Assert.True(w.Apply(strike).Duplicate);
+                w.Sim.Tick += 2;
+            }
+        }
+        Assert.Equal(3, w.Inventories.Count(1, Block.WolfPelt));
+        store.Commit(w);
+        var restored = store.LoadOrCreate(42);
+        restored.Sim.Tick = 2 * WildlifePopulation.BirthInterval;
+        WildlifePopulation.Step(restored);
+        Assert.DoesNotContain(restored.Sim.Creatures, c => c.Species == Species.Wolf);
+    }
+
+    [Fact]
+    public void Wildlife_AJuvenileCannotRepopulateWithOneAdult()
+    {
+        var w = NewWorld();
+        var deer = w.Sim.Creatures.Where(c => c.Species == Species.Deer).ToArray();
+        w.Sim.Creatures.Remove(deer[2]);
+        (deer[1].X, deer[1].Z) = (deer[0].X, deer[0].Z);
+        deer[1].BornTick = 1;
+        w.Sim.Tick = WildlifePopulation.BirthInterval;
+        WildlifePopulation.Step(w);
+        Assert.Equal(2, w.Sim.Creatures.Count(c => c.Species == Species.Deer));
+        w.Sim.Tick += WildlifePopulation.BirthInterval;
+        WildlifePopulation.Step(w);
+        Assert.Equal(3, w.Sim.Creatures.Count(c => c.Species == Species.Deer));
+    }
+
+    [Fact]
     public void HungryWolf_CatchesASheep_AndTheSheepIsGone()
     {
         var w = NewWorld();

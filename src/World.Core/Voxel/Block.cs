@@ -20,6 +20,8 @@ public static class Block
     // Items: inventory only, never placed, never in a chunk.
     public const ushort Egg = 200;
     public const ushort Wool = 201;
+    public const ushort WolfPelt = 202;
+    public const ushort DeerHide = 203;
 
     public static bool IsTerrain(ushort b) => b is Stone or Dirt or Grass or Sand or Gravel;
 
@@ -33,7 +35,7 @@ public static class Block
     {
         Air => "Luft", Stone => "Stein", Dirt => "Erde", Grass => "Gras", Sand => "Sand", Water => "Wasser",
         Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", Brace => "Stütze", FallenLog => "Liegender Stamm",
-        Thatch => "Strohdach", Egg => "Ei", Wool => "Wolle", _ => $"Block {b}",
+        Thatch => "Strohdach", Egg => "Ei", Wool => "Wolle", WolfPelt => "Wolfspelz", DeerHide => "Rehfell", _ => $"Block {b}",
     };
 }
 

@@ -36,6 +36,8 @@ public sealed class CreatureRecord
     public bool Following { get; set; }
     public bool PenResident { get; set; }
 
+    public long BornTick { get; set; }
+    public int HuntHits { get; set; }
     public long NextFeedingTick { get; set; }
     public Point? NoiseTarget { get; set; }
     public CrawlerMood Mood { get; set; }
@@ -75,6 +77,7 @@ public static class Creatures
 
     public static ushort ProduceItem(Species s) => s == Species.Chicken ? Block.Egg : Block.Wool;
     public static int ProduceCap(Species s) => s == Species.Chicken ? 3 : 2;
+    public static bool IsHuntable(Species s) => s is Species.Deer or Species.Wolf;
     public static bool IsLivestock(Species s) => s is Species.Chicken or Species.Sheep;
     public static int Range(Species s) => s switch { Species.Chicken => 5, Species.Sheep => 10, Species.Deer => 14, _ => 25 };
 
@@ -343,6 +346,38 @@ public static class Creatures
             w.Inventories.Add(player, ProduceItem(c.Species), c.Produce);
             c.Produce = 0;
         }
+        return EditError.None;
+    }
+
+    internal static EditError Hunt(GameWorld w, int player, int creatureId)
+    {
+        var p = w.Player(player);
+        if (p == null) return EditError.UnknownActor;
+        var c = w.Sim.Creatures.FirstOrDefault(x => x.Id == creatureId);
+        if (c == null) return EditError.NoCreature;
+        if (!IsHuntable(c.Species) || c.Owner != null) return EditError.ProtectedAnimal;
+
+        var origin = new Point(p.X, p.Z);
+        var animalY = w.StandHeight(c.Pos);
+        if (Dist2(c.Pos, origin) > InteractReach * InteractReach || !SameLevel(w, p, animalY, 1))
+            return EditError.OutOfReach;
+        var dx = c.X - p.X;
+        var dz = c.Z - p.Z;
+        var dy = animalY - w.PlayerHeight(p) - 0.5;
+        if (VoxelRaycast.Cast(w.World, p.X + 0.5, w.PlayerHeight(p) + 1, p.Z + 0.5,
+                dx, dy, dz, Math.Sqrt(dx * dx + dy * dy + dz * dz)) != null)
+            return EditError.OutOfReach;
+        if (w.Tick < p.NextHuntTick) return EditError.HuntCooldown;
+        p.NextHuntTick = w.Tick + 2;
+        if (++c.HuntHits < (c.Species == Species.Wolf ? 3 : 2))
+        {
+            c.Fleeing = FleeSteps;
+            c.TrustSteps = 0;
+            return EditError.None;
+        }
+
+        w.Sim.Creatures.Remove(c);
+        w.Inventories.Add(player, c.Species == Species.Wolf ? Block.WolfPelt : Block.DeerHide, 1);
         return EditError.None;
     }
 

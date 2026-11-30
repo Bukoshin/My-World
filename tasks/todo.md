@@ -163,3 +163,12 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Wölfe gewöhnen sich bei 6–8 Metern Abstand an ruhige Spieler. Vor zu dichtem Annähern fliehen sie weiterhin.
 - [x] Bei voller Bindung folgt der Wolf auf H/LB+Y und jagt keine Nutztiere mehr. Der Server speichert Bindung und Führstatus über die vorhandenen Tierfelder.
 - [x] 87 .NET-Tests bestanden. Der neue Test prüft Vertrauensaufbau, Folgen, Warten und den Schutz von Nutztieren.
+
+## Lebende Siedlungen und Wildbestände
+
+- [x] Wilde Rehe und Wölfe bekommen Nachwuchs, wenn zwei erwachsene Tiere derselben Art nahe genug beieinander sind. Nachwuchs muss heranwachsen. Bei zu kleinem oder erloschenem Bestand gibt es keinen Ersatz aus dem Nichts.
+- [x] Die Jagd entnimmt einzelne Tiere aus dem gespeicherten Bestand. Felle gibt es pro Tier einmal. Gebundene Tiere sind geschützt.
+- [x] 89 .NET-Tests und der Windows-Starttest bestanden. Die Wildtier-Tests prüfen Nachwuchs, Reifegrenze, einmalige Fellausgabe und dauerhafte Ausrottung nach SQLite-Neustart.
+- [ ] Dorfbewohner merken sich wiederholte Begegnungen, gehen Partnerschaften ein und gründen Haushalte. Geburten und Heranwachsen werden gespeichert. Nahrung und Wohnraum begrenzen das Wachstum.
+- [ ] Wachsende Haushalte lösen neue Wohn- und Versorgungsbauten aus. Ein Ort steigt nach tatsächlichem Ausbau vom Dorf über die Siedlung zur Stadt auf. Bauflächen mit Spieleränderungen bleiben erhalten.
+- [ ] Wilde Rudel können bei Futterknappheit tatsächlich aus ihrem Bestand heraus Nutztiere und Siedlungen angreifen. Warnungen, Wachen und Befestigungen geben Bewohnern und Spielern Zeit zur Verteidigung. Ein erloschener Bestand erzeugt keine Angriffe.

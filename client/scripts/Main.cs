@@ -184,11 +184,14 @@ public partial class Main : Node3D
         UpdateCursor(out var hit);
         _hud.ShowAim(_placed && _rig.FirstPerson && !_rig.PointerReleased && !_hud.Typing);
         string? animal = null;
-        var nearby = _entities.NearestAnimal(_pos, 2.5f) ?? _entities.NearestAnimal(_pos, 8.5f, wildTrustOnly: true);
+        var nearTarget = _entities.NearestAnimal(_pos, 2.5f);
+        var nearby = nearTarget ?? _entities.NearestAnimal(_pos, 8.5f, wildTrustOnly: true);
         if (nearby is { } a)
         {
             var creature = _session.Creatures[a];
             animal = _entities.AnimalLabel(creature);
+            if (creature.Owner == 0 && Creatures.IsHuntable(creature.Species) && nearTarget == a)
+                animal += " · J/RB+Y: jagen";
             if (Creatures.IsLivestock(creature.Species)) animal += " · G/Y: versorgen · H/LB+Y: führen";
             else if (creature.Species == Species.Crawler) animal += CrawlerFeedingStatus(a, creature);
             else if (creature.Species == Species.Wolf)
@@ -219,9 +222,12 @@ public partial class Main : Node3D
         var interact = Input.IsActionJustPressed("interact");
         var herd = Input.IsActionJustPressed("herd_animal") ||
             (interact && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder));
-        if (!_rig.PointerReleased && (interact || herd) && _entities.NearestAnimal(_pos, 2.5f) is { } target)
+        var hunt = Input.IsActionJustPressed("hunt_animal") ||
+            (interact && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
+        if (!_rig.PointerReleased && (interact || herd || hunt) && _entities.NearestAnimal(_pos, 2.5f) is { } target)
         {
-            if (herd) _session.Herd(target);
+            if (hunt) _session.Hunt(target);
+            else if (herd) _session.Herd(target);
             else
             {
                 var id = _session.Interact(target);

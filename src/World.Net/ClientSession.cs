@@ -125,6 +125,8 @@ public sealed class ClientSession : IBlockReader, IDisposable
     }
 
     /// <summary>Claim an ownerless farm animal or collect from an own one; journaled like an edit.</summary>
+    public int Hunt(int creature) => Edit(CommandKind.HuntAnimal, new BlockPos(creature, 0, 0));
+
     public int Herd(int creature) => Edit(CommandKind.HerdAnimal, new BlockPos(creature, 0, 0));
 
     public int Interact(int creature) => Edit(CommandKind.Interact, new BlockPos(creature, 0, 0));

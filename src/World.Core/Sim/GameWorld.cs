@@ -133,6 +133,7 @@ public sealed class GameWorld
             CommandKind.Mine => TryMine(command.Player, target),
             CommandKind.Place => TryPlace(command.Player, target, command.Block),
             CommandKind.Interact => Creatures.Interact(this, command.Player, command.X),
+            CommandKind.HuntAnimal => Creatures.Hunt(this, command.Player, command.X),
             CommandKind.HerdAnimal => Creatures.Herd(this, command.Player, command.X),
             CommandKind.LowerGround or CommandKind.RaiseGround or CommandKind.LevelGround => ShapeGround(command, target.Column),
             CommandKind.LowerArea => ShapeArea(command with { Kind = CommandKind.LowerGround }, target.Column),
@@ -203,6 +204,7 @@ public sealed class GameWorld
         DiscoverDamage();
         Village.Plan();
         Creatures.Step(this, activePlayers);
+        WildlifePopulation.Step(this);
     }
 
     // ---- Edits: the only two ways a block changes. ----
