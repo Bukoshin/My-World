@@ -233,6 +233,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 ## Bewegung im Tal
 
 - [x] Springen, Knien und Rutschen mit Tastatur und Gamepad. Der Sprung ist an der Deckenhöhe begrenzt. Rutschen bremst und stoppt an einem Hindernis. Die Ego-Kamera folgt der Haltung.
-- [x] Sprunghöhe und Körperhaltung werden an andere LAN-Clients übertragen. Geländestufen und Durchgangshöhen folgen weiterhin der bestehenden Bewegungskollision.
+- [x] Sprunghöhe und Körperhaltung werden an andere LAN-Clients übertragen. Geländestufen folgen weiterhin der bestehenden Bewegungskollision.
 - [x] 118 .NET-Tests und Windows-Rauchtest bestanden. Der Windows-Test löst Springen, Knien und Rutschen aus und prüft ihre Wirkung.
 - [x] 119 .NET-Tests und Windows-Bewegungstest bestanden. Der UDP-Test prüft die sichtbare Haltung, Begrenzung der Sprunghöhe und unveränderte serverseitige Standhöhe.
+- [x] Kniend oder rutschend können Spieler einen Block hohe Durchgänge passieren. Unter einer niedrigen Decke bleibt die Figur unten. Der Server prüft dieselbe Durchgangshöhe wie der Client.
+- [x] 120 .NET-Tests und Windows-Bewegungstest bestanden. Der LAN-Test prüft den niedrigen Durchgang, blockiertes Aufstehen und die Rückkehr ins Freie.

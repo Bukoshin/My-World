@@ -250,7 +250,7 @@ public sealed class GameServer : IDisposable
         float dx = x - m.AnchorX, dz = z - m.AnchorZ, d = MathF.Sqrt(dx * dx + dz * dz);
         if (d > maxStep) { x = m.AnchorX + dx / d * maxStep; z = m.AnchorZ + dz / d * maxStep; PositionsClamped++; }
         var column = new Point((int)MathF.Floor(x), (int)MathF.Floor(z));
-        if (!World.TryStepPlayer(player, column)) { PositionsClamped++; return; }
+        if (!World.TryStepPlayer(player, column, lowProfile: pose != PlayerPose.Standing)) { PositionsClamped++; return; }
         (m.X, m.Z, m.Pose, m.JumpCm) = (x, z, pose, pose == PlayerPose.Standing ? jump : (byte)0);
     }
 

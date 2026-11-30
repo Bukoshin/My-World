@@ -37,7 +37,7 @@ public partial class Entities : Node3D
             seen.Add(id);
             Place(id, p.X, p.Z, delta, isPlayer: true, p.FeetY + p.JumpCm / 100f);
             var node = _figures[id].Node;
-            var height = p.Pose switch { PlayerPose.Sliding => 0.52f, PlayerPose.Kneeling => 0.68f, _ => 1f };
+            var height = p.Pose switch { PlayerPose.Sliding => 0.52f, PlayerPose.Kneeling => 0.57f, _ => 1f };
             node.Scale = node.Scale.Lerp(new Vector3(1, height, 1), 1f - Mathf.Exp(-18f * (float)delta));
         }
         foreach (var id in new List<int>(_figures.Keys))

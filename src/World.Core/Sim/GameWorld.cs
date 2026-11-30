@@ -109,14 +109,15 @@ public sealed class GameWorld
 
     public int PlayerHeight(PlayerState player) => player.FeetY ?? StandHeight(new Point(player.X, player.Z));
 
-    public bool TryStepPlayer(int id, Point to)
+    public bool TryStepPlayer(int id, Point to, bool lowProfile = false)
     {
         var player = Player(id) ?? throw new InvalidOperationException($"Unknown player {id}.");
-        if (player.X == to.X && player.Z == to.Z) return true;
         var fromY = PlayerHeight(player);
+        if (player.X == to.X && player.Z == to.Z)
+            return lowProfile || Walkability.CanStandAt(World, to.X, fromY, to.Z);
         var toY = fromY == Walkability.NoGround
             ? StandHeight(to)
-            : Walkability.StepHeight(World, to.X, to.Z, fromY);
+            : Walkability.StepHeight(World, to.X, to.Z, fromY, lowProfile);
         if (toY == Walkability.NoGround) return false;
         (player.X, player.Z, player.FeetY) = (to.X, to.Z, toY);
         return true;
@@ -365,6 +366,8 @@ public sealed class GameWorld
             var fromY = PlayerHeight(player);
             if (fromY == Walkability.NoGround) continue;
             var settled = Walkability.SettleHeight(World, column.X, column.Z, fromY);
+            if (settled == Walkability.NoGround)
+                settled = Walkability.SettleHeight(World, column.X, column.Z, fromY, lowProfile: true);
             if (settled != Walkability.NoGround) player.FeetY = settled;
         }
     }

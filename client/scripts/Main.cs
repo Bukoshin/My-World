@@ -310,7 +310,7 @@ public partial class Main : Node3D
         if (_placed) Walk((float)delta);
         var visualPosition = _pos + Vector3.Up * _jumpOffset;
         _avatar.Position = visualPosition;
-        _avatar.Scale = new Vector3(1, _slideTime > 0 ? 0.52f : _kneeling ? 0.68f : 1f, 1);
+        _avatar.Scale = new Vector3(1, _slideTime > 0 ? 0.52f : _kneeling ? 0.57f : 1f, 1);
         _rig.Target = visualPosition;
         _rig.UpdatePose();
         if (_smoke >= 0) Smoke(delta);
@@ -424,6 +424,9 @@ public partial class Main : Node3D
         var input = canMove ? Input.GetVector("move_left", "move_right", "move_forward", "move_back") : Vector2.Zero;
         var direction = input.Rotated(-_rig.Yaw);
         var moving = direction.LengthSquared() > 0.01f;
+        var canStand = Walkability.CanStandAt(_session, Mathf.FloorToInt(_pos.X), _feetY, Mathf.FloorToInt(_pos.Z));
+        if (_slideTime <= 0 && !canStand && Walkability.CanStandAt(_session, Mathf.FloorToInt(_pos.X), _feetY,
+                Mathf.FloorToInt(_pos.Z), lowProfile: true)) _kneeling = true;
         if (moving) _facing = direction.Normalized();
         var shoulder = Input.IsActionPressed("rotate_left") && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder);
         var padA = shoulder && Input.IsActionJustPressed("place_block");
@@ -433,7 +436,7 @@ public partial class Main : Node3D
         if (canMove)
         {
             if (_slideTime <= 0 && _jumpTime <= 0 && (Input.IsActionJustPressed("kneel") || (padB && !padSlide)))
-                _kneeling = !_kneeling;
+                _kneeling = !_kneeling || !canStand;
             if (_slideTime <= 0 && _jumpTime <= 0 && moving && (Input.IsActionJustPressed("slide") || padSlide))
             {
                 _slideTime = SlideDuration;
@@ -456,15 +459,21 @@ public partial class Main : Node3D
             if (!TryWalk(next) && !TryWalk(new Vector2(next.X, _pos.Z)))
                 TryWalk(new Vector2(_pos.X, next.Y));
         }
-        var h = Walkability.SettleHeight(_session, Mathf.FloorToInt(_pos.X), Mathf.FloorToInt(_pos.Z), _feetY);
+        var h = Walkability.SettleHeight(_session, Mathf.FloorToInt(_pos.X), Mathf.FloorToInt(_pos.Z), _feetY, lowProfile: _kneeling || _slideTime > 0);
         if (h != Walkability.NoGround) _feetY = h;
         _pos.Y = Mathf.Lerp(_pos.Y, _feetY, 1f - Mathf.Exp(-20f * dt));
         _jumpTime = Mathf.Max(0, _jumpTime - dt);
         var rise = Mathf.Sin(Mathf.Pi * (_jumpTime / JumpDuration)) * 0.85f;
         var headroom = Walkability.JumpClearance(_session, Mathf.FloorToInt(_pos.X), _feetY, Mathf.FloorToInt(_pos.Z));
         _jumpOffset = Mathf.Clamp(rise, 0, headroom);
-        _rig.EyeHeight = Mathf.Lerp(_rig.EyeHeight, _slideTime > 0 ? 0.75f : _kneeling ? 1.05f : 1.65f,
+        _rig.EyeHeight = Mathf.Lerp(_rig.EyeHeight, _slideTime > 0 ? 0.75f : _kneeling ? 0.82f : 1.65f,
             1f - Mathf.Exp(-22f * dt));
+        if (!Walkability.CanStandAt(_session, Mathf.FloorToInt(_pos.X), _feetY, Mathf.FloorToInt(_pos.Z)))
+        {
+            if (_slideTime <= 0 && Walkability.CanStandAt(_session, Mathf.FloorToInt(_pos.X), _feetY,
+                    Mathf.FloorToInt(_pos.Z), lowProfile: true)) _kneeling = true;
+            _rig.EyeHeight = Mathf.Min(0.85f, _rig.EyeHeight);
+        }
 
         _sendTimer -= dt;
         if (_sendTimer <= 0)
@@ -480,7 +489,7 @@ public partial class Main : Node3D
         int x = Mathf.FloorToInt(next.X), z = Mathf.FloorToInt(next.Y);
         if (x != Mathf.FloorToInt(_pos.X) || z != Mathf.FloorToInt(_pos.Z))
         {
-            var height = Walkability.StepHeight(_session, x, z, _feetY);
+            var height = Walkability.StepHeight(_session, x, z, _feetY, lowProfile: _kneeling || _slideTime > 0);
             if (height == Walkability.NoGround) return false;
             _feetY = height;
         }

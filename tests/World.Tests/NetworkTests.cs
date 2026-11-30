@@ -75,6 +75,34 @@ public sealed class NetFixture : IDisposable
 public class NetworkTests
 {
     [Fact]
+    public void LanMovementRequiresLowPoseToEnterOneBlockPassage()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var a = f.Join(1, "Alex");
+        var w = f.Server.World;
+        var p = w.Player(1)!;
+        var feet = w.PlayerHeight(p);
+        var x = p.X;
+        var z = p.Z;
+        w.World.SetBlock(x + 1, feet - 1, z, Block.Stone);
+        w.World.SetBlock(x + 1, feet, z, Block.Air);
+        w.World.SetBlock(x + 1, feet + 1, z, Block.Stone);
+
+        a.Move(x + 1.25f, z + 0.5f);
+        f.Run(ticks: 10);
+        Assert.Equal(x, p.X);
+
+        a.Move(x + 1.25f, z + 0.5f, PlayerPose.Kneeling);
+        f.Run(until: () => p.X == x + 1);
+        Assert.Equal(feet, w.PlayerHeight(p));
+        Assert.False(w.TryStepPlayer(1, new Point(x + 1, z)));
+
+        a.Move(x + 0.5f, z + 0.5f, PlayerPose.Sliding);
+        f.Run(until: () => p.X == x);
+        Assert.True(w.TryStepPlayer(1, new Point(x, z)));
+    }
+
+    [Fact]
     public void LanPeersSeePoseAndJumpWithoutChangingGroundHeight()
     {
         using var f = new NetFixture(stepEvery: 1_000_000);

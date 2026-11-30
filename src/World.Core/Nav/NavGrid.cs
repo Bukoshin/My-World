@@ -25,27 +25,27 @@ public static class Walkability
         return NoGround;
     }
 
-    public static bool CanStandAt(IBlockReader world, int x, int y, int z) =>
+    public static bool CanStandAt(IBlockReader world, int x, int y, int z, bool lowProfile = false) =>
         y > 0 && VoxelWorld.InBounds(x, y + 1, z) &&
         IsFloor(world.GetBlock(x, y - 1, z)) &&
-        world.GetBlock(x, y, z) == Block.Air && world.GetBlock(x, y + 1, z) == Block.Air;
+        world.GetBlock(x, y, z) == Block.Air && (lowProfile || world.GetBlock(x, y + 1, z) == Block.Air);
 
     public static float JumpClearance(IBlockReader world, int x, int y, int z) =>
         world.GetBlock(x, y + 2, z) == Block.Air ? 0.85f : 0.25f;
 
-    public static int StepHeight(IBlockReader world, int x, int z, int fromY)
+    public static int StepHeight(IBlockReader world, int x, int z, int fromY, bool lowProfile = false)
     {
-        if (CanStandAt(world, x, fromY, z)) return fromY;
-        if (CanStandAt(world, x, fromY - 1, z)) return fromY - 1;
-        return CanStandAt(world, x, fromY + 1, z) ? fromY + 1 : NoGround;
+        if (CanStandAt(world, x, fromY, z, lowProfile)) return fromY;
+        if (CanStandAt(world, x, fromY - 1, z, lowProfile)) return fromY - 1;
+        return CanStandAt(world, x, fromY + 1, z, lowProfile) ? fromY + 1 : NoGround;
     }
 
-    public static int SettleHeight(IBlockReader world, int x, int z, int fromY)
+    public static int SettleHeight(IBlockReader world, int x, int z, int fromY, bool lowProfile = false)
     {
-        if (CanStandAt(world, x, fromY + 1, z)) return fromY + 1;
+        if (CanStandAt(world, x, fromY + 1, z, lowProfile)) return fromY + 1;
         for (var y = fromY; y > 0; y--)
         {
-            if (CanStandAt(world, x, y, z)) return y;
+            if (CanStandAt(world, x, y, z, lowProfile)) return y;
             if (world.GetBlock(x, y, z) is not Block.Air) break;
         }
         return NoGround;
