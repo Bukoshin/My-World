@@ -271,3 +271,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Spielfiguren, Dorfbewohner, Tiere und Monster haben Zeichnungen für Vorder-, Seiten- und Rückenansicht. Die Seite wird für links und rechts gespiegelt. Die sichtbare Ansicht folgt Bewegungsrichtung und Kamera. Windows-Starttest prüft die Richtungswahl und lädt alle Ansichten für Kreaturen sowie die Ansichten für alle spielbaren Völker. Sichtprüfung im Spielfenster steht aus.
 
 - [x] Gras, Boden, Holz, Bretter und Strohdächer mit eigenen Oberflächenmustern. Neu gezeichnete Figuren mit korrigierten Proportionen in allen Ansichten. Ein gerendertes Testbild zeigte zu dichten Nebel in 2,5D. Die Nebeldichte wurde daraufhin gesenkt. Der anschließende Windows-Starttest bestand.
+
+- [x] Sichtpruefung des Windows-Builds a4aa60b am Dorfstart mit D3D12 auf Intel Iris Xe. Figurensprites und die getrennten Muster fuer Gras, Bretter und Strohdach sind bei reduziertem Nebel sichtbar. Die kurze Aufnahme lief bis zum geplanten Ende. Die Aufnahme ist keine FPS-Messung.
