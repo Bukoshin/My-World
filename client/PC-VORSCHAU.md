@@ -47,6 +47,8 @@ Bei freiem Gelände werden Übergänge von einer Höhenstufe als schräge Fläch
 
 Vom Dorfspawn liegt der Eingang rund 32 Meter westlich und 52 Meter südlich. Eine offene, drei Meter breite Rampe führt über Stufen in die Felskammer. Über denselben Weg kommst du zurück. Die Höhle wird in älteren Spielständen einmalig angelegt, wenn der Bereich frei ist.
 
+In der Kammer lebt ein Grubenkrabbler. Baust du im Baumodus in seiner Nähe Erdreich oder Stein ab, läuft er in Richtung der Erschütterung. Fällt durch einen geöffneten Schacht Tageslicht auf ihn, sucht er einen dunkleren Platz.
+
 ## Tiefe Gruben und Tunnel
 
 Grabe mit Rechtsklick oder B stufenweise in einen Hang. Mit C oder Steuerkreuz links blendest du das Gelände oberhalb der Schnittebene aus. Bild auf/ab beziehungsweise Steuerkreuz hoch/runter verschieben die Ebene. Mit V oder dem rechten Stick gräbst du unter deinen Füßen.

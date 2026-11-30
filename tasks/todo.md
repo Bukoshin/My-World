@@ -152,4 +152,6 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Eine offene, drei Meter breite Rampe führt acht Höhenstufen in die Kammer. Die Höhle wird einmalig angelegt. Beim Laden älterer Spielstände bleiben bearbeitete Eingänge und belegte Flächen erhalten.
 - [x] Die Tests prüfen Einstieg, Abstieg, Kammer und Aufstieg auf drei Welt-Seeds. Der erste Testlauf zeigte zwei Fehler in den Testannahmen. Die Kammerdecke darf natürliches Erdreich enthalten und der Altstand-Test braucht gespeicherte Welt-Metadaten.
 - [x] 83 .NET-Tests, Windows-Export und Starttest bestanden.
-- [ ] Grubenkrabbler mit Reaktion auf Geräusche und Licht.
+- [x] Grubenkrabbler reagiert auf den Abbau von Erdreich und Stein und meidet direktes Tageslicht. Zwei LAN-Clients sehen ihn auf derselben Höhe in der Kammer. Nach einem Neustart bleibt genau ein Exemplar erhalten.
+- [x] 85 .NET-Tests bestanden. Beim ersten Windows-Export führte eine versehentlich auf NPC-Beschriftungen angewandte Änderung zu einem Kompilierfehler. Die Tiefenprüfung wurde auf die Beschriftung des Krabblers begrenzt.
+- [ ] Kampf und Vertrauensaufbau beim Grubenkrabbler.

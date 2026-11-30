@@ -1,9 +1,10 @@
+using World.Core.Nav;
 using World.Core.Voxel;
 
 namespace World.Core.Sim;
 
 /// <summary>A starter cave on the southwest hillside, added once without changing terrain generation.</summary>
-internal static class CrawlerCave
+public static class CrawlerCave
 {
     private const int RampLength = 8;
     private const int ChamberDepth = 7;
@@ -12,6 +13,77 @@ internal static class CrawlerCave
     {
         var village = ValleySetup.VillageCenter(generator);
         return new Point(village.X - 32, village.Z + 52);
+    }
+
+    public static int FloorHeight(ValleyGenerator generator)
+    {
+        var entrance = Entrance(generator);
+        return generator.SurfaceHeight(entrance.X, entrance.Z - 1) - RampLength + 1;
+    }
+
+    private static Point ChamberCenter(ValleyGenerator generator)
+    {
+        var entrance = Entrance(generator);
+        return entrance with { Z = entrance.Z + RampLength + ChamberDepth / 2 };
+    }
+
+    internal static bool SeedCreature(GameWorld w)
+    {
+        if (!w.Sim.CrawlerCaveBuilt || w.Sim.CrawlerSeeded) return false;
+        w.Sim.CrawlerSeeded = true;
+        var center = ChamberCenter(w.World.Generator);
+        if (Walkability.CanStandAt(w.World, center.X, FloorHeight(w.World.Generator), center.Z))
+            w.Sim.Creatures.Add(new CreatureRecord
+            {
+                Id = w.Sim.NextCreatureId++, Species = Species.Crawler,
+                Home = center, X = center.X, Z = center.Z,
+            });
+        return true;
+    }
+
+    internal static void HearExcavation(GameWorld w, BlockPos edit)
+    {
+        if (!w.Sim.CrawlerSeeded || Math.Abs(edit.Y - FloorHeight(w.World.Generator)) > 2) return;
+        var center = ChamberCenter(w.World.Generator);
+        var target = new Point(Math.Clamp(edit.X, center.X - 3, center.X + 3),
+                               Math.Clamp(edit.Z, center.Z - 3, center.Z + 3));
+        foreach (var crawler in w.Sim.Creatures.Where(c => c.Species == Species.Crawler))
+        {
+            if (crawler.Pos.Chebyshev(edit.Column) > 7) continue;
+            crawler.NoiseTarget = target;
+            crawler.Timer = 12;
+        }
+    }
+
+    internal static void Step(GameWorld w, CreatureRecord crawler)
+    {
+        var y = FloorHeight(w.World.Generator);
+        var at = crawler.Pos;
+        var options = new Point[] { new(at.X - 1, at.Z), new(at.X + 1, at.Z),
+                                    new(at.X, at.Z - 1), new(at.X, at.Z + 1) };
+        var dark = options.Where(p => p.Chebyshev(crawler.Home) <= 3 &&
+            Walkability.CanStandAt(w.World, p.X, y, p.Z) && !Daylight(w.World, p, y)).ToArray();
+        if (Daylight(w.World, at, y))
+        {
+            crawler.Mood = CrawlerMood.AvoidingLight;
+            if (dark.Length > 0) (crawler.X, crawler.Z) = (dark[0].X, dark[0].Z);
+        }
+        else if (crawler.Timer > 0 && crawler.NoiseTarget is { } noise)
+        {
+            crawler.Mood = CrawlerMood.Investigating;
+            var next = dark.Append(at).OrderBy(p => p.Manhattan(noise)).First();
+            (crawler.X, crawler.Z) = (next.X, next.Z);
+        }
+        else crawler.Mood = CrawlerMood.Resting;
+
+        if (crawler.Timer > 0 && --crawler.Timer == 0) crawler.NoiseTarget = null;
+    }
+
+    private static bool Daylight(VoxelWorld world, Point p, int feetY)
+    {
+        for (var y = feetY + 2; y < VoxelWorld.SizeY; y++)
+            if (Block.IsOpaque(world.GetBlock(p.X, y, p.Z))) return false;
+        return true;
     }
 
     internal static bool Seed(GameWorld w)

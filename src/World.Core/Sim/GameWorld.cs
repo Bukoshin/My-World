@@ -73,6 +73,7 @@ public sealed class GameWorld
         AnimalPen.Seed(game);
         AnimalPen.SeedShelter(game);
         CrawlerCave.Seed(game);
+        CrawlerCave.SeedCreature(game);
         ValleySetup.Populate(game);
         return game;
     }
@@ -326,6 +327,8 @@ public sealed class GameWorld
 
     private void AfterEdit(int actor, BlockPos p, ushort before, ushort after)
     {
+        if (actor > Stockpile && actor < FirstNpcId && after == Block.Air && Block.IsTerrain(before))
+            CrawlerCave.HearExcavation(this, p);
         Nav.UpdateColumn(p.Column);
         foreach (var npc in Sim.Npcs)
         {

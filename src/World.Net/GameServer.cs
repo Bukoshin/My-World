@@ -316,6 +316,8 @@ public sealed class GameServer : IDisposable
             _w.Put(a.Id); _w.Put((byte)a.Species); _w.Put((short)a.X); _w.Put((short)a.Z);
             _w.Put(a.Owner ?? 0); _w.Put((byte)a.Bond); _w.Put((byte)a.Produce);
             _w.Put(a.Following); _w.Put(a.PenResident);
+            _w.Put((short)(a.Species == Species.Crawler ? CrawlerCave.FloorHeight(World.World.Generator) : 0));
+            _w.Put((byte)a.Mood);
         }
         c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }

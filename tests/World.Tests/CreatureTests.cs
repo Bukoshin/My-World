@@ -216,7 +216,7 @@ public class CreatureTests
             var hen = w.Sim.Creatures.Single(c => c.Id == henId);
             Assert.Equal(1, hen.Owner);
             Assert.Equal(Creatures.ClaimBond, hen.Bond);
-            Assert.Equal(13, w.Sim.Creatures.Count);
+            Assert.Equal(14, w.Sim.Creatures.Count);
             for (var t = 0; t < 100; t++) w.Step();
             Assert.Equal(hashAfter, StateCodec.Hash(w));
         }
@@ -302,6 +302,48 @@ public class CreatureTests
         Assert.True(AnimalPen.IsIntact(f.Server.World));
         Assert.True(saved.PenResident);
         Assert.Equal(home, saved.Home);
+    }
+
+    [Fact]
+    public void Crawler_FollowsExcavationNoiseAndAvoidsDaylight()
+    {
+        var w = NewWorld();
+        var crawler = First(w, Species.Crawler);
+        var start = crawler.Pos;
+        var y = CrawlerCave.FloorHeight(w.World.Generator);
+        var p = w.AddPlayer(1, "Alex", start with { X = start.X + 2 });
+        p.FeetY = y;
+        var wall = new BlockPos(start.X + 4, y, start.Z);
+        Assert.True(w.Apply(new Command(1, 1, CommandKind.Mine, wall.X, wall.Y, wall.Z)).Applied);
+        w.Step();
+        Assert.Equal(CrawlerMood.Investigating, crawler.Mood);
+        Assert.Equal(start.X + 1, crawler.X);
+        var lit = crawler.Pos;
+        for (var blockY = y + 2; blockY < VoxelWorld.SizeY; blockY++)
+            w.World.SetBlock(lit.X, blockY, lit.Z, Block.Air);
+        w.Step();
+        Assert.Equal(CrawlerMood.AvoidingLight, crawler.Mood);
+        Assert.NotEqual(lit, crawler.Pos);
+        Assert.True(Walkability.CanStandAt(w.World, crawler.X, y, crawler.Z));
+    }
+
+    [Fact]
+    public void Crawler_LanClientsSeeUndergroundHeightAndOneInstanceAfterRestart()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var a = f.Join(1, "Alex");
+        var b = f.Join(2, "Bea");
+        var w = f.Server.World;
+        var crawler = First(w, Species.Crawler);
+        var y = CrawlerCave.FloorHeight(w.World.Generator);
+        foreach (var p in w.Sim.Players)
+            (p.X, p.Z, p.FeetY) = (crawler.X, crawler.Z, y);
+        f.Run(until: () => a.Creatures.ContainsKey(crawler.Id) && b.Creatures.ContainsKey(crawler.Id));
+        Assert.Equal((short)y, a.Creatures[crawler.Id].FeetY);
+        Assert.Equal(a.Creatures[crawler.Id], b.Creatures[crawler.Id]);
+        f.Store.Commit(w);
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        Assert.Equal(crawler.Id, Assert.Single(f.Server.World.Sim.Creatures, c => c.Species == Species.Crawler).Id);
     }
 
     [Theory]

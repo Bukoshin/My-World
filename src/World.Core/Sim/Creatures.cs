@@ -3,7 +3,8 @@ using World.Core.Voxel;
 
 namespace World.Core.Sim;
 
-public enum Species : byte { Chicken, Sheep, Deer, Wolf }
+public enum Species : byte { Chicken, Sheep, Deer, Wolf, Crawler }
+public enum CrawlerMood : byte { Resting, Investigating, AvoidingLight }
 
 /// <summary>
 /// One animal, persisted with the rest of <see cref="SimState"/>. The id never changes and is never
@@ -34,6 +35,9 @@ public sealed class CreatureRecord
 
     public bool Following { get; set; }
     public bool PenResident { get; set; }
+
+    public Point? NoiseTarget { get; set; }
+    public CrawlerMood Mood { get; set; }
 
     public Point Pos => new(X, Z);
 }
@@ -75,7 +79,7 @@ public static class Creatures
 
     public static string Name(Species s) => s switch
     {
-        Species.Chicken => "Huhn", Species.Sheep => "Schaf", Species.Deer => "Reh", _ => "Wolf",
+        Species.Chicken => "Huhn", Species.Sheep => "Schaf", Species.Deer => "Reh", Species.Crawler => "Grubenkrabbler", _ => "Wolf",
     };
 
     /// <summary>The first package: four chickens in the yard, four sheep on the east pasture, three deer at the forest edge, two wolves.</summary>
@@ -134,6 +138,9 @@ public static class Creatures
                     if (ObserveDeer(w, c, activePlayers)) break;
                     if (Threat(w, c) is { } t) Flee(w, c, t);
                     else Calm(w, c, everyOther: true);
+                    break;
+                case Species.Crawler:
+                    CrawlerCave.Step(w, c);
                     break;
                 case Species.Wolf:
                     Wolf(w, c, safePen);

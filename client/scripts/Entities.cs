@@ -38,7 +38,7 @@ public partial class Entities : Node3D
         foreach (var (id, a) in _session.Creatures)
         {
             if (!_animals.TryGetValue(id, out var f)) f = _animals[id] = CreateAnimal(a.Species);
-            var h = Walkability.StandHeight(_session, a.X, a.Z);
+            var h = a.FeetY > 0 ? a.FeetY : Walkability.StandHeight(_session, a.X, a.Z);
             var target = new Vector3(a.X + 0.5f, h < 1 ? f.Node.Position.Y : h, a.Z + 0.5f);
             f.Node.Position = f.Node.Position.DistanceTo(target) > 6 ? target : f.Node.Position.Lerp(target, 1f - Mathf.Exp(-6f * (float)delta));
             f.Label.Text = AnimalLabel(a);
@@ -59,6 +59,7 @@ public partial class Entities : Node3D
         foreach (var (id, a) in _session.Creatures)
         {
             if (species != null && a.Species != species) continue;
+            if (a.FeetY > 0 && Mathf.Abs(a.FeetY - at.Y) > 2) continue;
             var d = new Vector2(a.X + 0.5f - at.X, a.Z + 0.5f - at.Z).Length();
             if (d <= bestD) { best = id; bestD = d; }
         }
@@ -68,6 +69,12 @@ public partial class Entities : Node3D
     public string AnimalLabel(CreatureView a)
     {
         var text = Creatures.Name(a.Species);
+        if (a.Species == Species.Crawler) return a.Mood switch
+        {
+            CrawlerMood.Investigating => text + " · folgt dem Geräusch",
+            CrawlerMood.AvoidingLight => text + " · weicht vor Licht zurück",
+            _ => text + " · ruht",
+        };
         if (a.Species == Species.Deer)
             return a.Owner == 0 ? $"Reh · Vertrauen {a.Bond}%" : "Reh · vertraut " +
                 (a.Owner == _session.PlayerId ? "dir" : _session.Names.GetValueOrDefault(a.Owner).Name ?? "einem anderen Spieler");
@@ -86,6 +93,7 @@ public partial class Entities : Node3D
         {
             Species.Chicken => (new Vector3(0.35f, 0.4f, 0.45f), new Color(0.95f, 0.95f, 0.9f)),
             Species.Sheep => (new Vector3(0.6f, 0.7f, 1.0f), new Color(0.85f, 0.85f, 0.8f)),
+            Species.Crawler => (new Vector3(0.9f, 0.35f, 0.8f), new Color(0.43f, 0.28f, 0.18f)),
             Species.Deer => (new Vector3(0.45f, 1.1f, 1.1f), new Color(0.6f, 0.4f, 0.25f)),
             _ => (new Vector3(0.45f, 0.8f, 1.2f), new Color(0.35f, 0.35f, 0.38f)),
         };
@@ -95,10 +103,25 @@ public partial class Entities : Node3D
             Mesh = new BoxMesh { Size = size }, Position = new Vector3(0, size.Y / 2, 0),
             MaterialOverride = new StandardMaterial3D { AlbedoColor = color },
         });
+        if (s == Species.Crawler)
+        {
+            var chitin = new StandardMaterial3D { AlbedoColor = new Color(0.22f, 0.13f, 0.09f) };
+            foreach (var side in new[] { -1, 1 })
+            foreach (var z in new[] { -0.25f, 0f, 0.25f })
+            {
+                node.AddChild(new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(0.35f, 0.09f, 0.11f) },
+                    Position = new Vector3(side * 0.50f, 0.09f, z),
+                    RotationDegrees = new Vector3(0, 0, side * -18),
+                    MaterialOverride = chitin,
+                });
+            }
+        }
         var label = new Label3D
         {
             Position = new Vector3(0, size.Y + 0.5f, 0), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-            FontSize = 40, PixelSize = 0.01f, NoDepthTest = true,
+            FontSize = 40, PixelSize = 0.01f, NoDepthTest = s != Species.Crawler,
         };
         node.AddChild(label);
         AddChild(node);
