@@ -16,7 +16,7 @@ public partial class WorldView : Node3D
 
     private readonly Dictionary<ChunkPos, (MeshInstance3D Opaque, MeshInstance3D Water)> _nodes = new();
     private readonly HashSet<ChunkPos> _dirty = new();
-    private StandardMaterial3D _material = null!;
+    private ShaderMaterial _material = null!;
     private StandardMaterial3D _waterMaterial = null!;
     private ClientSession? _session;
     private int _cutY = GreedyMesher.NoCut;
@@ -33,7 +33,7 @@ public partial class WorldView : Node3D
 
     public override void _Ready()
     {
-        _material = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 1f };
+        _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://art/valley_surfaces.gdshader") };
         _waterMaterial = new StandardMaterial3D
         {
             VertexColorUseAsAlbedo = true, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
@@ -154,23 +154,39 @@ public partial class WorldView : Node3D
         var vertices = new Vector3[count];
         var normals = new Vector3[count];
         var colors = new Color[count];
+        var styles = material is ShaderMaterial ? new Vector2[count] : null;
         for (var i = 0; i < count; i++)
         {
             vertices[i] = new Vector3(data.Positions[i * 3], data.Positions[i * 3 + 1], data.Positions[i * 3 + 2]);
             normals[i] = new Vector3(data.Normals[i * 3], data.Normals[i * 3 + 1], data.Normals[i * 3 + 2]);
-            colors[i] = ColorOf(data.BlockIds[i]);
+            var block = data.BlockIds[i];
+            colors[i] = ColorOf(block);
+            if (styles != null) styles[i] = new Vector2(SurfaceStyle(block, normals[i]), 0);
         }
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = vertices;
         arrays[(int)Mesh.ArrayType.Normal] = normals;
         arrays[(int)Mesh.ArrayType.Color] = colors;
+        if (styles != null) arrays[(int)Mesh.ArrayType.TexUV2] = styles;
         arrays[(int)Mesh.ArrayType.Index] = data.Indices.ToArray();
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         mesh.SurfaceSetMaterial(0, material);
         return mesh;
     }
+
+    // Values match the surface styles in valley_surfaces.gdshader.
+    private static int SurfaceStyle(ushort block, Vector3 normal) => block switch
+    {
+        Block.Grass when normal.Y > 0.5f => 1,
+        Block.Dirt or Block.Stone or Block.Sand or Block.Gravel => 2,
+        Block.Planks or Block.Brace => 3,
+        Block.Thatch => 4,
+        Block.Log or Block.FallenLog => 5,
+        Block.Leaves => 1,
+        _ => 0,
+    };
 
     public static Color ColorOf(ushort block) => block switch
     {

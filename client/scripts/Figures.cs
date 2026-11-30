@@ -46,55 +46,67 @@ public static class Figures
             People.Catfolk => skin.Lerp(new Color("#d29961"), 0.45f),
             _ => skin,
         };
-        var feature = people switch
+        var skinColor = "#" + skin.ToHtml(false);
+        var shadow = "#" + cloth.Darkened(0.30f).ToHtml(false);
+        var fabric = "#" + cloth.ToHtml(false);
+        var broad = people is People.Dwarf or People.Orc ? 3 : 0;
+        var shoulders = 27 - broad;
+        var head = view == SpriteView.Side
+            ? "M32 24l5-5h10l5 6-1 12-6 5H36l-3-4-1-4-4-2 4-4z"
+            : "M31 24l5-5h8l5 5v10l-3 6-6 3-6-3-3-6z";
+        var features = (people, view) switch
         {
-            People.Catfolk => $"""<path fill="#{skin.ToHtml(false)}" d="M25 29 24 6l12 12h10L57 6l-1 25zM53 73q16 4 16-14l5 2q2 25-22 20z"/>""",
-            People.Elf => $"""<path fill="#{skin.ToHtml(false)}" d="m27 28-14-10 5 15 11 4zm26 0 14-10-5 15-11 4z"/>""",
+            (People.Catfolk, SpriteView.Side) => $"<path fill='{skinColor}' d='m38 24 1-13 9 10 5 4zm10 54q15 0 16-14l4 1q-2 20-20 18z'/>",
+            (People.Catfolk, _) => $"<path fill='{skinColor}' d='m31 28-2-15 9 9h4l9-9-2 15z'/>",
+            (People.Elf, SpriteView.Side) => $"<path fill='{skinColor}' d='m43 32 13-7-7 11z'/>",
+            (People.Elf, _) => $"<path fill='{skinColor}' d='m33 31-9-6 4 9 5 2zm14 0 9-6-4 9-5 2z'/>",
             _ => "",
         };
-        var face = people switch
-        {
-            People.Dwarf => """<path fill="#704736" d="m24 37 10 5 6-2 6 2 10-5-3 19-13 9-13-9z"/>""",
-            People.Orc => """<path fill="#f3e5bf" d="m29 42 1-10 6 8zm22 0-1-10-6 8z"/>""",
-            People.Catfolk => """<path fill="#594339" d="m37 36 3 3 3-3-3-2z"/>""",
-            _ => "",
-        };
-        var shoulder = people is People.Dwarf or People.Orc ? 14 : people == People.Elf ? 22 : 18;
-        var pose = view switch
-        {
-            SpriteView.Side => $"""
-                <path fill="#39313a" d="M37 67h15l-1 20 4 2v3H43l-4-15-6 15H21v-4l8-5z"/>
-                <path fill="#{cloth.ToHtml(false)}" d="m31 44 14-3 10 9 2 21H29l2-14-6 13-7-4z"/>
-                <path fill="#{cloth.Darkened(0.35f).ToHtml(false)}" d="M39 48h9l3 15-6 10-7-4 4-9z"/>
-                <path fill="#{skin.ToHtml(false)}" d="m28 22 9-7 12 3 6 11-6 14H34l-8-6 3-6-6-2z"/>
-                <path fill="#493633" d="m28 24 3-10 14-3 9 8 2 10-7 12-4-13-5-7zM29 27h5v3h-5z"/>
-                """,
-            SpriteView.Back => $"""
-                <path fill="#39313a" d="M25 67h30l-1 20 4 5H43l-3-15-3 15H22l4-5z"/>
-                <path fill="#{cloth.ToHtml(false)}" d="m{shoulder} 48 14-7h16l{62 - shoulder} 7 4 23-8 4-6-13 2 13H24l2-13-6 13-8-4z"/>
-                <path fill="#{cloth.Darkened(0.35f).ToHtml(false)}" d="m29 43 11 8 11-8-4 23H33zM25 69h30v4H25z"/>
-                <path fill="#493633" d="m25 23 8-11h14l8 11-3 16-6 6H34l-6-6z"/>
-                """,
-            _ => "",
-        };
-        var svg = view == SpriteView.Front ? $"""
-            <svg xmlns="http://www.w3.org/2000/svg" width="80" height="96" viewBox="0 0 80 96">
-              {feature}
-              <g stroke="#352b28" stroke-width="1.7" stroke-linejoin="round">
-              <path fill="#39313a" d="M25 69h30l-1 17 4 2v4H43l-3-14-3 14H22v-4l4-2z"/>
-              <path fill="#{cloth.Darkened(0.35f).ToHtml(false)}" d="M{shoulder} 48 32 41h16l{48 - shoulder} 7 4 24-9 5-5-15 2 14H23l2-14-5 15-9-5z"/>
-              <path fill="#{cloth.ToHtml(false)}" d="m25 50 11-7h8l11 7-3 17H28z"/>
-              <path fill="#cfad78" d="M26 67h28v5H26zm11-1h6v7h-6z"/>
-              <path fill="#{skin.ToHtml(false)}" d="m25 25 6-10h18l6 10-2 14-7 7H34l-7-7z"/>
-              <path fill="#493633" d="M25 27v-8l7-7h16l7 7v7l-6-4-7 2-9-4zM30 30h5v3h-5zm15 0h5v3h-5z"/>
-              {face}
-              </g>
-            </svg>
+
+        var body = view == SpriteView.Side ? $"""
+            <path fill="#433939" d="M37 67h12l-2 13 3 12H39l-2-14-6 14H20l1-5 7-3z"/>
+            <path fill="{fabric}" d="M36 42h10l7 6-2 14 2 9H33l2-12-3-11z"/>
+            <path fill="{shadow}" d="m43 46 7 3 1 10-6 11-5-3 5-10z"/>
+            <path fill="{skinColor}" d="m44 65 4 2-1 6-4 2-3-3z"/>
+            <path fill="#92724d" d="m34 64 12 1-1 4-11-1z"/>
             """ : $"""
+            <path fill="#433939" d="M30 66h20l-1 21 3 5H42l-2-17-2 17H28l3-5z"/>
+            <path fill="{shadow}" d="M{shoulders} 47l5-4h16l{32 - shoulders} 4 4 18-6 2-4-12H29l-4 12-6-2z"/>
+            <path fill="{skinColor}" d="m21 64 5 1-1 8-4 1-2-4zm33 1 5-1 2 6-2 4-4-1z"/>
+            <path fill="{fabric}" d="m32 43 4-2 4 4 4-4 4 2 2 12-2 9 3 7H29l3-7-2-9z"/>
+            <path fill="#92724d" d="M31 63h18v5H31z"/>
+            {(view == SpriteView.Front ? "<path fill='#d4b379' d='M38 63h5v5h-5z'/>" :
+                "<path fill='#554635' d='m35 45 4 1 7 17-3 2z'/>")}
+            """;
+
+        var hair = look switch { 1 => "#533c32", 2 => "#2e2728", 3 => "#8b6045", _ => "#493632" };
+        var face = view switch
+        {
+            SpriteView.Back => $"<path fill='{hair}' d='{head}'/>",
+            SpriteView.Side => $"""
+                <path fill="{skinColor}" d="{head}"/>
+                <path fill="{hair}" d="m31 27 1-7 5-3h10l5 5v12l-5 4-1-10-6-4h-5z"/>
+                <path fill="#352b28" stroke="none" d="M33 29h3v2h-3z"/>
+                """,
+            _ => $"""
+                <path fill="{skinColor}" d="{head}"/>
+                <path fill="{hair}" d="m31 28-1-6 6-5h9l5 5-1 6-4-5-5 2-5-2z"/>
+                <path fill="#352b28" stroke="none" d="M34 30h3v2h-3zm9 0h3v2h-3z"/>
+                """,
+        };
+        var details = (people, view) switch
+        {
+            (People.Dwarf, SpriteView.Side) => "<path fill='#704736' d='m32 35 6 3 6-2-2 10-6 3-4-4z'/>",
+            (People.Dwarf, SpriteView.Front) => "<path fill='#704736' d='m31 35 6 3h6l6-3-2 10-7 5-7-5z'/>",
+            (People.Orc, SpriteView.Side) => "<path fill='#efe0bf' d='m33 39 1-6 3 6z'/>",
+            (People.Orc, SpriteView.Front) => "<path fill='#efe0bf' d='m34 39 1-5 3 5zm8 0 3-5 1 5z'/>",
+            _ => "",
+        };
+        var svg = $"""
             <svg xmlns="http://www.w3.org/2000/svg" width="80" height="96" viewBox="0 0 80 96">
-              {feature}
-              <g stroke="#352b28" stroke-width="1.7" stroke-linejoin="round">{pose}</g>
-              {(view == SpriteView.Side ? face : "")}
+              <g stroke="#352b28" stroke-width="1.25" stroke-linejoin="round">
+                {features}{body}{face}{details}
+              </g>
             </svg>
             """;
         return Textures[key] = DirectionalSprite.Draw(svg);

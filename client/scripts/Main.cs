@@ -93,7 +93,7 @@ public partial class Main : Node3D
             {
                 BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.64f, 0.78f, 0.88f),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.61f, 0.60f, 0.55f),
-                FogEnabled = true, FogLightColor = new Color(0.64f, 0.78f, 0.88f), FogDensity = 0.004f,
+                FogEnabled = true, FogLightColor = new Color(0.64f, 0.78f, 0.88f), FogDensity = 0.00065f,
             },
         });
 
