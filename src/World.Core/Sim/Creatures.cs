@@ -3,7 +3,7 @@ using World.Core.Voxel;
 
 namespace World.Core.Sim;
 
-public enum Species : byte { Chicken, Sheep, Deer, Wolf, Crawler, RootStag }
+public enum Species : byte { Chicken, Sheep, Deer, Wolf, Crawler, RootStag, Boar, Hare }
 public enum CrawlerMood : byte { Resting, Investigating, AvoidingLight, Windup, Recovering }
 
 /// <summary>
@@ -83,13 +83,13 @@ public static class Creatures
 
     public static ushort ProduceItem(Species s) => s == Species.Chicken ? Block.Egg : Block.Wool;
     public static int ProduceCap(Species s) => s == Species.Chicken ? 3 : 2;
-    public static bool IsHuntable(Species s) => s is Species.Deer or Species.Wolf;
+    public static bool IsHuntable(Species s) => s is Species.Deer or Species.Wolf or Species.Boar or Species.Hare;
     public static bool IsLivestock(Species s) => s is Species.Chicken or Species.Sheep;
-    public static int Range(Species s) => s switch { Species.Chicken => 5, Species.Sheep => 10, Species.Deer => 14, _ => 25 };
+    public static int Range(Species s) => s switch { Species.Chicken => 5, Species.Sheep => 10, Species.Deer => 14, Species.Hare => 9, Species.Boar => 13, _ => 25 };
 
     public static string Name(Species s) => s switch
     {
-        Species.Chicken => "Huhn", Species.Sheep => "Schaf", Species.Deer => "Reh", Species.Crawler => "Grubenkrabbler", Species.RootStag => "Wurzelhirsch", _ => "Wolf",
+        Species.Chicken => "Huhn", Species.Sheep => "Schaf", Species.Deer => "Reh", Species.Crawler => "Grubenkrabbler", Species.RootStag => "Wurzelhirsch", Species.Boar => "Wildschwein", Species.Hare => "Feldhase", _ => "Wolf",
     };
 
     /// <summary>The first package: four chickens in the yard, four sheep on the east pasture, three deer at the forest edge, two wolves.</summary>
@@ -106,6 +106,16 @@ public static class Creatures
         Add(w, Species.Sheep, new Point(rx + 45, ValleyGenerator.BridgeZ + 60), 4); // between the fields and the forest: wolves can reach them
         Add(w, Species.Deer, new Point(fMinX + 4, fMidZ - 30), 3);
         Add(w, Species.Wolf, new Point(fMinX + 20, fMidZ + 20), 2);
+    }
+
+    internal static bool SeedFieldWildlife(GameWorld w)
+    {
+        if (w.Sim.FieldWildlifeSeeded) return false;
+        w.Sim.FieldWildlifeSeeded = true;
+        var g = w.World.Generator;
+        Add(w, Species.Hare, new Point(g.RiverX(585) + 35, 585), 3);
+        Add(w, Species.Boar, new Point(g.Forest.MinX + 4, g.Forest.MaxZ + 5), 2);
+        return true;
     }
 
     private static void Add(GameWorld w, Species s, Point home, int count)
@@ -144,6 +154,13 @@ public static class Creatures
                     }
                     else Calm(w, c, everyOther: c.Species == Species.Chicken);
                     break;
+                case Species.Hare:
+                    if (Threat(w, c) is { } danger) Flee(w, c, danger);
+                    else Calm(w, c, everyOther: true);
+                    break;
+                case Species.Boar:
+                    StepBoar(w, c, activePlayers);
+                    break;
                 case Species.Deer:
                     if (BuildWildTrust(w, c, activePlayers)) break;
                     if (Threat(w, c) is { } t) Flee(w, c, t);
@@ -163,6 +180,43 @@ public static class Creatures
                     break;
             }
         }
+    }
+
+    private static void StepBoar(GameWorld w, CreatureRecord boar, IReadOnlySet<int>? activePlayers)
+    {
+        if (boar.CombatTarget is not { } id || w.Player(id) is not { } target ||
+            target.Health == 0 || (activePlayers != null && !activePlayers.Contains(id)) ||
+            !SameLevel(w, target, w.StandHeight(boar.Pos), 1) ||
+            boar.Pos.Chebyshev(new Point(target.X, target.Z)) > 6)
+        {
+            boar.CombatTarget = null;
+            boar.Mood = CrawlerMood.Resting;
+            Calm(w, boar, everyOther: true);
+            return;
+        }
+
+        if (w.Tick < boar.NextAttackTick) return;
+        var targetPosition = new Point(target.X, target.Z);
+        if (boar.Mood == CrawlerMood.Recovering)
+        {
+            WarnBoar(w, boar, target);
+            return;
+        }
+
+        for (var i = 0; i < 3 && boar.Pos.Chebyshev(boar.StrikeAt) > 0; i++)
+            Move(w, boar, boar.StrikeAt, toward: true, Range(Species.Boar) * 2);
+        if (boar.Pos.Chebyshev(targetPosition) == 0 && targetPosition.Chebyshev(boar.StrikeAt) <= 1)
+            target.TakeDamage(20, w.Tick);
+        boar.Mood = CrawlerMood.Recovering;
+        boar.NextAttackTick = w.Tick + 6;
+    }
+
+    private static void WarnBoar(GameWorld w, CreatureRecord boar, PlayerState player)
+    {
+        boar.CombatTarget = player.Id;
+        boar.StrikeAt = new Point(player.X, player.Z);
+        boar.Mood = CrawlerMood.Windup;
+        boar.NextAttackTick = w.Tick + 4;
     }
 
     private static bool BuildWildTrust(GameWorld w, CreatureRecord animal, IReadOnlySet<int>? activePlayers)
@@ -369,7 +423,7 @@ public static class Creatures
         if (c == null) return EditError.NoCreature;
         if ((!IsHuntable(c.Species) && c.Species is not (Species.Crawler or Species.RootStag)) || c.Owner != null) return EditError.ProtectedAnimal;
         if (p.Health == 0) return EditError.HuntCooldown;
-        if (c.Species is (Species.Crawler or Species.RootStag) && c.Mood == CrawlerMood.Windup) return EditError.HuntCooldown;
+        if (c.Species is (Species.Crawler or Species.RootStag or Species.Boar) && c.Mood == CrawlerMood.Windup) return EditError.HuntCooldown;
 
         var origin = new Point(p.X, p.Z);
         var animalY = c.Species == Species.Crawler ? CrawlerCave.FloorHeight(w.World.Generator) : w.StandHeight(c.Pos);
@@ -385,15 +439,18 @@ public static class Creatures
         p.NextHuntTick = w.Tick + 2;
         if (c.Species == Species.RootStag) return RootStag.Hit(w, p, c);
         if (c.Species == Species.Crawler) return CrawlerCave.Counterattack(w, p, c);
-        if (++c.HuntHits < (c.Species == Species.Wolf ? 3 : 2))
+        var hitsToWin = c.Species switch { Species.Hare => 1, Species.Boar or Species.Wolf => 3, _ => 2 };
+        if (++c.HuntHits < hitsToWin)
         {
-            c.Fleeing = FleeSteps;
+            if (c.Species == Species.Boar && c.CombatTarget == null) WarnBoar(w, c, p);
+            else c.Fleeing = FleeSteps;
             c.TrustSteps = 0;
             return EditError.None;
         }
 
         w.Sim.Creatures.Remove(c);
-        w.Inventories.Add(player, c.Species == Species.Wolf ? Block.WolfPelt : Block.DeerHide, 1);
+        var reward = c.Species switch { Species.Wolf => Block.WolfPelt, Species.Boar => Block.BoarHide, Species.Hare => Block.HareFur, _ => Block.DeerHide };
+        w.Inventories.Add(player, reward, 1);
         return EditError.None;
     }
 

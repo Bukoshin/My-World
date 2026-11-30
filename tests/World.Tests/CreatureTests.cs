@@ -272,6 +272,25 @@ public class CreatureTests
     }
 
     [Fact]
+    public void WildBoarWarnsAndChargesAfterBeingHit()
+    {
+        var w = NewWorld();
+        var boar = First(w, Species.Boar);
+        var p = w.AddPlayer(1, "Alex", boar.Pos);
+        var hit = new Command(1, 1, CommandKind.HuntAnimal, boar.Id, 0, 0);
+        Assert.True(w.Apply(hit).Applied);
+        Assert.Equal(CrawlerMood.Windup, boar.Mood);
+        for (var i = 0; i < 4; i++) w.Step();
+        Assert.Equal(80, p.Health);
+        Assert.Equal(CrawlerMood.Recovering, boar.Mood);
+        Assert.True(w.Apply(hit with { Id = 2 }).Applied);
+        w.Step();
+        w.Step();
+        Assert.True(w.Apply(hit with { Id = 3 }).Applied);
+        Assert.Equal(1, w.Inventories.Count(1, Block.BoarHide));
+    }
+
+    [Fact]
     public void HungryWolf_CatchesASheep_AndTheSheepIsGone()
     {
         var w = NewWorld();
@@ -377,7 +396,7 @@ public class CreatureTests
             var hen = w.Sim.Creatures.Single(c => c.Id == henId);
             Assert.Equal(1, hen.Owner);
             Assert.Equal(Creatures.ClaimBond, hen.Bond);
-            Assert.Equal(15, w.Sim.Creatures.Count);
+            Assert.Equal(20, w.Sim.Creatures.Count);
             for (var t = 0; t < 100; t++) w.Step();
             Assert.Equal(hashAfter, StateCodec.Hash(w));
         }

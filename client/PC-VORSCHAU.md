@@ -108,6 +108,8 @@ Für ein Abkommen stellst du die beiden kahlen Äsungsplätze je zwei Schritte s
 
 Mit **J** oder **RB halten + Y** jagst du ein wildes Reh oder einen Wolf in unmittelbarer Nähe. Nach mehreren Treffern erhältst du ein Fell. Tiere, die einem Spieler vertrauen, sind vor der Jagd geschützt. Zwei erwachsene Wildtiere derselben Art müssen in derselben Gegend leben, damit Nachwuchs möglich ist. Ein vollständig verschwundener Bestand wird auch nach einem Neustart nicht neu erzeugt.
 
+- Feldhasen halten sich auf den offenen Wiesen südlich der Weide auf und fliehen vor Spielern. Wildschweine leben am südlichen Waldrand. Nach einem Treffer kündigen sie einen Gegenangriff an. Beide Bestände können sich vermehren oder durch Jagd erlöschen.
+
 ## Tierhaltung im Dorf
 
 Das umzäunte Gehege liegt im Südwesten des Dorfs. Der Eingang ist auf der Nordseite. Bei einem Wolf in der Nähe weichen zugewiesene Hühner und Schafe unter das Strohdach aus. Bretter und Dachblöcke lassen sich abbauen. In bestehenden Welten kommt der Unterstand nur auf eine freie Fläche im intakten Gehege.

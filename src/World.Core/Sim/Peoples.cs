@@ -25,6 +25,16 @@ public static class Peoples
         People.Dwarf => "Zwerg", People.Orc => "Ork", _ => $"Volk {(byte)p}",
     };
 
+    public static string Culture(People people) => people switch
+    {
+        People.Human => "In den Flussstädten stiften mehrere Gemeinden gemeinsam Brücken und Märkte.",
+        People.Catfolk => "Familien aus den Auen richten Fährtage aus und wechseln das gastgebende Ufer.",
+        People.Elf => "Gemeinden an Wald und Küste pflegen gemeinsame Wege und beraten über neue Trassen.",
+        People.Dwarf => "Gebirgsstädte teilen Quellen über Wasserordnungen, die auch für die Unterstadt gelten.",
+        People.Orc => "Weideverbände und sesshafte Orte vereinbaren jedes Jahr, welche Winterwege offen bleiben.",
+        _ => "",
+    };
+
     /// <summary>Height of the placeholder figure in metres (visual only; collision and reach are the same for all).</summary>
     public static float Height(People p) => p switch
     {

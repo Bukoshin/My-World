@@ -13,6 +13,8 @@ internal static class WildlifePopulation
         if (world.Tick == 0 || world.Tick % BirthInterval != 0) return;
         Breed(world, Species.Deer, capacity: 12);
         Breed(world, Species.Wolf, capacity: 8);
+        Breed(world, Species.Boar, capacity: 8);
+        Breed(world, Species.Hare, capacity: 14);
     }
 
     private static void Breed(GameWorld world, Species species, int capacity)

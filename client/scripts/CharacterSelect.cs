@@ -60,7 +60,7 @@ public partial class CharacterSelect : CanvasLayer
         }
         column.AddChild(lookRow);
 
-        _caption = new Label();
+        _caption = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         column.AddChild(_caption);
         var go = new Button { Text = "Ins Tal", CustomMinimumSize = new Vector2(200, 50) };
         go.Pressed += () => Chosen?.Invoke(People, Look);
@@ -100,7 +100,7 @@ public partial class CharacterSelect : CanvasLayer
     {
         for (var i = 0; i < _peopleButtons.Count; i++) _peopleButtons[i].ButtonPressed = i == (int)People;
         for (var i = 0; i < _lookButtons.Count; i++) _lookButtons[i].ButtonPressed = i == Look;
-        _caption.Text = $"{Peoples.Name(People)}, Aussehen {Look + 1}";
+        _caption.Text = $"{Peoples.Name(People)}, Aussehen {Look + 1}\n{Peoples.Culture(People)}";
         _figure?.QueueFree();
         _figure = Figures.Build(People, Look);
         _turntable.AddChild(_figure);

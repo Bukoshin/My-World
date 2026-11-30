@@ -124,6 +124,7 @@ public sealed class SimState
     public bool RootStagDefeated { get; set; }
     public bool CrawlerDefeated { get; set; }
     public bool RootStagSeeded { get; set; }
+    public bool FieldWildlifeSeeded { get; set; }
     public bool CrawlerSeeded { get; set; }
 
     /// <summary>Animals (docs/KREATUREN.md). Old saves have none; they are added once on load.</summary>

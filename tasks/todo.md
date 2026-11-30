@@ -238,3 +238,7 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] 119 .NET-Tests und Windows-Bewegungstest bestanden. Der UDP-Test prüft die sichtbare Haltung, Begrenzung der Sprunghöhe und unveränderte serverseitige Standhöhe.
 - [x] Kniend oder rutschend können Spieler einen Block hohe Durchgänge passieren. Unter einer niedrigen Decke bleibt die Figur unten. Der Server prüft dieselbe Durchgangshöhe wie der Client.
 - [x] 120 .NET-Tests und Windows-Bewegungstest bestanden. Der LAN-Test prüft den niedrigen Durchgang, blockiertes Aufstehen und die Rückkehr ins Freie.
+
+## Feldhasen, Wildschweine und Traditionen
+
+- [x] Zwei neue Wildtierarten mit lokalen Beständen, Nachwuchs und Jagd. Wildschweine kündigen nach einem Treffer einen Gegenangriff an. Die Charakterauswahl zeigt Traditionen und Herkunftsregionen für alle fünf spielbaren Völker. 121 .NET-Tests und der Windows-Starttest sind bestanden.

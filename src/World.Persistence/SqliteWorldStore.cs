@@ -86,7 +86,8 @@ public sealed class SqliteWorldStore : IDisposable
         var checkedCave = CrawlerCave.Seed(world);
         var startedEncounter = CrawlerCave.SeedCreature(world);
         var seededBoss = RootStag.Seed(world);
-        if (addedVillage || checkedPen || checkedShelter || checkedCave || startedEncounter || seededBoss) Commit(world);
+        var seededFieldWildlife = Creatures.SeedFieldWildlife(world);
+        if (addedVillage || checkedPen || checkedShelter || checkedCave || startedEncounter || seededBoss || seededFieldWildlife) Commit(world);
         return world;
     }
 

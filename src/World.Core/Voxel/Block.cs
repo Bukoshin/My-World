@@ -26,6 +26,8 @@ public static class Block
     public const ushort RootShard = 205;
     public const ushort Bandage = 206;
     public const ushort LeatherVest = 207;
+    public const ushort BoarHide = 208;
+    public const ushort HareFur = 209;
 
     public static bool IsTerrain(ushort b) => b is Stone or Dirt or Grass or Sand or Gravel;
 
@@ -39,7 +41,7 @@ public static class Block
     {
         Air => "Luft", Stone => "Stein", Dirt => "Erde", Grass => "Gras", Sand => "Sand", Water => "Wasser",
         Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", Brace => "Stütze", FallenLog => "Liegender Stamm",
-        Thatch => "Strohdach", Egg => "Ei", Wool => "Wolle", WolfPelt => "Wolfspelz", DeerHide => "Rehfell", CrawlerShell => "Krabblerpanzer", RootShard => "Wurzelherz", Bandage => "Verband", LeatherVest => "Lederwams", _ => $"Block {b}",
+        Thatch => "Strohdach", Egg => "Ei", Wool => "Wolle", WolfPelt => "Wolfspelz", DeerHide => "Rehfell", CrawlerShell => "Krabblerpanzer", RootShard => "Wurzelherz", Bandage => "Verband", LeatherVest => "Lederwams", BoarHide => "Wildschweinhaut", HareFur => "Hasenfell", _ => $"Block {b}",
     };
 }
 
