@@ -6,7 +6,7 @@ using World.Core.Sim;
 namespace UnwrittenRealms.Client;
 
 /// <summary>
-/// Character selection before entering the world: people and look, with a turning preview figure.
+/// Character selection before entering the world: people and look, with an illustrated preview.
 /// Buttons only, so mouse, keyboard (arrows, Enter) and gamepad (D-pad/stick, A) all work through
 /// Godot's built-in ui_* actions and focus navigation.
 /// </summary>
@@ -14,8 +14,7 @@ public partial class CharacterSelect : CanvasLayer
 {
     private readonly List<Button> _peopleButtons = new();
     private readonly List<Button> _lookButtons = new();
-    private Node3D _turntable = null!;
-    private Node3D? _figure;
+    private TextureRect _portrait = null!;
     private Label _caption = null!;
 
     public CharacterSelect(People people, byte look) => (People, Look) = (people, look);
@@ -67,42 +66,27 @@ public partial class CharacterSelect : CanvasLayer
         column.AddChild(go);
         column.AddChild(new Label { Text = "Maus, Pfeiltasten und Enter oder Gamepad (Steuerkreuz, A)", Modulate = new Color(1, 1, 1, 0.6f) });
 
-        // Preview: its own small 3D world, so the valley is not involved yet.
-        var frame = new SubViewportContainer { Position = new Vector2(760, 60), Size = new Vector2(420, 560), Stretch = true };
-        var view = new SubViewport { Size = new Vector2I(420, 560), OwnWorld3D = true, TransparentBg = false };
-        frame.AddChild(view);
-        AddChild(frame);
-        view.AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-40, -30, 0) });
-        view.AddChild(new WorldEnvironment
+        _portrait = new TextureRect
         {
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.2f, 0.24f, 0.3f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.6f, 0.6f, 0.65f),
-            },
-        });
-        var camera = new Camera3D { Position = new Vector3(0, 1.15f, 2.6f), Current = true };
-        view.AddChild(camera);
-        camera.LookAt(new Vector3(0, 0.95f, 0), Vector3.Up);
-        _turntable = new Node3D();
-        view.AddChild(_turntable);
+            Position = new Vector2(760, 60), Size = new Vector2(420, 560),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        AddChild(_portrait);
 
         Refresh();
         _peopleButtons[(int)People].CallDeferred(Control.MethodName.GrabFocus);
     }
 
-    public override void _Process(double delta) => _turntable.RotateY((float)delta * 0.8f);
-
     /// <summary>Name of the figure in the preview, for the smoke test.</summary>
-    public string PreviewName => _figure?.Name ?? "";
+    public string PreviewName => _portrait.Texture == null ? "" : Figures.FigureName(People, Look);
 
     private void Refresh()
     {
         for (var i = 0; i < _peopleButtons.Count; i++) _peopleButtons[i].ButtonPressed = i == (int)People;
         for (var i = 0; i < _lookButtons.Count; i++) _lookButtons[i].ButtonPressed = i == Look;
         _caption.Text = $"{Peoples.Name(People)}, Aussehen {Look + 1}\n{Peoples.Culture(People)}";
-        _figure?.QueueFree();
-        _figure = Figures.Build(People, Look);
-        _turntable.AddChild(_figure);
+        _portrait.Texture = Figures.Portrait(People, Look);
     }
 }

@@ -187,10 +187,14 @@ public partial class Entities : Node3D
     {
         if (!_figures.TryGetValue(id, out var f)) f = _figures[id] = Create(id, isPlayer);
         // Figures get their people's silhouette as soon as the server has sent it (with the name).
-        if (_session.Looks.TryGetValue(id, out var look) && f.Node.GetNodeOrNull($"Figur_{look.People}_{look.Look}") == null)
+        if (_session.Looks.TryGetValue(id, out var look) && f.Node.GetNodeOrNull(Figures.FigureName(look.People, look.Look)) == null)
         {
-            foreach (var child in f.Node.GetChildren()) if (child is MeshInstance3D or Node3D && child != f.Label) child.QueueFree();
-            f.Node.AddChild(Figures.Build(look.People, look.Look));
+            var sprite = f.Node.GetChild<Sprite3D>(0);
+            f.Node.RemoveChild(sprite);
+            sprite.QueueFree();
+            var replacement = Figures.Build(look.People, look.Look);
+            f.Node.AddChild(replacement);
+            f.Node.MoveChild(replacement, 0);
         }
         var h = height is { } feetY ? feetY : Walkability.StandHeight(_session, Mathf.FloorToInt(x), Mathf.FloorToInt(z));
         var y = h < 1 ? f.Node.Position.Y : h;
@@ -200,6 +204,10 @@ public partial class Entities : Node3D
             ? $"{n.Name} · {Peoples.Name(resident.People)}{Profession(n.Job)}" : n.Name;
     }
 
+    internal bool SmokeCharacterSprites() => _figures.Count > 0 && _figures.Values.All(figure =>
+        figure.Node.GetChild(0) is Sprite3D { Texture: not null } sprite &&
+        sprite.Billboard == BaseMaterial3D.BillboardModeEnum.Enabled);
+
     private static string Profession(Job job) => job switch
     {
         Job.Farmer => " · Feldarbeit", Job.Woodcutter => " · Holzfällen",
@@ -208,22 +216,8 @@ public partial class Entities : Node3D
 
     private (Node3D, Label3D) Create(int id, bool isPlayer)
     {
-        var job = !isPlayer && _session.Names.TryGetValue(id, out var n) ? n.Job : Job.Villager;
-        var color = isPlayer ? new Color(0.9f, 0.3f, 0.2f) : job switch
-        {
-            Job.Farmer => new Color(0.85f, 0.75f, 0.3f),
-            Job.Woodcutter => new Color(0.35f, 0.55f, 0.25f),
-            Job.Sawyer => new Color(0.6f, 0.45f, 0.3f),
-            Job.Builder => new Color(0.3f, 0.45f, 0.75f),
-            _ => new Color(0.75f, 0.75f, 0.75f),
-        };
         var node = new Node3D();
-        node.AddChild(new MeshInstance3D
-        {
-            Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.7f },
-            Position = new Vector3(0, 0.85f, 0),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = color },
-        });
+        node.AddChild(Figures.Build(People.Human, 0));
         var label = new Label3D
         {
             Text = isPlayer ? $"Spieler {id}" : $"#{id}", Position = new Vector3(0, 2.2f, 0),

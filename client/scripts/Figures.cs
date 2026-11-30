@@ -1,71 +1,78 @@
+using System.Collections.Generic;
 using Godot;
 using World.Core.Sim;
 
 namespace UnwrittenRealms.Client;
 
-/// <summary>
-/// Placeholder silhouettes for the five peoples, built from primitive meshes so they need no assets:
-/// body height and width per people plus one telling feature (cat ears and tail, pointed ears,
-/// beard, tusks). The look picks one of four colour sets. Origin at the feet.
-/// </summary>
+/// <summary>Shared character illustrations for the selection screen and in-world sprites.</summary>
 public static class Figures
 {
-    private static readonly Color[][] Palettes =
+    private static readonly Dictionary<(People, byte), Texture2D> Textures = new();
+    private static readonly (Color Skin, Color Cloth)[] Palettes =
     [
-        // skin or fur, clothing
-        [new Color(0.93f, 0.78f, 0.65f), new Color(0.85f, 0.35f, 0.2f)],
-        [new Color(0.72f, 0.53f, 0.38f), new Color(0.25f, 0.45f, 0.75f)],
-        [new Color(0.5f, 0.35f, 0.25f), new Color(0.3f, 0.6f, 0.3f)],
-        [new Color(0.97f, 0.88f, 0.8f), new Color(0.55f, 0.3f, 0.6f)],
+        (new Color("#e6bc95"), new Color("#be6450")),
+        (new Color("#bb8969"), new Color("#617da5")),
+        (new Color("#876043"), new Color("#6a955d")),
+        (new Color("#f0d7c0"), new Color("#9571a2")),
     ];
 
-    public static Node3D Build(People people, byte look)
-    {
-        var palette = Palettes[look % Palettes.Length];
-        var skin = people switch
-        {
-            People.Orc => palette[0].Lerp(new Color(0.35f, 0.6f, 0.3f), 0.7f),   // green-tinged
-            People.Catfolk => palette[0].Lerp(new Color(0.85f, 0.6f, 0.3f), 0.4f), // fur tone
-            _ => palette[0],
-        };
-        var cloth = palette[1];
-        var h = Peoples.Height(people);
-        var width = people switch { People.Dwarf => 0.36f, People.Orc => 0.4f, People.Elf => 0.24f, _ => 0.3f };
-        var head = h * 0.13f;
-        var bodyH = h - head * 2f;
+    public static string FigureName(People people, byte look) => $"Figur_{people}_{look}";
 
-        var root = new Node3D { Name = $"Figur_{people}_{look}" };
-        Add(root, new CapsuleMesh { Radius = width, Height = bodyH }, new Vector3(0, bodyH / 2, 0), cloth);
-        Add(root, new SphereMesh { Radius = head, Height = head * 2 }, new Vector3(0, bodyH + head, 0), skin);
-        var top = bodyH + head;
-        switch (people)
+    public static Sprite3D Build(People people, byte look)
+    {
+        var texture = Portrait(people, look);
+        return new Sprite3D
         {
-            case People.Catfolk:
-                foreach (var side in new[] { -1f, 1f })
-                    Add(root, new PrismMesh { Size = new Vector3(head * 0.8f, head * 1.0f, head * 0.6f) }, new Vector3(side * head * 0.6f, top + head * 1.1f, 0), skin);
-                Add(root, new CylinderMesh { TopRadius = 0.04f, BottomRadius = 0.05f, Height = h * 0.5f },
-                    new Vector3(0, bodyH * 0.45f, width + 0.15f), skin, new Vector3(Mathf.DegToRad(55), 0, 0));
-                break;
-            case People.Elf:
-                foreach (var side in new[] { -1f, 1f })
-                    Add(root, new PrismMesh { Size = new Vector3(head * 0.4f, head * 1.5f, head * 0.25f) }, new Vector3(side * head * 1.05f, top + head * 0.3f, 0), skin,
-                        new Vector3(0, 0, -side * Mathf.DegToRad(50)));
-                break;
-            case People.Dwarf:
-                Add(root, new BoxMesh { Size = new Vector3(head * 1.4f, head * 1.3f, head * 0.6f) }, new Vector3(0, top - head * 0.9f, -head * 0.7f), new Color(0.45f, 0.3f, 0.2f).Lerp(palette[0], 0.25f * look));
-                break;
-            case People.Orc:
-                foreach (var side in new[] { -1f, 1f })
-                    Add(root, new PrismMesh { Size = new Vector3(head * 0.18f, head * 0.45f, head * 0.18f) }, new Vector3(side * head * 0.35f, top - head * 0.35f, -head * 0.85f), new Color(0.95f, 0.93f, 0.85f));
-                break;
-        }
-        return root;
+            Name = FigureName(people, look),
+            Texture = texture,
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            AlphaCut = SpriteBase3D.AlphaCutMode.Discard,
+            PixelSize = Peoples.Height(people) / 164f,
+            Offset = new Vector2(0, 88),
+        };
     }
 
-    private static void Add(Node3D root, Mesh mesh, Vector3 at, Color color, Vector3? rotation = null) =>
-        root.AddChild(new MeshInstance3D
+    public static Texture2D Portrait(People people, byte look)
+    {
+        var key = (people, look);
+        if (Textures.TryGetValue(key, out var cached)) return cached;
+
+        var (skin, cloth) = Palettes[look % Palettes.Length];
+        skin = people switch
         {
-            Mesh = mesh, Position = at, Rotation = rotation ?? Vector3.Zero,
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = color },
-        });
+            People.Orc => skin.Lerp(new Color("#6d9856"), 0.75f),
+            People.Catfolk => skin.Lerp(new Color("#d29961"), 0.45f),
+            _ => skin,
+        };
+        var feature = people switch
+        {
+            People.Catfolk => $"""<path fill="#{skin.ToHtml(false)}" d="M25 29 24 6l12 12h10L57 6l-1 25zM53 73q16 4 16-14l5 2q2 25-22 20z"/>""",
+            People.Elf => $"""<path fill="#{skin.ToHtml(false)}" d="m27 28-14-10 5 15 11 4zm26 0 14-10-5 15-11 4z"/>""",
+            _ => "",
+        };
+        var face = people switch
+        {
+            People.Dwarf => """<path fill="#704736" d="m24 37 10 5 6-2 6 2 10-5-3 19-13 9-13-9z"/>""",
+            People.Orc => """<path fill="#f3e5bf" d="m29 42 1-10 6 8zm22 0-1-10-6 8z"/>""",
+            People.Catfolk => """<path fill="#594339" d="m37 36 3 3 3-3-3-2z"/>""",
+            _ => "",
+        };
+        var shoulder = people is People.Dwarf or People.Orc ? 14 : people == People.Elf ? 22 : 18;
+        var svg = $"""
+            <svg xmlns="http://www.w3.org/2000/svg" width="80" height="96" viewBox="0 0 80 96">
+              {feature}
+              <path fill="#39313a" d="M25 69h30l-1 17 4 2v4H43l-3-14-3 14H22v-4l4-2z"/>
+              <path fill="#{cloth.Darkened(0.35f).ToHtml(false)}" d="M{shoulder} 48 32 41h16l{48 - shoulder} 7 4 24-9 5-5-15 2 14H23l2-14-5 15-9-5z"/>
+              <path fill="#{cloth.ToHtml(false)}" d="m25 50 11-7h8l11 7-3 17H28z"/>
+              <path fill="#cfad78" d="M26 67h28v5H26zm11-1h6v7h-6z"/>
+              <path fill="#{skin.ToHtml(false)}" d="m25 25 6-10h18l6 10-2 14-7 7H34l-7-7z"/>
+              <path fill="#493633" d="M25 27v-8l7-7h16l7 7v7l-6-4-7 2-9-4zM30 30h5v3h-5zm15 0h5v3h-5z"/>
+              {face}
+            </svg>
+            """;
+        var image = new Image();
+        if (image.LoadSvgFromString(svg, 2f) != Error.Ok)
+            throw new System.InvalidOperationException($"Could not create portrait for {people}.");
+        return Textures[key] = ImageTexture.CreateFromImage(image);
+    }
 }

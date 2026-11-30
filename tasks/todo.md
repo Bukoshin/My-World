@@ -265,3 +265,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 
 - [x] Orthografische 2,5D-Startansicht mit umschaltbarer Ego-Perspektive. Gelände und Gebäude bleiben räumlich. Alle acht Tier- und Monsterarten nutzen gezeichnete, zur Kamera ausgerichtete Sprites.
 - [x] Godot-Import, Windows-Export und Starttest bestanden. Der Test prüft Standardansicht, Zoom und Ansichtswechsel sowie die Sprite-Ressourcen im Export. Sichtprüfung im Spielfenster steht aus.
+
+- [x] Spielfigur, Mitspieler, Dorfbewohner und Charakterauswahl auf 2D-Zeichnungen umgestellt. Der Windows-Starttest prüft Spielfigur, Figuren im Dorf und Charakterauswahl. Der erste Export wurde vor Abschluss des .NET-Kopiervorgangs beendet und scheiterte beim Start. Der vollständige Wiederholungsexport bestand den Test. Sichtprüfung steht aus.

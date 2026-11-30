@@ -692,9 +692,11 @@ public partial class Main : Node3D
         var peopleOk = _expectSmoke is not { } expected || (_session.People == expected && _session.Look == 3 && figure == $"Figur_{expected}_3");
         GD.Print($"SMOKE-PEOPLE people={_session.People} look={_session.Look} figure={figure} selection={(_expectSmoke != null ? "gamepad" : "skipped")} ok={peopleOk}");
         var spritesOk = _entities.SmokeCreatureSprites();
-        GD.Print($"SMOKE-SPRITES ok={spritesOk}");
+        var charactersOk = _avatar.GetChildCount() > 0 && _avatar.GetChild(0) is Sprite3D { Texture: not null }
+            && _entities.SmokeCharacterSprites();
+        GD.Print($"SMOKE-SPRITES ok={spritesOk} characters={charactersOk}");
         GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true
-            && _smokeCamera && _smokeMovement && spritesOk && peopleOk ? 0 : 1);
+            && _smokeCamera && _smokeMovement && spritesOk && charactersOk && peopleOk ? 0 : 1);
         _smoke = double.MaxValue;
     }
 
