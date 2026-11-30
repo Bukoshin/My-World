@@ -467,7 +467,12 @@ public partial class Main : Node3D
             1f - Mathf.Exp(-22f * dt));
 
         _sendTimer -= dt;
-        if (_sendTimer <= 0) { _session.Move(_pos.X, _pos.Z); _sendTimer = 1.0 / GameServer.TickHz; }
+        if (_sendTimer <= 0)
+        {
+            var pose = _slideTime > 0 ? PlayerPose.Sliding : _kneeling ? PlayerPose.Kneeling : PlayerPose.Standing;
+            _session.Move(_pos.X, _pos.Z, pose, (byte)Mathf.RoundToInt(_jumpOffset * 100));
+            _sendTimer = 1.0 / GameServer.TickHz;
+        }
     }
 
     private bool TryWalk(Vector2 next)

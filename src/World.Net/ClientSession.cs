@@ -56,7 +56,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
     public long BytesReceived => _net.Statistics.BytesReceived;
 
     public Dictionary<ChunkPos, ushort[]> Chunks { get; } = new();
-    public Dictionary<int, (float X, float Z, short FeetY)> Players { get; } = new();
+    public Dictionary<int, (float X, float Z, short FeetY, PlayerPose Pose, byte JumpCm)> Players { get; } = new();
     public TalProgress Progress { get; private set; }
     public bool WatchpostActive { get; private set; }
     public bool ArmorEquipped { get; private set; }
@@ -113,11 +113,11 @@ public sealed class ClientSession : IBlockReader, IDisposable
         Chunks.TryGetValue(ChunkPos.FromWorld(x, y, z), out var b) ? b[Protocol.Index(x, y, z)] : Block.Air;
 
     /// <summary>Sends the local position (the server limits speed and may keep the old one).</summary>
-    public void Move(float x, float z)
+    public void Move(float x, float z, PlayerPose pose = PlayerPose.Standing, byte jumpCm = 0)
     {
         (X, Z) = (x, z);
         if (!Connected) return;
-        _w.Reset(); _w.Put((byte)Msg.Position); _w.Put(x); _w.Put(z);
+        _w.Reset(); _w.Put((byte)Msg.Position); _w.Put(x); _w.Put(z); _w.Put((byte)pose); _w.Put(jumpCm);
         _server!.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 
@@ -226,7 +226,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
             {
                 ServerTick = r.GetLong();
                 Players.Clear();
-                for (int i = 0, n = r.GetByte(); i < n; i++) Players[r.GetInt()] = (r.GetFloat(), r.GetFloat(), r.GetShort());
+                for (int i = 0, n = r.GetByte(); i < n; i++) Players[r.GetInt()] = (r.GetFloat(), r.GetFloat(), r.GetShort(), (PlayerPose)r.GetByte(), r.GetByte());
                 Npcs.Clear();
                 for (int i = 0, n = r.GetUShort(); i < n; i++) Npcs[r.GetInt()] = (r.GetShort(), r.GetShort(), r.GetBool());
                 Creatures.Clear();

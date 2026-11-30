@@ -49,7 +49,7 @@ Die Vorschau startet in der Ego-Perspektive. Mit **Maus** oder **rechtem Stick**
 
 ## Springen, knien und rutschen
 
-**Leertaste / LB halten + A** springt. **Strg / LB halten + B** wechselt zwischen Stehen und Knien. **Shift / LB und RB halten + B** lässt dich beim Laufen kurz in Laufrichtung rutschen. Hindernisse stoppen das Rutschen. In der Ego-Ansicht bewegt sich die Kamera mit. Die normalen Grenzen für Geländestufen und Durchgänge gelten weiter.
+**Leertaste / LB halten + A** springt. **Strg / LB halten + B** wechselt zwischen Stehen und Knien. **Shift / LB und RB halten + B** lässt dich beim Laufen kurz in Laufrichtung rutschen. Hindernisse stoppen das Rutschen. In der Ego-Ansicht bewegt sich die Kamera mit. Mitspieler sehen deine Sprunghöhe und Körperhaltung im LAN. Die normalen Grenzen für Geländestufen und Durchgänge gelten weiter.
 
 ## Oberfläche formen
 

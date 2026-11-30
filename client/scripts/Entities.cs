@@ -32,7 +32,14 @@ public partial class Entities : Node3D
             Place(id, p.X + 0.5f, p.Z + 0.5f, delta, isPlayer: false);
             _figures[id].Node.Scale = Vector3.One * (p.Child ? 0.65f : 1f);
         }
-        foreach (var (id, p) in _session.Players) { seen.Add(id); Place(id, p.X, p.Z, delta, isPlayer: true, p.FeetY); }
+        foreach (var (id, p) in _session.Players)
+        {
+            seen.Add(id);
+            Place(id, p.X, p.Z, delta, isPlayer: true, p.FeetY + p.JumpCm / 100f);
+            var node = _figures[id].Node;
+            var height = p.Pose switch { PlayerPose.Sliding => 0.52f, PlayerPose.Kneeling => 0.68f, _ => 1f };
+            node.Scale = node.Scale.Lerp(new Vector3(1, height, 1), 1f - Mathf.Exp(-18f * (float)delta));
+        }
         foreach (var id in new List<int>(_figures.Keys))
         {
             if (seen.Contains(id)) continue;
@@ -163,7 +170,7 @@ public partial class Entities : Node3D
         return best;
     }
 
-    private void Place(int id, float x, float z, double delta, bool isPlayer, short? height = null)
+    private void Place(int id, float x, float z, double delta, bool isPlayer, float? height = null)
     {
         if (!_figures.TryGetValue(id, out var f)) f = _figures[id] = Create(id, isPlayer);
         // Players get their people's silhouette as soon as the server has sent it (with the name).

@@ -74,6 +74,33 @@ public sealed class NetFixture : IDisposable
 
 public class NetworkTests
 {
+    [Fact]
+    public void LanPeersSeePoseAndJumpWithoutChangingGroundHeight()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var a = f.Join(1, "Alex");
+        var b = f.Join(2, "Bea");
+        var w = f.Server.World;
+        var p = w.Player(1)!;
+        var feet = w.PlayerHeight(p);
+        var x = a.X;
+        var z = a.Z;
+
+        a.Move(x, z, PlayerPose.Kneeling, 85);
+        f.Run(until: () => b.Players.TryGetValue(1, out var view) && view.Pose == PlayerPose.Kneeling);
+        Assert.Equal(0, b.Players[1].JumpCm);
+
+        a.Move(x, z, PlayerPose.Sliding);
+        f.Run(until: () => b.Players[1].Pose == PlayerPose.Sliding);
+
+        w.World.SetBlock(p.X, feet + 2, p.Z, Block.Stone);
+        a.Move(x, z, PlayerPose.Standing, byte.MaxValue);
+        f.Run(until: () => b.Players[1].Pose == PlayerPose.Standing && b.Players[1].JumpCm > 0);
+        Assert.Equal(25, b.Players[1].JumpCm);
+        Assert.Equal(feet, w.PlayerHeight(p));
+        Assert.Equal(feet, b.Players[1].FeetY);
+    }
+
     private static Point BridgeWest(GameWorld w) => new(w.World.Generator.BridgeMinX + 2, ValleyGenerator.BridgeZ);
 
     /// <summary>Walks a client in small steps (within the speed limit) until the server has it there.</summary>

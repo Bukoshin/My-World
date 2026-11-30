@@ -200,10 +200,13 @@ public sealed class GameServer : IDisposable
         if (r.AvailableBytes < 1) return false;
         switch ((Msg)r.GetByte())
         {
-            case Msg.Position when r.AvailableBytes == 8:
+            case Msg.Position when r.AvailableBytes == 10:
                 float x = r.GetFloat(), z = r.GetFloat();
                 if (!float.IsFinite(x) || !float.IsFinite(z)) return false;
-                MoveTo(c.Player, x, z);
+                var pose = (PlayerPose)r.GetByte();
+                var jump = r.GetByte();
+                if (pose is not (PlayerPose.Standing or PlayerPose.Kneeling or PlayerPose.Sliding)) return false;
+                MoveTo(c.Player, x, z, pose, jump);
                 return true;
             case Msg.Edit when r.AvailableBytes == 4 + 1 + 4 + 2 + 4 + 2:
                 var id = r.GetInt();
@@ -233,7 +236,7 @@ public sealed class GameServer : IDisposable
     /// measured from where the player stood at the start of this tick; columns without ground
     /// (river, tree trunk) cannot be entered.
     /// </summary>
-    private void MoveTo(int player, float x, float z)
+    private void MoveTo(int player, float x, float z, PlayerPose pose, byte jump)
     {
         var m = _motion[player];
         x = Math.Clamp(x, 0, VoxelWorld.SizeX - 0.01f);
@@ -248,7 +251,7 @@ public sealed class GameServer : IDisposable
         if (d > maxStep) { x = m.AnchorX + dx / d * maxStep; z = m.AnchorZ + dz / d * maxStep; PositionsClamped++; }
         var column = new Point((int)MathF.Floor(x), (int)MathF.Floor(z));
         if (!World.TryStepPlayer(player, column)) { PositionsClamped++; return; }
-        (m.X, m.Z) = (x, z);
+        (m.X, m.Z, m.Pose, m.JumpCm) = (x, z, pose, pose == PlayerPose.Standing ? jump : (byte)0);
     }
 
     // ---- World data. ----
@@ -306,7 +309,16 @@ public sealed class GameServer : IDisposable
 
         _w.Reset(); _w.Put((byte)Msg.Entities); _w.Put(World.Tick);
         _w.Put((byte)players.Count);
-        foreach (var id in players) { var m = _motion[id]; _w.Put(id); _w.Put(m.X); _w.Put(m.Z); _w.Put((short)World.PlayerHeight(World.Player(id)!)); }
+        foreach (var id in players)
+        {
+            var m = _motion[id];
+            var p = World.Player(id)!;
+            var y = World.PlayerHeight(p);
+            _w.Put(id); _w.Put(m.X); _w.Put(m.Z); _w.Put((short)y);
+            _w.Put((byte)m.Pose);
+            var clearance = m.JumpCm == 0 ? 0 : (int)MathF.Round(100 * Walkability.JumpClearance(World.World, p.X, y, p.Z));
+            _w.Put((byte)Math.Min(m.JumpCm, clearance));
+        }
         _w.Put((ushort)npcs.Count);
         foreach (var n in npcs) { _w.Put(n.Id); _w.Put((short)n.X); _w.Put((short)n.Z); _w.Put(n.IsChild(World.Tick)); }
         var animals = World.Sim.Creatures.Where(a => a.Pos.Chebyshev(here) <= EntityRadius).ToList();
@@ -368,5 +380,7 @@ public sealed class GameServer : IDisposable
         public float X, Z, AnchorX, AnchorZ;
         public long AnchorTick = -1;
         public int AllowedTicks;
+        public PlayerPose Pose;
+        public byte JumpCm;
     }
 }
