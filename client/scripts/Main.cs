@@ -309,12 +309,15 @@ public partial class Main : Node3D
             _avatar.AddChild(Figures.Build(_session.People, _session.Look)); // what the server saved, which may be an earlier choice
         }
         _rig.SetDialogOpen(_hud.Typing);
+        var previousPosition = _pos;
         if (_placed) Walk((float)delta);
         var visualPosition = _pos + Vector3.Up * _jumpOffset;
         _avatar.Position = visualPosition;
         _avatar.Scale = new Vector3(1, _slideTime > 0 ? 0.52f : _kneeling ? 0.57f : 1f, 1);
         _rig.Target = visualPosition;
         _rig.UpdatePose();
+        if (_placed && GetViewport().GetCamera3D() is { } camera)
+            _avatar.GetChild<DirectionalSprite>(0).Face(camera, _pos - previousPosition);
         if (_smoke >= 0) Smoke(delta);
         _avatar.Visible = _placed && !_rig.FirstPerson;
         _world.Focus = _pos;
@@ -692,13 +695,20 @@ public partial class Main : Node3D
         var peopleOk = _expectSmoke is not { } expected || (_session.People == expected && _session.Look == 3 && figure == $"Figur_{expected}_3");
         GD.Print($"SMOKE-PEOPLE people={_session.People} look={_session.Look} figure={figure} selection={(_expectSmoke != null ? "gamepad" : "skipped")} ok={peopleOk}");
         var spritesOk = _entities.SmokeCreatureSprites();
-        var charactersOk = _avatar.GetChildCount() > 0 && _avatar.GetChild(0) is Sprite3D { Texture: not null }
-            && _entities.SmokeCharacterSprites();
+        var charactersOk = _avatar.GetChildCount() > 0 && _avatar.GetChild(0) is DirectionalSprite { Texture: not null }
+            && _entities.SmokeCharacterSprites() && SmokeSpriteDirections();
         GD.Print($"SMOKE-SPRITES ok={spritesOk} characters={charactersOk}");
         GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true
             && _smokeCamera && _smokeMovement && spritesOk && charactersOk && peopleOk ? 0 : 1);
         _smoke = double.MaxValue;
     }
+
+    private static bool SmokeSpriteDirections() =>
+        DirectionalSprite.SelectView(Vector3.Back, Vector3.Back) == SpriteView.Front &&
+        DirectionalSprite.SelectView(Vector3.Forward, Vector3.Back) == SpriteView.Back &&
+        DirectionalSprite.SelectView(Vector3.Left, Vector3.Back) == SpriteView.Side &&
+        DirectionalSprite.SelectView(Vector3.Right, Vector3.Back) == SpriteView.Side &&
+        Peoples.All.All(people => System.Enum.GetValues<SpriteView>().All(view => Figures.Portrait(people, 0, view) != null));
 
     private bool SmokeMovement()
     {

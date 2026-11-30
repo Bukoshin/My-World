@@ -267,3 +267,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Godot-Import, Windows-Export und Starttest bestanden. Der Test prüft Standardansicht, Zoom und Ansichtswechsel sowie die Sprite-Ressourcen im Export. Sichtprüfung im Spielfenster steht aus.
 
 - [x] Spielfigur, Mitspieler, Dorfbewohner und Charakterauswahl auf 2D-Zeichnungen umgestellt. Der Windows-Starttest prüft Spielfigur, Figuren im Dorf und Charakterauswahl. Der erste Export wurde vor Abschluss des .NET-Kopiervorgangs beendet und scheiterte beim Start. Der vollständige Wiederholungsexport bestand den Test. Sichtprüfung steht aus.
+
+- [x] Spielfiguren, Dorfbewohner, Tiere und Monster haben Zeichnungen für Vorder-, Seiten- und Rückenansicht. Die Seite wird für links und rechts gespiegelt. Die sichtbare Ansicht folgt Bewegungsrichtung und Kamera. Windows-Starttest prüft die Richtungswahl und lädt alle Ansichten für Kreaturen sowie die Ansichten für alle spielbaren Völker. Sichtprüfung im Spielfenster steht aus.

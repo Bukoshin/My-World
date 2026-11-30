@@ -51,7 +51,7 @@ Neue Welten haben drei begehbare Startergebäude. Ältere Welten erhalten sie ei
 
 ## Ego-Perspektive
 
-Die Vorschau startet in der 2,5D-Übersicht. Gelände und Gebäude sind räumlich. Spielfiguren, Dorfbewohner, Tiere und Monster erscheinen als gezeichnete 2D-Sprites. Mit **Mausrad** zoomst du, mit **Q/E** oder **LB/RB** drehst du die Übersicht. **F3** oder **Back** wechselt in die Ego-Ansicht und zurück. Dort steuerst du den Blick mit **Maus** oder **rechtem Stick** und zielst mit dem Fadenkreuz. **Esc** gibt in Ego die Maus frei. Linksklick fängt sie wieder ein.
+Die Vorschau startet in der 2,5D-Übersicht. Gelände und Gebäude sind räumlich. Spielfiguren, Dorfbewohner, Tiere und Monster erscheinen als 2D-Sprites mit Vorder-, Seiten- und Rückenansicht. Die Ansicht folgt der Laufrichtung und dem Kamerawinkel. Mit **Mausrad** zoomst du, mit **Q/E** oder **LB/RB** drehst du die Übersicht. **F3** oder **Back** wechselt in die Ego-Ansicht und zurück. Dort steuerst du den Blick mit **Maus** oder **rechtem Stick** und zielst mit dem Fadenkreuz. **Esc** gibt in Ego die Maus frei. Linksklick fängt sie wieder ein.
 
 ## Springen, knien und rutschen
 

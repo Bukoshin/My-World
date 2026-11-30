@@ -17,7 +17,7 @@ namespace UnwrittenRealms.Client;
 public partial class Entities : Node3D
 {
     private readonly Dictionary<int, (Node3D Node, Label3D Label)> _figures = new();
-    private readonly Dictionary<int, (Node3D Node, Label3D Label, Sprite3D Sprite)> _animals = new();
+    private readonly Dictionary<int, (Node3D Node, Label3D Label, DirectionalSprite Sprite)> _animals = new();
     private ClientSession _session = null!;
 
     public int AnimalCount => _animals.Count;
@@ -49,7 +49,7 @@ public partial class Entities : Node3D
             _figures.Remove(id);
         }
 
-        var cameraRight = GetViewport().GetCamera3D()?.GlobalBasis.X ?? Vector3.Right;
+        var camera = GetViewport().GetCamera3D();
         foreach (var (id, a) in _session.Creatures)
         {
             if (!_animals.TryGetValue(id, out var f)) f = _animals[id] = CreateAnimal(a.Species);
@@ -58,9 +58,7 @@ public partial class Entities : Node3D
             var offset = target - f.Node.Position;
             var blend = 1f - Mathf.Exp(-6f * (float)delta);
             f.Node.Position = offset.LengthSquared() > 36 ? target : f.Node.Position.Lerp(target, blend);
-            var sideways = offset.Dot(cameraRight);
-            if (offset.LengthSquared() < 36f && Mathf.Abs(sideways) > 0.05f)
-                f.Sprite.FlipH = sideways > 0;
+            if (camera != null) f.Sprite.Face(camera, offset.LengthSquared() <= 36 ? offset : Vector3.Zero);
             f.Node.Scale = Vector3.One * (a.Juvenile ? 0.65f : 1f);
             f.Label.Text = AnimalLabel(a);
         }
@@ -125,16 +123,13 @@ public partial class Entities : Node3D
         return text;
     }
 
-    private static Texture2D CreatureTexture(Species species) =>
-        GD.Load<Texture2D>($"res://art/creatures/{species}.svg");
-
     internal bool SmokeCreatureSprites() =>
         _animals.Count > 0 &&
         _animals.Values.All(animal => animal.Sprite.Texture != null &&
             animal.Sprite.Billboard == BaseMaterial3D.BillboardModeEnum.Enabled) &&
-        Enum.GetValues<Species>().All(species => CreatureTexture(species) != null);
+        Enum.GetValues<Species>().All(species => Enum.GetValues<SpriteView>().All(view => CreatureArtwork.Get(species, view) != null));
 
-    private (Node3D, Label3D, Sprite3D) CreateAnimal(Species species)
+    private (Node3D, Label3D, DirectionalSprite) CreateAnimal(Species species)
     {
         var height = species switch
         {
@@ -148,13 +143,14 @@ public partial class Entities : Node3D
             Species.Hare => 0.46f,
             _ => 1f,
         };
-        var texture = CreatureTexture(species);
+        var texture = CreatureArtwork.Get(species, SpriteView.Side);
         var node = new Node3D();
-        var sprite = new Sprite3D
+        var sprite = new DirectionalSprite
         {
             Texture = texture,
+            Artwork = view => CreatureArtwork.Get(species, view),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-            TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
             AlphaCut = SpriteBase3D.AlphaCutMode.Discard,
             PixelSize = height / texture.GetHeight(),
             Offset = new Vector2(0, texture.GetHeight() / 2f - 4f),
@@ -189,7 +185,7 @@ public partial class Entities : Node3D
         // Figures get their people's silhouette as soon as the server has sent it (with the name).
         if (_session.Looks.TryGetValue(id, out var look) && f.Node.GetNodeOrNull(Figures.FigureName(look.People, look.Look)) == null)
         {
-            var sprite = f.Node.GetChild<Sprite3D>(0);
+            var sprite = f.Node.GetChild<DirectionalSprite>(0);
             f.Node.RemoveChild(sprite);
             sprite.QueueFree();
             var replacement = Figures.Build(look.People, look.Look);
@@ -199,13 +195,17 @@ public partial class Entities : Node3D
         var h = height is { } feetY ? feetY : Walkability.StandHeight(_session, Mathf.FloorToInt(x), Mathf.FloorToInt(z));
         var y = h < 1 ? f.Node.Position.Y : h;
         var target = new Vector3(x, y, z);
-        f.Node.Position = f.Node.Position.DistanceTo(target) > 6 ? target : f.Node.Position.Lerp(target, 1f - Mathf.Exp(-6f * (float)delta));
+        var offset = target - f.Node.Position;
+        var teleport = offset.LengthSquared() > 36;
+        f.Node.Position = teleport ? target : f.Node.Position.Lerp(target, 1f - Mathf.Exp(-6f * (float)delta));
+        if (GetViewport().GetCamera3D() is { } camera)
+            f.Node.GetChild<DirectionalSprite>(0).Face(camera, teleport ? Vector3.Zero : offset);
         if (_session.Names.TryGetValue(id, out var n)) f.Label.Text = !isPlayer && _session.Looks.TryGetValue(id, out var resident)
             ? $"{n.Name} · {Peoples.Name(resident.People)}{Profession(n.Job)}" : n.Name;
     }
 
     internal bool SmokeCharacterSprites() => _figures.Count > 0 && _figures.Values.All(figure =>
-        figure.Node.GetChild(0) is Sprite3D { Texture: not null } sprite &&
+        figure.Node.GetChild(0) is DirectionalSprite { Texture: not null } sprite &&
         sprite.Billboard == BaseMaterial3D.BillboardModeEnum.Enabled);
 
     private static string Profession(Job job) => job switch
