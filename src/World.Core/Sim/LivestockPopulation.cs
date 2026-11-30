@@ -1,3 +1,5 @@
+using World.Core.Nav;
+
 namespace World.Core.Sim;
 
 /// <summary>Animals assigned to an intact pen can produce offspring under their shared owner.</summary>
@@ -17,7 +19,8 @@ internal static class LivestockPopulation
     {
         var inPen = world.Sim.Creatures.Where(c => c.Species == species && AnimalPen.Contains(world, c.Pos)).ToArray();
         if (inPen.Length >= capacity) return;
-        var parent = inPen.Where(c => c.Owner != null && c.PenResident && !c.Following && !c.IsJuvenile(world.Tick))
+        var parent = inPen.Where(c => c.Owner != null && c.PenResident && !c.Following && !c.IsJuvenile(world.Tick) &&
+            world.StandHeight(c.Pos) != Walkability.NoGround)
             .OrderBy(c => c.Id).GroupBy(c => c.Owner).FirstOrDefault(group => group.Count() >= 2)?.First();
         if (parent == null) return;
 

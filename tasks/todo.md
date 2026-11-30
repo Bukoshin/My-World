@@ -221,3 +221,10 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Zwei erwachsene Tiere derselben Art und desselben Besitzers bekommen im intakten Gehege Nachwuchs. Der Bestand ist auf acht Hühner und sechs Schafe im Gehege begrenzt. Jungtiere übernehmen die Gehegezuweisung, sehen kleiner aus und liefern erst später Ertrag.
 - Der erste Gesamtlauf zeigte eine zu frühe Prüfung in einem bestehenden LAN-Test. Dieser wartet jetzt auf die Aktualisierung von Inventar und Besitz, bevor er beide Clients vergleicht.
 - [x] 117 .NET-Tests und Windows-Starttest bestanden. Zwei LAN-Clients sehen dasselbe Jungtier. Besitz, Alter und Ertragsbeginn bleiben nach Neustart konsistent.
+
+
+## Windows-Export und Codex-Freigaben
+
+- Der Godot-.NET-Export im eingeschränkten Codex-Modus meldete „.NET: Assemblies not found“ und brach ab. Die Datei `GodotSharp/Api/Debug/GodotSharp.dll` war in der installierten Engine vorhanden. Der bestehende Windows-Build bleibt auf dem zuletzt erfolgreich geprüften Stand.
+
+- Der Code verhindert Geburten auf unbetretbaren Feldern. Alle 118 .NET-Tests bestanden, einschließlich Zaunschäden, unbetretbarem Boden und Begrenzung der Nachzucht. Für diesen Prüflauf wurde kein Godot-Export gestartet.

@@ -140,6 +140,44 @@ public class CreatureTests
     }
 
     [Fact]
+    public void LivestockBirthNeedsIntactFenceWalkableGroundAndRoom()
+    {
+        var w = NewWorld();
+        var home = AnimalPen.Home(w);
+        var hens = w.Sim.Creatures.Where(c => c.Species == Species.Chicken).ToArray();
+        foreach (var hen in hens)
+        {
+            (hen.X, hen.Z, hen.Home) = (home.X, home.Z, home);
+            hen.Owner = 1;
+            hen.PenResident = true;
+        }
+
+        var edge = new Point(home.X - 1, home.Z - 4);
+        var fenceY = w.World.Generator.SurfaceHeight(edge.X, edge.Z) + 2;
+        w.World.SetBlock(edge.X, fenceY, edge.Z, Block.Air);
+        w.Sim.Tick = LivestockPopulation.BirthInterval;
+        LivestockPopulation.Step(w);
+        Assert.Equal(4, w.Sim.Creatures.Count(c => c.Species == Species.Chicken));
+
+        w.World.SetBlock(edge.X, fenceY, edge.Z, Block.Planks);
+        var ground = w.StandHeight(home);
+        w.World.SetBlock(home.X, ground, home.Z, Block.Log);
+        w.Nav.UpdateColumn(home);
+        w.Sim.Tick += LivestockPopulation.BirthInterval;
+        LivestockPopulation.Step(w);
+        Assert.Equal(4, w.Sim.Creatures.Count(c => c.Species == Species.Chicken));
+
+        w.World.SetBlock(home.X, ground, home.Z, Block.Air);
+        w.Nav.UpdateColumn(home);
+        for (var i = 0; i < 6; i++)
+        {
+            w.Sim.Tick += LivestockPopulation.BirthInterval;
+            LivestockPopulation.Step(w);
+        }
+        Assert.Equal(8, w.Sim.Creatures.Count(c => c.Species == Species.Chicken));
+    }
+
+    [Fact]
     public void LivestockOffspringKeepsItsOwnerAndMaturesAfterReload()
     {
         using var f = new NetFixture(stepEvery: 1_000_000);
