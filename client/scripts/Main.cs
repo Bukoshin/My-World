@@ -195,6 +195,9 @@ public partial class Main : Node3D
             if (Creatures.IsLivestock(creature.Species)) animal += " · G/Y: versorgen · H/LB+Y: führen";
             else if (creature.Species == Species.Crawler) animal += creature.Mood is CrawlerMood.Windup or CrawlerMood.Recovering ? "" :
                 CrawlerFeedingStatus(a, creature) + (creature.Owner == 0 ? " · J/RB+Y: angreifen" : "");
+            else if (creature.Species == Species.RootStag && _feedingTarget == a &&
+                     _session.Acks.TryGetValue(_feedingEdit, out var pact) && pact.Error == EditError.NoSupport)
+                animal += " · beide kahlen Äsungsplätze begrünen";
             else if (creature.Species == Species.Wolf)
             {
                 if (creature.Owner == 0) animal += " · 6–8 m Abstand halten und stillstehen";
@@ -232,7 +235,7 @@ public partial class Main : Node3D
             else
             {
                 var id = _session.Interact(target);
-                if (_session.Creatures[target].Species == Species.Crawler)
+                if (_session.Creatures[target].Species is Species.Crawler or Species.RootStag)
                     (_feedingEdit, _feedingTarget) = (id, target);
             }
         }

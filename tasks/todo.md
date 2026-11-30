@@ -180,3 +180,10 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] 96 .NET-Tests und Windows-Starttest bestanden. Geprüft sind der Weg eines vorhandenen Rudels über die Brücke, Vorratsverlust, Abwehr durch Spieler und Wache, Neustart während des Angriffs und ausbleibende Angriffe nach Ausrottung.
 - [x] Die Siedlung baut einen Wachposten am Lager auf einer freien Fläche. Bei Alarm vertreiben Wachen einzelne Wölfe, wenn sie Sicht auf sie haben. Der intakte Posten vergrößert die Reichweite und erlaubt eine zusätzliche Wache. Vertriebenen Wölfen bleibt ihr Platz im Wildbestand. Der erste Test zeigte, dass die anfänglichen Bauplätze mit Aufenthaltsorten der Dorfbewohner kollidierten. Die Bauplätze liegen jetzt östlich des Lagers abseits der Hauptstraße.
 - [x] 97 .NET-Tests und Windows-Starttest bestanden. Der Verteidigungstest prüft den gebauten Wachposten, die zusätzliche Wache und den Rückzug beider Wölfe ohne Vorratsverlust.
+
+## Wurzelhirsch von Dornhain
+
+- [x] Boss mit angekündigtem Stampfer, Ausweichfenster und stärkerem Stampfer nach den ersten Treffern.
+- [x] Zwei wiederbegrünte Äsungsplätze ermöglichen ein Abkommen. Beide Auflösungen vergeben einmalig ein Wurzelherz und bleiben im Spielstand erhalten. Der erste Test zeigte, dass das Anlegen des ersten Platzes den zweiten im selben Chunk blockierte. Die Prüfung verwendet jetzt den Stand vor dem Anlegen beider Plätze.
+- [x] 99 .NET-Tests und der Windows-Starttest bestanden. Geprüft sind Ausweichen, Sieg, die Begrünung über Spielbefehle und die Persistenz beider Ergebnisse.
+- [ ] Grafischer Spieltest der Bossvorwarnungen und der Sichtbarkeit der Äsungsplätze.

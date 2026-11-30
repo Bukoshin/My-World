@@ -74,6 +74,12 @@ public partial class Entities : Node3D
     public string AnimalLabel(CreatureView a)
     {
         var text = Creatures.Name(a.Species);
+        if (a.Species == Species.RootStag) return a.Owner != 0 ? "Wurzelhirsch · Abkommen geschlossen" : a.Mood switch
+        {
+            CrawlerMood.Windup => "Wurzelhirsch · Stampfer angekündigt!",
+            CrawlerMood.Recovering => "Wurzelhirsch · verwundbar · J/RB+Y",
+            _ => "Wurzelhirsch · G/Y: Abkommen · J/RB+Y: Kampf",
+        };
         if (a.Species == Species.Crawler)
         {
             var trust = a.Owner == 0 ? $"Vertrauen {a.Bond}%" :
@@ -107,6 +113,7 @@ public partial class Entities : Node3D
         {
             Species.Chicken => (new Vector3(0.35f, 0.4f, 0.45f), new Color(0.95f, 0.95f, 0.9f)),
             Species.Sheep => (new Vector3(0.6f, 0.7f, 1.0f), new Color(0.85f, 0.85f, 0.8f)),
+            Species.RootStag => (new Vector3(1.0f, 2.1f, 1.6f), new Color(0.33f, 0.42f, 0.21f)),
             Species.Crawler => (new Vector3(0.9f, 0.35f, 0.8f), new Color(0.43f, 0.28f, 0.18f)),
             Species.Deer => (new Vector3(0.45f, 1.1f, 1.1f), new Color(0.6f, 0.4f, 0.25f)),
             _ => (new Vector3(0.45f, 0.8f, 1.2f), new Color(0.35f, 0.35f, 0.38f)),

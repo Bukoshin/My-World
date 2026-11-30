@@ -295,7 +295,7 @@ public class CreatureTests
             var hen = w.Sim.Creatures.Single(c => c.Id == henId);
             Assert.Equal(1, hen.Owner);
             Assert.Equal(Creatures.ClaimBond, hen.Bond);
-            Assert.Equal(14, w.Sim.Creatures.Count);
+            Assert.Equal(15, w.Sim.Creatures.Count);
             for (var t = 0; t < 100; t++) w.Step();
             Assert.Equal(hashAfter, StateCodec.Hash(w));
         }

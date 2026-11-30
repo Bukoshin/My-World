@@ -80,6 +80,12 @@ Bei mindestens 28 Einwohnern, vier Familienhäusern entsteht nördlich des Dorfs
 
 Wenn mehrere wilde Wölfe hungrig sind, können sie gemeinsam zum Vorratslager an der Ostseite des Dorfs ziehen. Der Alarm erscheint im HUD. Du kannst das Lager bewachen oder die Wölfe mit der Jagdaktion aufhalten. Mit der Siedlung entstehen Wachdienste und ein Wachposten. Wachen treiben einzelne Wölfe auf Sicht zurück. Ein intakter Wachposten erhöht die Reichweite und ermöglicht eine zusätzliche Wache. Hindernisse beeinflussen den Weg der Wölfe. Erreichen sie das unbewachte Lager, verlieren die Bewohner Nahrung.
 
+## Wurzelhirsch von Dornhain
+
+Am östlichen Rand des Waldes findest du den Wurzelhirsch. Mit **J / RB halten + Y** greifst du ihn aus der Nähe an. Weiche dem angekündigten Stampfer aus und kontere im Erholungsfenster. Nach mehreren Treffern deckt sein Stampfer eine größere Fläche ab.
+
+Für ein Abkommen stellst du die beiden kahlen Äsungsplätze je zwei Schritte südwestlich und südöstlich vom Hirsch mit Grasblöcken wieder her. Sprich ihn danach mit **G / Y** an. Ein Sieg oder ein Abkommen bringt einmalig ein Wurzelherz. Die Entscheidung bleibt im Spielstand erhalten.
+
 ## Jagd und Wildbestände
 
 Mit **J** oder **RB halten + Y** jagst du ein wildes Reh oder einen Wolf in unmittelbarer Nähe. Nach mehreren Treffern erhältst du ein Fell. Tiere, die einem Spieler vertrauen, sind vor der Jagd geschützt. Zwei erwachsene Wildtiere derselben Art müssen in derselben Gegend leben, damit Nachwuchs möglich ist. Ein vollständig verschwundener Bestand wird auch nach einem Neustart nicht neu erzeugt.

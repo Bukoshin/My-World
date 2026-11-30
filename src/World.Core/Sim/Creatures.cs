@@ -3,7 +3,7 @@ using World.Core.Voxel;
 
 namespace World.Core.Sim;
 
-public enum Species : byte { Chicken, Sheep, Deer, Wolf, Crawler }
+public enum Species : byte { Chicken, Sheep, Deer, Wolf, Crawler, RootStag }
 public enum CrawlerMood : byte { Resting, Investigating, AvoidingLight, Windup, Recovering }
 
 /// <summary>
@@ -87,7 +87,7 @@ public static class Creatures
 
     public static string Name(Species s) => s switch
     {
-        Species.Chicken => "Huhn", Species.Sheep => "Schaf", Species.Deer => "Reh", Species.Crawler => "Grubenkrabbler", _ => "Wolf",
+        Species.Chicken => "Huhn", Species.Sheep => "Schaf", Species.Deer => "Reh", Species.Crawler => "Grubenkrabbler", Species.RootStag => "Wurzelhirsch", _ => "Wolf",
     };
 
     /// <summary>The first package: four chickens in the yard, four sheep on the east pasture, three deer at the forest edge, two wolves.</summary>
@@ -146,6 +146,9 @@ public static class Creatures
                     if (BuildWildTrust(w, c, activePlayers)) break;
                     if (Threat(w, c) is { } t) Flee(w, c, t);
                     else Calm(w, c, everyOther: true);
+                    break;
+                case Species.RootStag:
+                    RootStag.Step(w, c, activePlayers);
                     break;
                 case Species.Crawler:
                     CrawlerCave.Step(w, c, activePlayers);
@@ -341,6 +344,7 @@ public static class Creatures
         var c = w.Sim.Creatures.FirstOrDefault(x => x.Id == creatureId);
         if (c == null) return EditError.NoCreature;
         if (c.Species == Species.Crawler) return CrawlerCave.Feed(w, p, c);
+        if (c.Species == Species.RootStag) return RootStag.MakePact(w, p, c);
         if (c.Pos.Chebyshev(new Point(p.X, p.Z)) > InteractReach || !SameLevel(w, p, w.StandHeight(c.Pos), InteractHeight))
             return EditError.OutOfReach; // also a player in a tunnel right under the animal
         if (!IsLivestock(c.Species)) return EditError.Wild;
@@ -361,9 +365,9 @@ public static class Creatures
         if (p == null) return EditError.UnknownActor;
         var c = w.Sim.Creatures.FirstOrDefault(x => x.Id == creatureId);
         if (c == null) return EditError.NoCreature;
-        if ((!IsHuntable(c.Species) && c.Species != Species.Crawler) || c.Owner != null) return EditError.ProtectedAnimal;
+        if ((!IsHuntable(c.Species) && c.Species is not (Species.Crawler or Species.RootStag)) || c.Owner != null) return EditError.ProtectedAnimal;
         if (p.Health == 0) return EditError.HuntCooldown;
-        if (c.Species == Species.Crawler && c.Mood == CrawlerMood.Windup) return EditError.HuntCooldown;
+        if (c.Species is (Species.Crawler or Species.RootStag) && c.Mood == CrawlerMood.Windup) return EditError.HuntCooldown;
 
         var origin = new Point(p.X, p.Z);
         var animalY = c.Species == Species.Crawler ? CrawlerCave.FloorHeight(w.World.Generator) : w.StandHeight(c.Pos);
@@ -377,6 +381,7 @@ public static class Creatures
             return EditError.OutOfReach;
         if (w.Tick < p.NextHuntTick) return EditError.HuntCooldown;
         p.NextHuntTick = w.Tick + 2;
+        if (c.Species == Species.RootStag) return RootStag.Hit(w, p, c);
         if (c.Species == Species.Crawler) return CrawlerCave.Counterattack(w, p, c);
         if (++c.HuntHits < (c.Species == Species.Wolf ? 3 : 2))
         {

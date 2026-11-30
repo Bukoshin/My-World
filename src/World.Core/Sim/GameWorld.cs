@@ -74,6 +74,7 @@ public sealed class GameWorld
         AnimalPen.SeedShelter(game);
         CrawlerCave.Seed(game);
         CrawlerCave.SeedCreature(game);
+        RootStag.Seed(game);
         ValleySetup.Populate(game);
         return game;
     }

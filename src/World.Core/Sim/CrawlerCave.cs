@@ -169,7 +169,7 @@ public static class CrawlerCave
         {
             if (player.Health >= 100 || w.Tick < player.RecoveryTick ||
                 (activePlayers != null && !activePlayers.Contains(player.Id))) continue;
-            if (player.Health != 0 && w.Sim.Creatures.Any(c => c.Species == Species.Crawler &&
+            if (player.Health != 0 && w.Sim.Creatures.Any(c => c.Species is (Species.Crawler or Species.RootStag) &&
                 c.CombatTarget == player.Id)) continue;
             player.Health = player.Health == 0 ? 25 : Math.Min(100, player.Health + 5);
             player.RecoveryTick = w.Tick + 4;

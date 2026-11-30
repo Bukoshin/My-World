@@ -1,6 +1,6 @@
 # Kreaturen in Unwritten Realms
 
-Dieser Katalog ist eine Inhaltsplanung. Für „Das Tal“ starten wir mit Huhn, Schaf, Reh und Wolf. Der Grubenkrabbler lebt in der Höhle am Südwesthang. Der Wurzelhirsch ist der erste geplante Boss. Entscheidend ist zunächst, dass wenige Arten einen vollständigen und persistenten Spielablauf tragen.
+Dieser Katalog ist eine Inhaltsplanung. Für „Das Tal“ starten wir mit Huhn, Schaf, Reh und Wolf. Der Grubenkrabbler lebt in der Höhle am Südwesthang. Der Wurzelhirsch von Dornhain ist der erste Boss. Entscheidend ist zunächst, dass wenige Arten einen vollständigen und persistenten Spielablauf tragen.
 
 Weitere 48 Tiere und Regionalvarianten sind in [Tierwelt nach Biomen](BIOME-TIERE.md) nach Wüste, Wald, Taiga, Tundra, Gebirge und Feuchtgebieten geordnet.
 
@@ -54,7 +54,7 @@ Weitere 48 Tiere und Regionalvarianten sind in [Tierwelt nach Biomen](BIOME-TIER
 
 | Boss | Ort und Begegnung | Bindung oder Abkommen |
 |---|---|---|
-| Wurzelhirsch von Dornhain | Uralter Wald. Geweih und Wurzeln verändern Wege; nach Angriffen entstehen sichere Zeitfenster. | Äsungsplätze wiederherstellen und das Revier respektieren |
+| Wurzelhirsch von Dornhain | Östlicher Waldrand. Angekündigte Stampfer treffen später ein größeres Gebiet. Nach Angriffen entstehen sichere Zeitfenster. | Äsungsplätze wiederherstellen und das Revier respektieren |
 | Glutwurm unter der Esse | Vulkanische Höhlen. Wärmezonen und abkühlende Steinflächen bestimmen sichere Wege. | Brutkammer sichern und durch ein Ritual Vertrauen aufbauen |
 | Schieferkoloss | Verlassener Tagebau. Trittfolgen kündigen Steinschlag an; Deckung und Ausweichwege wechseln. | Verschütteten Quelllauf öffnen und über den Zugang verhandeln |
 | Tiefensängerin der Salzkluft | Überflutete Kaverne. Echorufe kündigen Strömungswechsel an und geben Hinweise auf sichere Nischen. | Auf ihren Gesang antworten und einen freiwilligen Pakt schließen |
