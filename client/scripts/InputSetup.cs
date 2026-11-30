@@ -39,6 +39,8 @@ public static class InputSetup
         Add("craft_thatch", Key.L);
         Add("craft_bandage", Key.U);
         Add("use_bandage", Key.I);
+        Add("craft_vest", Key.N);
+        Add("toggle_vest", Key.M);
         Add("cut_toggle", Key.C, JoyButton.DpadLeft);
         Add("cut_up", Key.Pageup, JoyButton.DpadUp);
         Add("cut_down", Key.Pagedown, JoyButton.DpadDown);

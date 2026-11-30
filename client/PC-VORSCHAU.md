@@ -10,6 +10,8 @@ Die beiden zusätzlichen Spielplätze liegen im selben Ordner und verwenden `wel
 
 Mit **U** oder **LB halten + X** verarbeitest du Schafwolle zu einem Verband. Mit **I** oder **RB halten + X** verwendest du ihn. Ein Verband stellt bis zu 35 Gesundheit wieder her. Bei voller Gesundheit wird keiner verbraucht.
 
+**N** oder **LB und RB halten + X** stellt aus zwei Rehfellen oder einem Wolfspelz ein Lederwams her. Rehfelle werden zuerst verwendet. Mit **M** oder **LB und RB halten + Y** ziehst du es an oder aus. Das Wams reduziert jeden Treffer von Grubenkrabbler oder Wurzelhirsch um 10 Schaden.
+
 ## Bäume fällen
 
 Suche einen Baum im Wald östlich vom Dorf. Ziele auf den untersten Stammblock und baue ihn mit **Rechtsklick / B** im Baumodus ab. Der Baum kippt, wenn er in einer der vier Richtungen Platz zum Landen hat. Zerlege danach die liegenden Stammstücke, um Holz zu erhalten. NPC-Holzfäller nutzen dieselbe Regel. Die Animation folgt den tatsächlichen Landeplätzen, auch an Hängen. Für das LAN benötigen Host und Gäste denselben aktuellen Build.

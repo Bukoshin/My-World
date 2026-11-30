@@ -39,7 +39,8 @@ public partial class Hud : CanvasLayer
                    "T/X: mit NPC sprechen · G/Y: Tier interagieren · C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
                    "F: Foveation · F1/Start: Hilfe · F4/LB+Start: Ziele im Tal\n" +
                    "Handwerk: K/L oder LB/RB halten + Steuerkreuz rechts · Bretter/Strohdach\n" +
-                   "Verband: U/LB+X herstellen · I/RB+X benutzen",
+                   "Verband: U/LB+X herstellen · I/RB+X benutzen\n" +
+                   "Lederwams: N/LB+RB+X herstellen · M/LB+RB+Y an- oder ausziehen",
         };
         _answer = new Label { Position = new Vector2(16, 300), AutowrapMode = TextServer.AutowrapMode.WordSmart, Size = new Vector2(700, 100) };
         _input = new LineEdit { Position = new Vector2(16, 260), Size = new Vector2(500, 32), Visible = false, PlaceholderText = DefaultQuestion };
@@ -124,6 +125,7 @@ public partial class Hud : CanvasLayer
         sb.AppendLine("Inventar: " + (s.Inventory.Count == 0 ? "leer" : string.Join(", ", s.Inventory.Where(kv => kv.Value > 0)
             .Select(kv => (kv.Key == selected ? "▶" : "") + $"{Block.Name(kv.Key)} {kv.Value}"))));
         if (selected == Block.Brace) sb.AppendLine("▶ Stütze (1 Stamm) · auf tragfähigem Boden setzen");
+        if (s.ArmorEquipped) sb.AppendLine("Lederwams angelegt");
         if (s.Health < 100) sb.AppendLine(s.Health == 0 ? "Benommen · zieh dich zurück" : $"Gesundheit {s.Health}/100");
         if (s.Settlement.Residents > 0)
         {

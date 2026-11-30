@@ -144,8 +144,7 @@ public static class CrawlerCave
             VoxelRaycast.Cast(w.World, crawler.X + 0.5, y + 0.5, crawler.Z + 0.5,
                 dx, 0, dz, Math.Sqrt(dx * dx + dz * dz)) == null)
         {
-            player.Health = Math.Max(0, player.Health - 25);
-            player.RecoveryTick = w.Tick + (player.Health == 0 ? 16 : 30);
+            player.TakeDamage(25, w.Tick);
         }
         crawler.Mood = CrawlerMood.Recovering;
         crawler.NextAttackTick = w.Tick + 6;

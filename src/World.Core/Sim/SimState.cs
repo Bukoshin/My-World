@@ -50,6 +50,7 @@ public sealed class PlayerState
     public string Name { get; set; } = "";
     public int X { get; set; }
     public int Z { get; set; }
+    public bool ArmorEquipped { get; set; }
     public int Health { get; set; } = 100;
     public long NextBandageTick { get; set; }
     public long RecoveryTick { get; set; }
@@ -58,6 +59,12 @@ public sealed class PlayerState
     /// <summary>Chosen once at the first login; saves from before the selection load as human with look 0.</summary>
     public People People { get; set; }
     public byte Look { get; set; }
+
+    internal void TakeDamage(int damage, long tick)
+    {
+        Health = Math.Max(0, Health - Math.Max(1, damage - (ArmorEquipped ? 10 : 0)));
+        RecoveryTick = tick + (Health == 0 ? 16 : 30);
+    }
 }
 
 public sealed class RepairTask

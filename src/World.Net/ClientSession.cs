@@ -59,6 +59,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
     public Dictionary<int, (float X, float Z, short FeetY)> Players { get; } = new();
     public TalProgress Progress { get; private set; }
     public bool WatchpostActive { get; private set; }
+    public bool ArmorEquipped { get; private set; }
     public int Health { get; private set; } = 100;
     public (int Residents, int Families, int Homes, int Food, SettlementRank Rank, int Capacity, RaidStatus Raid) Settlement { get; private set; }
     public Dictionary<int, (int X, int Z, bool Child)> Npcs { get; } = new();
@@ -129,6 +130,8 @@ public sealed class ClientSession : IBlockReader, IDisposable
     }
 
     /// <summary>Claim an ownerless farm animal or collect from an own one; journaled like an edit.</summary>
+    public int ToggleArmor() => Edit(CommandKind.ToggleArmor, default);
+
     public int UseBandage() => Edit(CommandKind.UseBandage, default);
 
     public int Craft(ushort output) => Edit(CommandKind.Craft, default, output);
@@ -230,6 +233,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
                     Creatures[r.GetInt()] = new CreatureView((Species)r.GetByte(), r.GetShort(), r.GetShort(), r.GetInt(), r.GetByte(), r.GetByte(), r.GetBool(), r.GetBool(), r.GetShort(), (CrawlerMood)r.GetByte());
                 Settlement = (r.GetUShort(), r.GetUShort(), r.GetUShort(), r.GetUShort(), (SettlementRank)r.GetByte(), r.GetUShort(), (RaidStatus)r.GetByte());
                 Health = r.GetByte();
+                ArmorEquipped = r.GetBool();
                 WatchpostActive = r.GetBool();
                 Progress = new TalProgress(r.GetBool(), (EncounterState)r.GetByte(), (EncounterState)r.GetByte());
                 break;

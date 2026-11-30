@@ -205,3 +205,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - Der erste Startversuch vor Abschluss der Exportdateien meldete einen .NET-Hostfehler. Nach Fertigstellung des Exports lief der Windows-Starttest erfolgreich.
 - [x] Schafwolle kann zu einem Verband verarbeitet werden. Verbände stellen bis zu 35 Gesundheit wieder her. Bei voller Gesundheit, Benommenheit oder während der kurzen Wartezeit bleibt der Verband erhalten.
 - [x] 102 .NET-Tests bestanden. Der neue LAN-Test prüft Heilung, Materialverbrauch, Wiederholungsschutz und Persistenz von Gesundheit und Inventar.
+
+## Erste Ausrüstung
+
+- [x] Ein Lederwams lässt sich aus zwei Rehfellen oder einem Wolfspelz herstellen. Rehfelle haben Vorrang. Das angelegte Wams reduziert Treffer von Grubenkrabbler und Wurzelhirsch um 10. Der Ausrüstungszustand bleibt gespeichert.
+- [x] 103 .NET-Tests bestanden. Der LAN-Test prüft beide Rezepte, den Vorrang von Rehfellen, Anlegen, einmalige Ausführung, Schadensminderung und Neustart.

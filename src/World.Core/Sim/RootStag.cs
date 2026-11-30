@@ -92,8 +92,7 @@ internal static class RootStag
         var radius = boss.HuntHits >= 4 ? 2 : 1;
         if (new Point(player.X, player.Z).Chebyshev(boss.StrikeAt) <= radius && Nearby(w, boss, player, 5))
         {
-            player.Health = Math.Max(0, player.Health - (radius == 2 ? 40 : 30));
-            player.RecoveryTick = w.Tick + (player.Health == 0 ? 16 : 30);
+            player.TakeDamage(radius == 2 ? 40 : 30, w.Tick);
         }
         boss.Mood = CrawlerMood.Recovering;
         boss.NextAttackTick = w.Tick + 6;

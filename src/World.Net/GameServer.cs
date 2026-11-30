@@ -209,7 +209,7 @@ public sealed class GameServer : IDisposable
                 var id = r.GetInt();
                 var kind = r.GetByte();
                 if (kind is not ((byte)CommandKind.Mine or (byte)CommandKind.Place
-                    or (byte)CommandKind.Interact or (byte)CommandKind.HerdAnimal or (byte)CommandKind.HuntAnimal or (byte)CommandKind.Craft or (byte)CommandKind.UseBandage or (byte)CommandKind.LowerGround or (byte)CommandKind.RaiseGround or (byte)CommandKind.LevelGround
+                    or (byte)CommandKind.Interact or (byte)CommandKind.HerdAnimal or (byte)CommandKind.HuntAnimal or (byte)CommandKind.Craft or (byte)CommandKind.UseBandage or (byte)CommandKind.ToggleArmor or (byte)CommandKind.LowerGround or (byte)CommandKind.RaiseGround or (byte)CommandKind.LevelGround
                     or (byte)CommandKind.LowerArea or (byte)CommandKind.RaiseArea or (byte)CommandKind.LevelArea))
                     return false;
                 _edits.Add((c, new Command(c.Player, id, (CommandKind)kind, r.GetInt(), r.GetShort(), r.GetInt(), r.GetUShort())));
@@ -327,6 +327,7 @@ public sealed class GameServer : IDisposable
         _w.Put((ushort)SettlementGrowth.FoodCapacity(World));
         _w.Put((byte)World.Sim.LastRaidStatus);
         _w.Put((byte)me.Health);
+        _w.Put(me.ArmorEquipped);
         _w.Put(SettlementGrowth.HasWatchpost(World));
         var progress = TalProgress.Read(World);
         _w.Put(progress.BridgeIntact);

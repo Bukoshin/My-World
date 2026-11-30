@@ -134,6 +134,7 @@ public sealed class GameWorld
             CommandKind.Mine => TryMine(command.Player, target),
             CommandKind.Place => TryPlace(command.Player, target, command.Block),
             CommandKind.Interact => Creatures.Interact(this, command.Player, command.X),
+            CommandKind.ToggleArmor => ToggleArmor(Player(command.Player)!),
             CommandKind.UseBandage => UseBandage(Player(command.Player)!),
             CommandKind.Craft => Craft(command.Player, command.Block),
             CommandKind.HuntAnimal => Creatures.Hunt(this, command.Player, command.X),
@@ -151,6 +152,8 @@ public sealed class GameWorld
         var recipe = output switch
         {
             Block.Planks => (Input: Block.Log, Used: 1, Made: Village.PlanksPerLog),
+            Block.LeatherVest when Inventories.Count(player, Block.DeerHide) >= 2 => (Input: Block.DeerHide, Used: 2, Made: 1),
+            Block.LeatherVest => (Input: Block.WolfPelt, Used: 1, Made: 1),
             Block.Bandage => (Input: Block.Wool, Used: 1, Made: 1),
             Block.Thatch => (Input: Block.Leaves, Used: 2, Made: 1),
             _ => (Input: Block.Air, Used: 0, Made: 0),
@@ -158,6 +161,13 @@ public sealed class GameWorld
         if (recipe.Input == Block.Air) return EditError.UnknownRecipe;
         return Inventories.Craft(player, recipe.Input, recipe.Used, output, recipe.Made)
             ? EditError.None : EditError.NoItem;
+    }
+
+    private EditError ToggleArmor(PlayerState player)
+    {
+        if (!player.ArmorEquipped && Inventories.Count(player.Id, Block.LeatherVest) == 0) return EditError.NoItem;
+        player.ArmorEquipped = !player.ArmorEquipped;
+        return EditError.None;
     }
 
     private EditError UseBandage(PlayerState player)

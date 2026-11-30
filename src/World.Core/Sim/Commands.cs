@@ -9,6 +9,7 @@ public enum CommandKind
     HuntAnimal = 4, // X is the creature ID.
     Craft = 5, // Block is the requested recipe output.
     UseBandage = 6,
+    ToggleArmor = 7,
     LowerGround = 10,
     RaiseGround = 11,
     LevelGround = 12,

@@ -8,6 +8,37 @@ namespace World.Tests;
 public sealed class CraftingTests
 {
     [Fact]
+    public void LeatherVestPrefersDeerAndPersistsTheEquippedState()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var client = f.Join(1, "Alex");
+        var w = f.Server.World;
+        var noVest = client.ToggleArmor();
+        f.Run(until: () => client.Acks.ContainsKey(noVest));
+        Assert.Equal(EditError.NoItem, client.Acks[noVest].Error);
+        w.Inventories.Add(1, Block.DeerHide, 2);
+        w.Inventories.Add(1, Block.WolfPelt, 1);
+        var craft = client.Craft(Block.LeatherVest);
+        f.Run(until: () => client.Acks.ContainsKey(craft));
+        Assert.True(client.Acks[craft].Flags.HasFlag(AckFlags.Applied));
+        Assert.Equal(0, w.Inventories.Count(1, Block.DeerHide));
+        Assert.Equal(1, w.Inventories.Count(1, Block.WolfPelt));
+        var equip = client.ToggleArmor();
+        f.Run(until: () => client.Acks.ContainsKey(equip) && client.ArmorEquipped);
+        Assert.True(w.Apply(new Command(1, equip, CommandKind.ToggleArmor, 0, 0, 0)).Duplicate);
+
+        w.Player(1)!.TakeDamage(40, w.Tick);
+        Assert.Equal(70, w.Player(1)!.Health);
+        var fallback = client.Craft(Block.LeatherVest);
+        f.Run(until: () => client.Acks.ContainsKey(fallback));
+        Assert.True(client.Acks[fallback].Flags.HasFlag(AckFlags.Applied));
+        Assert.Equal(0, w.Inventories.Count(1, Block.WolfPelt));
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        Assert.True(f.Server.World.Player(1)!.ArmorEquipped);
+        Assert.Equal(70, f.Server.World.Player(1)!.Health);
+    }
+
+    [Fact]
     public void BandageHealsOnceAndDoesNotConsumeAtFullHealth()
     {
         using var f = new NetFixture(stepEvery: 1_000_000);

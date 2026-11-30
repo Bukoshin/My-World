@@ -48,7 +48,7 @@ public partial class Main : Node3D
     private int _terrainEdit;
     private int _craftEdit;
     private ushort _craftOutput;
-    private bool _lastActionWasBandage;
+    private CommandKind _craftAction;
     private int _feedingEdit;
     private int _feedingTarget;
     private bool _foveation = true;
@@ -289,7 +289,9 @@ public partial class Main : Node3D
             (interact && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder));
         var hunt = Input.IsActionJustPressed("hunt_animal") ||
             (interact && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
-        if (!_rig.PointerReleased && (interact || herd || hunt) && _entities.NearestAnimal(_pos, 2.5f) is { } target)
+        var bothShoulders = Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder) && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder);
+        var toggleVest = Input.IsActionJustPressed("toggle_vest") || (interact && bothShoulders);
+        if (!_rig.PointerReleased && !toggleVest && (interact || herd || hunt) && _entities.NearestAnimal(_pos, 2.5f) is { } target)
         {
             if (hunt) _session.Hunt(target);
             else if (herd) _session.Herd(target);
@@ -306,21 +308,27 @@ public partial class Main : Node3D
         var thatch = Input.IsActionJustPressed("craft_thatch") ||
             (nextBlock && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
         var talk = Input.IsActionJustPressed("talk");
-        var makeBandage = Input.IsActionJustPressed("craft_bandage") || (talk && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder));
-        var useBandage = Input.IsActionJustPressed("use_bandage") || (talk && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
-        if (planks || thatch || makeBandage)
+        var makeVest = Input.IsActionJustPressed("craft_vest") || (talk && bothShoulders);
+        var makeBandage = Input.IsActionJustPressed("craft_bandage") || (talk && !bothShoulders && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder));
+        var useBandage = Input.IsActionJustPressed("use_bandage") || (talk && !bothShoulders && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
+        if (planks || thatch || makeBandage || makeVest)
         {
-            _lastActionWasBandage = false;
-            _craftOutput = makeBandage ? Block.Bandage : planks ? Block.Planks : Block.Thatch;
+            _craftAction = CommandKind.Craft;
+            _craftOutput = makeVest ? Block.LeatherVest : makeBandage ? Block.Bandage : planks ? Block.Planks : Block.Thatch;
             _craftEdit = _session.Craft(_craftOutput);
         }
         else if (nextBlock) _selected++;
-        if (useBandage)
+        if (toggleVest)
         {
-            _lastActionWasBandage = true;
+            _craftAction = CommandKind.ToggleArmor;
+            _craftEdit = _session.ToggleArmor();
+        }
+        else if (useBandage)
+        {
+            _craftAction = CommandKind.UseBandage;
             _craftEdit = _session.UseBandage();
         }
-        else if (talk && !makeBandage && _entities.NearestNpc(_pos, 6) != null)
+        else if (talk && !makeBandage && !makeVest && _entities.NearestNpc(_pos, 6) != null)
         {
             _hud.OpenQuestion(gamepad: Input.GetConnectedJoypads().Count > 0 && !_rig.MouseActive);
             _rig.SetDialogOpen(_hud.Typing);
@@ -427,7 +435,9 @@ public partial class Main : Node3D
     private string? CraftStatus()
     {
         if (_craftEdit == 0 || !_session.Acks.TryGetValue(_craftEdit, out var ack)) return null;
-        if (_lastActionWasBandage)
+        if (_craftAction == CommandKind.ToggleArmor)
+            return ack.Error == EditError.NoItem ? "Kein Lederwams im Inventar" : null;
+        if (_craftAction == CommandKind.UseBandage)
             return ack.Error switch
             {
                 EditError.None when ack.Flags.HasFlag(AckFlags.Applied) => "Verband benutzt",
@@ -444,6 +454,7 @@ public partial class Main : Node3D
             {
                 Block.Planks => "Für Bretter brauchst du einen Stamm.",
                 Block.Thatch => "Für Strohdach brauchst du zwei Laubblöcke.",
+                Block.LeatherVest => "Für ein Lederwams brauchst du zwei Rehfelle oder einen Wolfspelz.",
                 _ => "Für einen Verband brauchst du Schafwolle.",
             },
             _ => null,
