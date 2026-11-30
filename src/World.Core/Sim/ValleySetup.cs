@@ -5,6 +5,7 @@ namespace World.Core.Sim;
 /// <summary>The starting village of the slice: 24 NPCs west of the bridge, fields and forest on the east bank.</summary>
 public static class ValleySetup
 {
+    public const int FisherId = GameWorld.FirstNpcId + 17;
     public const int StartPlanks = 2;
 
     private static readonly string[] Names =

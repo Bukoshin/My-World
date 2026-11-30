@@ -116,7 +116,7 @@ public partial class Hud : CanvasLayer
         _ => "in dieser Welt derzeit nicht verfügbar",
     };
 
-    public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local, string terrainMode, string? nearAnimal, string orientation, string? craftStatus)
+    public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local, string terrainMode, string? nearAnimal, string orientation, string? craftStatus, string? bridgeDayStatus)
     {
         var sb = new StringBuilder();
         sb.AppendLine(s.Connected ? $"Verbunden{(local ? " (lokaler Host)" : "")} · Tick {s.ServerTick} · {fps:F0} FPS · Foveation {(foveation ? "an" : "aus")}" : "Verbinde …");
@@ -141,6 +141,8 @@ public partial class Hud : CanvasLayer
             else if (raid == RaidStatus.Raided) sb.AppendLine("Wölfe haben beim letzten Angriff Nahrung erbeutet");
         }
         if (nearNpc is { } id && s.Names.TryGetValue(id, out var n)) sb.AppendLine($"In der Nähe: {n.Name} (T/X zum Sprechen)");
+        if (nearNpc == ValleySetup.FisherId)
+            sb.AppendLine(bridgeDayStatus ?? "Brückentag · F6/RB+Steuerkreuz links: 4 Bretter abgeben");
         if (craftStatus != null) sb.AppendLine(craftStatus);
         if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal}");
         _status.Text = sb.ToString();

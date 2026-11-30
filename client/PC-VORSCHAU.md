@@ -37,6 +37,10 @@ Mit **F4** oder **LB halten + Start** öffnest du die Übersicht. Sie zeigt den 
 
 Mit **T** kannst du Dorfbewohner nach ihrer Kultur, Herkunft oder ihren Traditionen fragen. Alle fünf spielbaren Völker sind auch im Dorf vertreten.
 
+### Auftrag zum Brückentag
+
+Frag den Fischer in der Nähe der Brücke nach dem **Brückentag** oder einem **Auftrag**. Gib ihm aus der Nähe mit **F6** oder **RB halten + Steuerkreuz links** vier Bretter. Sie kommen ins Dorflager und stehen für Reparaturen bereit. Dafür erhältst du einmal pro Spielstand und Spieler-ID einen Verband.
+
 ## Dorfstart und Orientierung
 
 Im Einzelspieler startest du im Dorf, auch wenn du die Welt vorher an einem anderen Ort verlassen hast. Dein Inventar und deine Weltänderungen bleiben gespeichert. Als LAN-Gast behältst du beim Wiederverbinden deine letzte Position.

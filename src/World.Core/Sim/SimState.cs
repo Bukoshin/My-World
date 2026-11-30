@@ -51,6 +51,7 @@ public sealed class PlayerState
     public string Name { get; set; } = "";
     public int X { get; set; }
     public int Z { get; set; }
+    public bool BridgeDayCompleted { get; set; }
     public bool ArmorEquipped { get; set; }
     public int Health { get; set; } = 100;
     public long NextBandageTick { get; set; }

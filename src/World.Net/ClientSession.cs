@@ -131,6 +131,8 @@ public sealed class ClientSession : IBlockReader, IDisposable
     }
 
     /// <summary>Claim an ownerless farm animal or collect from an own one; journaled like an edit.</summary>
+    public int DeliverBridgeDay(int fisher) => Edit(CommandKind.BridgeDayDelivery, new BlockPos(fisher, 0, 0));
+
     public int ToggleArmor() => Edit(CommandKind.ToggleArmor, default);
 
     public int UseBandage() => Edit(CommandKind.UseBandage, default);

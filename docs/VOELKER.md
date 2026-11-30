@@ -68,4 +68,4 @@ Die ersten fünf spielbaren Völker sind Menschen, Katzenmenschen, Elfen, Zwerge
 | Gebirgsstädte der Zwerge | Ober- und Unterstadt führen gemeinsam ein Quellbuch. Dort stehen Wasserzeiten, Zugänge und Reparaturen. | Eine trockene Quelle zwingt beide Viertel, ihre Entnahme und Versorgung neu abzustimmen. |
 | Hochland- und Flussgemeinden der Orks | Weideverbände und sesshafte Orte öffnen Winterwege gemeinsam und unterhalten Rastplätze. | Zwei Orte brauchen nach frühem Schneefall dieselbe Route für Herden und Getreidetransporte. |
 
-Die Charakterauswahl zeigt einen kurzen Hinweis auf diese Beispielgemeinschaften. Bewohner aller fünf Völker erzählen auf Nachfrage von diesen Traditionen. Ihre Orte und Aufträge sind künftige Spielinhalte.
+Die Charakterauswahl zeigt einen kurzen Hinweis auf diese Beispielgemeinschaften. Bewohner aller fünf Völker erzählen auf Nachfrage von diesen Traditionen. Der Brückentag ist als erster Auftrag beim Fischer spielbar. Die anderen Orte und Aufträge sind künftige Spielinhalte.

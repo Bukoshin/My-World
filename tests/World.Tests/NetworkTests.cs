@@ -75,6 +75,36 @@ public sealed class NetFixture : IDisposable
 public class NetworkTests
 {
     [Fact]
+    public void BridgeDayDeliveryStocksTheVillageOnceAndPersists()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var a = f.Join(1, "Alex");
+        var w = f.Server.World;
+        var fisher = w.Npc(ValleySetup.FisherId)!;
+        Assert.StartsWith("Fischer", fisher.Name);
+        var far = a.DeliverBridgeDay(fisher.Id);
+        f.Run(until: () => a.Acks.ContainsKey(far));
+        Assert.Equal(EditError.OutOfReach, a.Acks[far].Error);
+        var player = w.Player(1)!;
+        (fisher.X, fisher.Z) = (player.X, player.Z);
+        a.Ask(fisher.Id, "Was ist der Brückentag?");
+        f.Run(until: () => a.Answers.Count == 1);
+        Assert.Contains("vier Bretter", a.Answers[0].Text);
+        var prior = w.Inventories.Count(GameWorld.Stockpile, Block.Planks);
+        w.Inventories.Add(1, Block.Planks, 4);
+
+        var id = a.DeliverBridgeDay(fisher.Id);
+        f.Run(until: () => a.Acks.ContainsKey(id));
+        Assert.True(a.Acks[id].Flags.HasFlag(AckFlags.Applied));
+        Assert.True(w.Apply(new Command(1, id, CommandKind.BridgeDayDelivery, fisher.Id, 0, 0)).Duplicate);
+        Assert.Equal(prior + 4, w.Inventories.Count(GameWorld.Stockpile, Block.Planks));
+        Assert.Equal(1, w.Inventories.Count(1, Block.Bandage));
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        Assert.True(f.Server.World.Player(1)!.BridgeDayCompleted);
+        Assert.Equal(prior + 4, f.Server.World.Inventories.Count(GameWorld.Stockpile, Block.Planks));
+    }
+
+    [Fact]
     public void MixedVillageSharesResidentAppearanceAndTraditions()
     {
         using var f = new NetFixture(stepEvery: 1_000_000);

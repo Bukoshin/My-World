@@ -10,6 +10,7 @@ public enum CommandKind
     Craft = 5, // Block is the requested recipe output.
     UseBandage = 6,
     ToggleArmor = 7,
+    BridgeDayDelivery = 8, // X is the fisher's NPC ID.
     LowerGround = 10,
     RaiseGround = 11,
     LevelGround = 12,

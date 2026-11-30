@@ -247,3 +247,7 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 
 - [x] Alle fünf spielbaren Völker sind unter den Dorfbewohnern vertreten. Gespräche über Tradition, Kultur oder Herkunft geben Einblick in ihre Gemeinschaften. Kinder erhalten die Zugehörigkeit eines Elternteils. Wildschweinhaut und Hasenfelle können zum Lederwams verarbeitet werden.
 - [x] 124 .NET-Tests und der Windows-Starttest sind bestanden. Zwei LAN-Clients sehen dieselbe Volkszugehörigkeit. Beide neuen Lederwams-Rezepte wurden geprüft.
+
+## Auftrag zum Brückentag
+
+- [x] Der Fischer erklärt den Auftrag. Spieler können ihm vier Bretter für das Dorflager abgeben und erhalten einmalig einen Verband. 125 .NET-Tests und Windows-Starttest bestanden. Ein UDP-Test prüft Dialog, Reichweite, einmalige Inventaränderungen und den Neustart.

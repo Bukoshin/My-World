@@ -136,6 +136,7 @@ public sealed class GameWorld
             CommandKind.Mine => TryMine(command.Player, target),
             CommandKind.Place => TryPlace(command.Player, target, command.Block),
             CommandKind.Interact => Creatures.Interact(this, command.Player, command.X),
+            CommandKind.BridgeDayDelivery => DeliverBridgeDay(Player(command.Player)!, command.X),
             CommandKind.ToggleArmor => ToggleArmor(Player(command.Player)!),
             CommandKind.UseBandage => UseBandage(Player(command.Player)!),
             CommandKind.Craft => Craft(command.Player, command.Block),
@@ -165,6 +166,21 @@ public sealed class GameWorld
         if (recipe.Input == Block.Air) return EditError.UnknownRecipe;
         return Inventories.Craft(player, recipe.Input, recipe.Used, output, recipe.Made)
             ? EditError.None : EditError.NoItem;
+    }
+
+    private EditError DeliverBridgeDay(PlayerState player, int npcId)
+    {
+        if (npcId != ValleySetup.FisherId || Npc(npcId) is not { } fisher ||
+            fisher.Pos.Chebyshev(new Point(player.X, player.Z)) > 3 ||
+            Math.Abs((long)PlayerHeight(player) - StandHeight(fisher.Pos)) > 2)
+            return EditError.OutOfReach;
+        if (player.BridgeDayCompleted) return EditError.QuestCompleted;
+        if (Inventories.Count(player.Id, Block.Planks) < Village.PlanksPerLog) return EditError.NoItem;
+
+        Inventories.Transfer(player.Id, Stockpile, Block.Planks, Village.PlanksPerLog);
+        Inventories.Add(player.Id, Block.Bandage, 1);
+        player.BridgeDayCompleted = true;
+        return EditError.None;
     }
 
     private EditError ToggleArmor(PlayerState player)

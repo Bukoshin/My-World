@@ -53,6 +53,7 @@ public partial class Main : Node3D
     private CommandKind _terrainMode = CommandKind.LowerArea;
     private int _levelHeight;
     private int _terrainEdit;
+    private int _bridgeDayEdit;
     private int _craftEdit;
     private ushort _craftOutput;
     private CommandKind _craftAction;
@@ -340,7 +341,7 @@ public partial class Main : Node3D
             }
             else if (creature.Species == Species.Deer && creature.Owner == 0) animal += " · 5–7 m Abstand halten und stillstehen";
         }
-        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation(), CraftStatus());
+        _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation(), CraftStatus(), BridgeDayStatus());
         if (_hud.Typing) return;
 
         if (Input.IsActionJustPressed("terrain_mode"))
@@ -407,7 +408,11 @@ public partial class Main : Node3D
             _hud.OpenQuestion(gamepad: Input.GetConnectedJoypads().Count > 0 && !_rig.MouseActive);
             _rig.SetDialogOpen(_hud.Typing);
         }
-        if (Input.IsActionJustPressed("cut_toggle")) _world.CutY = _world.CutY == GreedyMesher.NoCut ? (int)_pos.Y : GreedyMesher.NoCut;
+        var cut = Input.IsActionJustPressed("cut_toggle");
+        var deliver = Input.IsActionJustPressed("deliver_bridge_day") || (cut && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
+        if (deliver && _entities.NearestNpc(_pos, 3f) == ValleySetup.FisherId)
+            _bridgeDayEdit = _session.DeliverBridgeDay(ValleySetup.FisherId);
+        if (cut && !deliver) _world.CutY = _world.CutY == GreedyMesher.NoCut ? (int)_pos.Y : GreedyMesher.NoCut;
         if (_world.CutY != GreedyMesher.NoCut && Input.IsActionJustPressed("cut_up")) _world.CutY++;
         if (_world.CutY != GreedyMesher.NoCut && Input.IsActionJustPressed("cut_down")) _world.CutY--;
         if (Input.IsActionJustPressed("toggle_foveation")) { _foveation = !_foveation; Foveation.Apply(GetViewport(), _foveation); }
@@ -553,6 +558,18 @@ public partial class Main : Node3D
         var fill = selected is { } material && EditRules.IsShapeableGround(material) ? material : Block.Air;
         var column = _terrainMode == CommandKind.LevelArea ? target.Block with { Y = _levelHeight } : target.Block;
         _terrainEdit = _session.Edit(_terrainMode, column, fill);
+    }
+
+    private string? BridgeDayStatus()
+    {
+        if (_bridgeDayEdit == 0 || !_session.Acks.TryGetValue(_bridgeDayEdit, out var ack)) return null;
+        return ack.Error switch
+        {
+            EditError.None when ack.Flags.HasFlag(AckFlags.Applied) => "Brückentag erledigt · ein Verband erhalten",
+            EditError.QuestCompleted => "Brückentag ist für dich erledigt",
+            EditError.NoItem => "Für den Brückentag brauchst du vier Bretter",
+            _ => null,
+        };
     }
 
     private string? CraftStatus()
