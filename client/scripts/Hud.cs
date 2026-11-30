@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text;
 using Godot;
+using World.Core.Sim;
 using World.Core.Voxel;
 using World.Net;
 
@@ -90,8 +91,9 @@ public partial class Hud : CanvasLayer
         if (selected == Block.Brace) sb.AppendLine("▶ Stütze (1 Stamm) · auf tragfähigem Boden setzen");
         if (s.Settlement.Residents > 0)
         {
-            var (residents, families, homes, food) = s.Settlement;
-            sb.AppendLine($"Dorf · {residents} Einwohner · {families} Familien · {homes} Familienhäuser · {food} Vorrat");
+            var (residents, families, homes, food, rank, capacity) = s.Settlement;
+            var place = rank switch { SettlementRank.Town => "Stadt", SettlementRank.Settlement => "Siedlung", _ => "Dorf" };
+            sb.AppendLine($"{place} · {residents} Einwohner · {families} Familien · {homes} Familienhäuser · Vorrat {food}/{capacity}");
         }
         if (nearNpc is { } id && s.Names.TryGetValue(id, out var n)) sb.AppendLine($"In der Nähe: {n.Name} (T/X zum Sprechen)");
         if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal}");

@@ -70,7 +70,9 @@ Dies ist eine PC-Vorschau. Sichtprüfung, Gamepad-Spielgefühl und eine Partie a
 
 ## Wie das Dorf wächst
 
-Dorfbewohner können nach wiederholten Begegnungen eine Familie bilden. Familien brauchen Wohnraum und einen Nahrungsvorrat, bevor ein Kind geboren werden kann. Bauern füllen den Vorrat. Neue Familienhäuser entstehen westlich vom Dorf, sofern ein freier Bauplatz verfügbar ist. Kinder haben kleinere Figuren und wachsen heran. Im HUD stehen Einwohner, Familien, Familienhäuser und Nahrungsvorrat.
+Dorfbewohner können nach wiederholten Begegnungen eine Familie bilden. Familien brauchen Wohnraum und einen Nahrungsvorrat, bevor ein Kind geboren werden kann. Bauern füllen den Vorrat. Neue Familienhäuser entstehen westlich vom Dorf, sofern ein freier Bauplatz verfügbar ist. Kinder haben kleinere Figuren und wachsen heran. Im HUD stehen Ortsstufe, Einwohner, Familien, Familienhäuser und Nahrungsvorrat.
+
+Bei mindestens 28 Einwohnern, vier Familienhäusern entsteht nördlich des Dorfs ein Kornspeicher. Damit wird der Ort zur Siedlung und kann 120 statt 60 Nahrung lagern. Ab 40 Einwohnern und zehn Familienhäusern wird ein Rathaus gebaut. Mit beiden Gebäuden gilt der Ort als Stadt. Fehlende Dachblöcke an der tragenden Ecke können ersetzt werden.
 
 ## Jagd und Wildbestände
 

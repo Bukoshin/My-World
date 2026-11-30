@@ -33,8 +33,31 @@ internal static class VillageBuildings
         return null;
     }
 
+    internal static BlockPos? BuildService(GameWorld game, bool townHall)
+    {
+        var center = ValleySetup.VillageCenter(game.World.Generator);
+        var width = townHall ? 9 : 7;
+        var depth = townHall ? 7 : 5;
+        var roof = townHall ? Block.Log : Block.Thatch;
+        var dx = townHall ? 10 : -6;
+        for (var row = 0; row < 3; row++)
+        {
+            var dz = -38 - row * 10;
+            if (!TryPlaceHouse(game, center, dx, dz, width, depth, roofMaterial: roof)) continue;
+            var x = center.X + dx;
+            var z = center.Z + dz;
+            return new BlockPos(x, Foundation(game.World.Generator, x, z, width, depth) + 4, z);
+        }
+        return null;
+    }
+
+    private static int Foundation(ValleyGenerator generator, int x0, int z0, int width, int depth) =>
+        (from x in Enumerable.Range(x0, width)
+         from z in Enumerable.Range(z0, depth)
+         select generator.SurfaceHeight(x, z)).Max();
+
     private static bool TryPlaceHouse(GameWorld game, Point center, int dx, int dz, int width, int depth,
-        HashSet<ChunkPos>? modified = null)
+        HashSet<ChunkPos>? modified = null, ushort roofMaterial = Block.Log)
     {
         var occupied = game.Sim.Players.Select(p => new Point(p.X, p.Z))
             .Concat(game.Sim.Npcs.Select(n => n.Pos))
@@ -46,7 +69,7 @@ internal static class VillageBuildings
                        select new Point(x, z)).ToArray();
         if (columns.Any(occupied.Contains)) return false;
         var g = game.World.Generator;
-        var floor = columns.Max(p => g.SurfaceHeight(p.X, p.Z));
+        var floor = Foundation(g, x0, z0, width, depth);
         var blocks = new List<(BlockPos Pos, ushort Material)>();
         foreach (var p in columns)
         {
@@ -67,7 +90,7 @@ internal static class VillageBuildings
             if (z == 0 || z == depth - 1 || x == 0 || x == width - 1)
                 for (var y = floor + 4; y < roof; y++)
                     blocks.Add((new BlockPos(p.X, y, p.Z), Block.Planks));
-            blocks.Add((new BlockPos(p.X, roof, p.Z), Block.Log));
+            blocks.Add((new BlockPos(p.X, roof, p.Z), roofMaterial));
         }
 
         if (blocks.Any(b => !VoxelWorld.InBounds(b.Pos.X, b.Pos.Y, b.Pos.Z) ||

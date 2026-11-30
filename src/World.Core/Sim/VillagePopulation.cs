@@ -14,6 +14,7 @@ internal static class VillagePopulation
     {
         if (world.Tick % CheckInterval != 0) return;
         PairAdults(world);
+        SettlementGrowth.Step(world);
 
         var hasBuilt = false;
         foreach (var family in world.Sim.Households)

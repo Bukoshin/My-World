@@ -118,7 +118,7 @@ public sealed class Village
             case Phase.Work:
                 if (--n.Timer <= 0)
                 {
-                    _w.Sim.StoredFood = Math.Min(60, _w.Sim.StoredFood + 1);
+                    _w.Sim.StoredFood = Math.Min(SettlementGrowth.FoodCapacity(_w), _w.Sim.StoredFood + 1);
                     n.Phase = Phase.ToHome;
                 }
                 break;
