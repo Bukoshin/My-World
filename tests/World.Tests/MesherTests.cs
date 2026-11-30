@@ -21,6 +21,24 @@ public class MesherTests
         Assert.Equal(0, water.QuadCount);
     }
 
+    [Theory]
+    [InlineData(Block.HalfTimber, 0.5f, 0.5f)]
+    [InlineData(Block.RailX, 1f, 0.5f)]
+    [InlineData(Block.RailZ, 0.5f, 1f)]
+    public void PartialTimberUsesItsOwnDimensions(ushort block, float width, float depth)
+    {
+        var b = new Blocks();
+        b.Map[(3, 3, 3)] = block;
+        var (opaque, _) = GreedyMesher.Build(b, new ChunkPos(0, 0, 0));
+        Assert.Equal(6, opaque.QuadCount);
+        for (var axis = 0; axis < 3; axis++)
+        {
+            var values = opaque.Positions.Where((_, index) => index % 3 == axis);
+            var expected = axis == 0 ? width : axis == 1 ? 0.5f : depth;
+            Assert.Equal(expected, values.Max() - values.Min());
+        }
+    }
+
     [Fact]
     public void FlatLayer_MergesIntoFewQuads_AndHasNoFacesAtChunkBorders()
     {

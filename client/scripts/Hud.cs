@@ -42,6 +42,7 @@ public partial class Hud : CanvasLayer
                    "T/X: mit NPC sprechen · G/Y: Tier interagieren · C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
                    "F: Foveation · F1/Start: Hilfe · F4/LB+Start: Ziele im Tal\n" +
                    "Handwerk: K/L oder LB/RB halten + Steuerkreuz rechts · Bretter/Strohdach\n" +
+                   "B: Holz-Halbblock · O/P: Zaunriegel aus Brettern · R: auswählen\n" +
                    "Verband: U/LB+X herstellen · I/RB+X benutzen\n" +
                    "Lederwams: N/LB+RB+X herstellen · M/LB+RB+Y an- oder ausziehen",
         };

@@ -277,3 +277,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Wärmeres Licht, organische Grasflecken und nähere 2,5D-Kamera. Steuerungshilfe und entfernte NPC- und Tiernamen verdecken die Welt beim Start weniger. Die D3D12-Sichtprüfung in einer frischen Testwelt und der Windows-Starttest sind bestanden.
 
 - [x] Kostenlose Godot-taugliche Grafik-Assets geprüft und in docs/GRAFIK-ASSETS.md dokumentiert. Die CC0-Holztextur von Poly Haven für Bretter und Stützen ist eingebunden. D3D12-Grafikprüfung und Windows-Starttest bestanden.
+
+- [x] Holz-Halbblöcke und zwei Zaunrichtungen aus Brettern. Bauteile belegen je einen Voxelplatz, die Rasterlogik prüft ganze Zellen. Sprünge mit Anlauf haben eine servergeprüfte Flugbahn und Landestelle. 131 .NET-Tests und Windows-Starttest bestanden, einschließlich LAN-Tests für Gräben und tiefere Landungen.

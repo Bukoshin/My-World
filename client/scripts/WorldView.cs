@@ -182,7 +182,7 @@ public partial class WorldView : Node3D
     {
         Block.Grass when normal.Y > 0.5f => 1,
         Block.Dirt or Block.Stone or Block.Sand or Block.Gravel => 2,
-        Block.Planks or Block.Brace => 3,
+        Block.Planks or Block.Brace or Block.HalfTimber or Block.RailX or Block.RailZ => 3,
         Block.Thatch => 4,
         Block.Log or Block.FallenLog => 5,
         Block.Leaves => 1,
@@ -199,7 +199,7 @@ public partial class WorldView : Node3D
         Block.Log or Block.FallenLog => new Color(0.42f, 0.3f, 0.18f),
         Block.Leaves => new Color(0.19f, 0.35f, 0.16f),
         Block.Thatch => new Color(0.82f, 0.68f, 0.34f),
-        Block.Planks => new Color(0.75f, 0.58f, 0.34f),
+        Block.Planks or Block.HalfTimber or Block.RailX or Block.RailZ => new Color(0.75f, 0.58f, 0.34f),
         Block.Gravel => new Color(0.6f, 0.58f, 0.55f),
         Block.Brace => new Color(0.76f, 0.47f, 0.24f),
         _ => new Color(1, 0, 1),

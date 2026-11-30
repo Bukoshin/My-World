@@ -161,6 +161,7 @@ public sealed class GameWorld
             Block.LeatherVest when Inventories.Count(player, Block.HareFur) >= 3 => (Input: Block.HareFur, Used: 3, Made: 1),
             Block.LeatherVest => (Input: Block.WolfPelt, Used: 1, Made: 1),
             Block.Bandage => (Input: Block.Wool, Used: 1, Made: 1),
+            Block.HalfTimber or Block.RailX or Block.RailZ => (Input: Block.Planks, Used: 1, Made: 2),
             Block.Thatch => (Input: Block.Leaves, Used: 2, Made: 1),
             _ => (Input: Block.Air, Used: 0, Made: 0),
         };

@@ -1,6 +1,7 @@
 using LiteNetLib;
 using LiteNetLib.Utils;
 using World.Core.Sim;
+using World.Core.Nav;
 using World.Core.Voxel;
 
 namespace World.Net;
@@ -113,6 +114,16 @@ public sealed class ClientSession : IBlockReader, IDisposable
     public ushort GetBlock(int x, int y, int z) =>
         Chunks.TryGetValue(ChunkPos.FromWorld(x, y, z), out var b) ? b[Protocol.Index(x, y, z)] : Block.Air;
 
+    public event Action<Leap?>? LeapStarted;
+    public event Action<float, int, float>? LeapEnded;
+
+    public void RequestLeap(float x, float z)
+    {
+        if (!Connected) return;
+        _w.Reset(); _w.Put((byte)Msg.LeapRequest); _w.Put(x); _w.Put(z);
+        _server!.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+    }
+
     /// <summary>Sends the local position (the server limits speed and may keep the old one).</summary>
     public void Move(float x, float z, PlayerPose pose = PlayerPose.Standing, byte jumpCm = 0)
     {
@@ -175,6 +186,15 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 foreach (var old in Chunks.Keys.ToList()) ChunkRemoved?.Invoke(old);
                 Chunks.Clear(); // the server streams the view again
                 foreach (var c in _unacked.Values) Send(c); // in order, same ids
+                break;
+            case Msg.LeapStart:
+                LeapStarted?.Invoke(r.GetBool()
+                    ? new Leap(r.GetFloat(), r.GetShort(), r.GetFloat(), r.GetFloat(), r.GetShort(), r.GetFloat())
+                    : null);
+                break;
+            case Msg.LeapEnd:
+                (X, FeetY, Z) = (r.GetFloat(), r.GetShort(), r.GetFloat());
+                LeapEnded?.Invoke(X, FeetY, Z);
                 break;
             case Msg.ChunkData:
             {

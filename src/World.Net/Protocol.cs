@@ -10,6 +10,7 @@ public enum Msg : byte
     // client -> server
     Position = 1,   // sequenced, control channel: float x, float z
     Edit = 2,       // reliable ordered: int id, byte kind, int x, short y, int z, ushort block
+    LeapRequest = 4, // reliable ordered: float directionX, float directionZ
     Ask = 3,        // reliable ordered: int npc, string question
     // server -> client
     Welcome = 10,   // reliable ordered: int player, int lastCommandId, float x, float z, short feetY, long tick, byte people, byte look
@@ -21,6 +22,8 @@ public enum Msg : byte
     Names = 16,     // reliable ordered: ushort n, n × (int id, byte job, string name, byte people, byte look)
     Inventory = 17, // reliable ordered: ushort n, n × (ushort block, int count)
     Answer = 18,    // reliable ordered: int npc, string text
+    LeapStart = 20, // reliable ordered: bool accepted, then start and landing if accepted
+    LeapEnd = 21, // reliable ordered: float x, short feetY, float z
     TreeFall = 19,  // after commit: long tick, short x/y/z, signed byte dx/dz, byte segment count, segment positions (short x/y/z)
 }
 
@@ -47,7 +50,7 @@ public enum PlayerPose : byte { Standing, Kneeling, Sliding }
 
 public static class Protocol
 {
-    public const string Key = "unwritten-realms-slice-28-preview";
+    public const string Key = "unwritten-realms-slice-29-preview";
     public const int MaxNameLength = 32;
     public const int MaxTextLength = 400;
     /// <summary>Job byte in <see cref="Msg.Names"/> that marks a player instead of an NPC.</summary>

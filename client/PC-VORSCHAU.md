@@ -51,6 +51,10 @@ Neue Welten haben drei begehbare Startergebäude. Ältere Welten erhalten sie ei
 
 ## Ego-Perspektive
 
+Mit **B** sägst du aus einem Brett zwei Holz-Halbblöcke (0,5 × 0,5 × 0,5 m). **O/P** fertigt stattdessen zwei Zaunriegel für Ost–West oder Nord–Süd. Mit **R** wechselst du zum Bauteil. Jedes Bauteil belegt einen Rasterplatz.
+
+Halte eine Laufrichtung und drücke **Leertaste** (Gamepad **LB+A**), um über einen schmalen Graben oder von einer erhöhten Fläche zu springen. Der Sprung braucht eine freie Flugbahn und einen festen Landeplatz in Reichweite. Im Stand hüpfst du auf der Stelle.
+
 Die Vorschau startet in der 2,5D-Übersicht. Gelände und Gebäude sind räumlich. Spielfiguren, Dorfbewohner, Tiere und Monster erscheinen als 2D-Sprites mit Vorder-, Seiten- und Rückenansicht. Die Ansicht folgt der Laufrichtung und dem Kamerawinkel. Mit **Mausrad** zoomst du, mit **Q/E** oder **LB/RB** drehst du die Übersicht. **F3** oder **Back** wechselt in die Ego-Ansicht und zurück. Dort steuerst du den Blick mit **Maus** oder **rechtem Stick** und zielst mit dem Fadenkreuz. **Esc** gibt in Ego die Maus frei. Linksklick fängt sie wieder ein.
 
 ## Springen, knien und rutschen

@@ -76,6 +76,7 @@ public sealed class GameServer : IDisposable
         foreach (var (c, cmd) in _edits) World.Apply(cmd);
         var hadEdits = _edits.Count > 0;
         _edits.Clear();
+        AdvanceLeaps(hadEdits);
         if (++TickCount % StepEvery == 0) { World.Step(_clients.Values.Select(c => c.Player).ToHashSet()); _stepped = true; }
 
         if (hadEdits || _stepped || World.Commands.New.Count > 0 || _pendingDeltas.Count > 0)
@@ -208,6 +209,9 @@ public sealed class GameServer : IDisposable
                 if (pose is not (PlayerPose.Standing or PlayerPose.Kneeling or PlayerPose.Sliding)) return false;
                 MoveTo(c.Player, x, z, pose, jump);
                 return true;
+            case Msg.LeapRequest when r.AvailableBytes == 8:
+                StartLeap(c, r.GetFloat(), r.GetFloat());
+                return true;
             case Msg.Edit when r.AvailableBytes == 4 + 1 + 4 + 2 + 4 + 2:
                 var id = r.GetInt();
                 var kind = r.GetByte();
@@ -239,6 +243,7 @@ public sealed class GameServer : IDisposable
     private void MoveTo(int player, float x, float z, PlayerPose pose, byte jump)
     {
         var m = _motion[player];
+        if (m.Leap != null) return;
         x = Math.Clamp(x, 0, VoxelWorld.SizeX - 0.01f);
         z = Math.Clamp(z, 0, VoxelWorld.SizeZ - 0.01f);
         if (m.AnchorTick != TickCount)
@@ -252,6 +257,58 @@ public sealed class GameServer : IDisposable
         var column = new Point((int)MathF.Floor(x), (int)MathF.Floor(z));
         if (!World.TryStepPlayer(player, column, lowProfile: pose != PlayerPose.Standing)) { PositionsClamped++; return; }
         (m.X, m.Z, m.Pose, m.JumpCm) = (x, z, pose, pose == PlayerPose.Standing ? jump : (byte)0);
+    }
+
+    private void StartLeap(Client c, float dx, float dz)
+    {
+        var m = _motion[c.Player];
+        if (m.Leap != null) return;
+        var player = World.Player(c.Player)!;
+        var leap = m.Pose == PlayerPose.Standing
+            ? Leap.Find(World.World, m.X, World.PlayerHeight(player), m.Z, dx, dz)
+            : null;
+        _w.Reset(); _w.Put((byte)Msg.LeapStart); _w.Put(leap.HasValue);
+        if (leap is { } plan)
+        {
+            m.Leap = plan;
+            m.LeapStarted = TickCount;
+            m.AirY = plan.Y;
+            _w.Put(plan.X); _w.Put((short)plan.Y); _w.Put(plan.Z);
+            _w.Put(plan.EndX); _w.Put((short)plan.EndY); _w.Put(plan.EndZ);
+        }
+        c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+    }
+
+    private void AdvanceLeaps(bool worldChanged)
+    {
+        foreach (var c in _clients.Values)
+        {
+            var m = _motion[c.Player];
+            if (m.Leap is not { } leap) continue;
+            var t = (TickCount - m.LeapStarted) / (TickHz * Leap.Duration);
+            var blocked = worldChanged && !leap.IsClear(World.World);
+            if (t < 1f && !blocked)
+            {
+                (m.X, m.AirY, m.Z) = leap.Sample(t);
+                continue;
+            }
+
+            var target = new Point((int)leap.EndX, (int)leap.EndZ);
+            if (!blocked && Walkability.CanStandAt(World.World, target.X, leap.EndY, target.Z))
+            {
+                var player = World.Player(c.Player)!;
+                (player.X, player.Z, player.FeetY) = (target.X, target.Z, leap.EndY);
+                (m.X, m.Z) = (leap.EndX, leap.EndZ);
+            }
+            else (m.X, m.Z) = (leap.X, leap.Z);
+
+            m.Leap = null;
+            m.JumpCm = 0;
+            m.AnchorTick = -1;
+            var y = World.PlayerHeight(World.Player(c.Player)!);
+            _w.Reset(); _w.Put((byte)Msg.LeapEnd); _w.Put(m.X); _w.Put((short)y); _w.Put(m.Z);
+            c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+        }
     }
 
     // ---- World data. ----
@@ -313,11 +370,11 @@ public sealed class GameServer : IDisposable
         {
             var m = _motion[id];
             var p = World.Player(id)!;
-            var y = World.PlayerHeight(p);
+            var y = m.Leap != null ? (int)MathF.Floor(m.AirY) : World.PlayerHeight(p);
             _w.Put(id); _w.Put(m.X); _w.Put(m.Z); _w.Put((short)y);
             _w.Put((byte)m.Pose);
             var clearance = m.JumpCm == 0 ? 0 : (int)MathF.Round(100 * Walkability.JumpClearance(World.World, p.X, y, p.Z));
-            _w.Put((byte)Math.Min(m.JumpCm, clearance));
+            _w.Put(m.Leap != null ? (byte)MathF.Round((m.AirY - y) * 100f) : (byte)Math.Min(m.JumpCm, clearance));
         }
         _w.Put((ushort)npcs.Count);
         foreach (var n in npcs) { _w.Put(n.Id); _w.Put((short)n.X); _w.Put((short)n.Z); _w.Put(n.IsChild(World.Tick)); }
@@ -384,5 +441,8 @@ public sealed class GameServer : IDisposable
         public int AllowedTicks;
         public PlayerPose Pose;
         public byte JumpCm;
+        public Leap? Leap;
+        public float AirY;
+        public long LeapStarted;
     }
 }

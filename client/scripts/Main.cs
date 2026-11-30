@@ -42,6 +42,9 @@ public partial class Main : Node3D
     private int _feetY;
     private bool _kneeling;
     private float _jumpTime;
+    private Leap? _leap;
+    private bool _leapPending;
+    private float _leapElapsed;
     private float _jumpOffset;
     private float _slideTime;
     private Vector2 _slideDirection;
@@ -256,6 +259,20 @@ public partial class Main : Node3D
         _rig.SetDialogOpen(false);
         _world.Attach(_session);
         _entities.Attach(_session);
+        _session.LeapStarted += plan =>
+        {
+            _leapPending = false;
+            _leap = plan;
+            _leapElapsed = 0;
+            if (plan == null) _jumpTime = JumpDuration;
+        };
+        _session.LeapEnded += (x, y, z) =>
+        {
+            _leap = null;
+            _leapPending = false;
+            _feetY = y;
+            _pos = new Vector3(x, y, z);
+        };
     }
 
     /// <summary>Remembered per player id, so the selection appears only before the first entry (the server keeps the real record).</summary>
@@ -298,6 +315,8 @@ public partial class Main : Node3D
              (Input.IsActionJustPressed("toggle_help") && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder))))
         {
             _placed = false;
+            _leap = null;
+            _leapPending = false;
             foreach (var child in _avatar.GetChildren())
             {
                 _avatar.RemoveChild(child);
@@ -351,7 +370,7 @@ public partial class Main : Node3D
             else if (creature.Species == Species.Deer && creature.Owner == 0) animal += " · 5–7 m Abstand halten und stillstehen";
         }
         _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation(), CraftStatus(), BridgeDayStatus());
-        if (_hud.Typing) return;
+        if (_hud.Typing || _leap != null || _leapPending) return;
 
         if (Input.IsActionJustPressed("terrain_mode"))
         {
@@ -395,10 +414,14 @@ public partial class Main : Node3D
         var makeVest = Input.IsActionJustPressed("craft_vest") || (talk && bothShoulders);
         var makeBandage = Input.IsActionJustPressed("craft_bandage") || (talk && !bothShoulders && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder));
         var useBandage = Input.IsActionJustPressed("use_bandage") || (talk && !bothShoulders && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
-        if (planks || thatch || makeBandage || makeVest)
+        var half = Input.IsActionJustPressed("craft_half_timber");
+        var railX = Input.IsActionJustPressed("craft_rail_x");
+        var railZ = Input.IsActionJustPressed("craft_rail_z");
+        if (planks || thatch || makeBandage || makeVest || half || railX || railZ)
         {
             _craftAction = CommandKind.Craft;
-            _craftOutput = makeVest ? Block.LeatherVest : makeBandage ? Block.Bandage : planks ? Block.Planks : Block.Thatch;
+            _craftOutput = makeVest ? Block.LeatherVest : makeBandage ? Block.Bandage : planks ? Block.Planks :
+                half ? Block.HalfTimber : railX ? Block.RailX : railZ ? Block.RailZ : Block.Thatch;
             _craftEdit = _session.Craft(_craftOutput);
         }
         else if (nextBlock) _selected++;
@@ -434,6 +457,15 @@ public partial class Main : Node3D
     /// <summary>Camera-relative walking with the server's rules: no water, no tree trunks, at most one block up or down per step.</summary>
     private void Walk(float dt)
     {
+        if (_leap is { } leap)
+        {
+            _leapElapsed += dt;
+            var (x, y, z) = leap.Sample(Mathf.Min(1f, _leapElapsed / Leap.Duration));
+            _pos = new Vector3(x, y, z);
+            _jumpOffset = 0;
+            return;
+        }
+        if (_leapPending) return;
         var canMove = _session.Connected && !_hud.Typing && !_rig.PointerReleased;
         var input = canMove ? Input.GetVector("move_left", "move_right", "move_forward", "move_back") : Vector2.Zero;
         var direction = input.Rotated(-_rig.Yaw);
@@ -457,7 +489,15 @@ public partial class Main : Node3D
                 _slideDirection = _facing;
             }
             if (_slideTime <= 0 && _jumpTime <= 0 && !_kneeling && (Input.IsActionJustPressed("jump") || padA))
+            {
+                if (moving)
+                {
+                    _session.RequestLeap(direction.X, direction.Y);
+                    _leapPending = true;
+                    return;
+                }
                 _jumpTime = JumpDuration;
+            }
         }
         else _slideTime = 0;
 
@@ -602,6 +642,7 @@ public partial class Main : Node3D
             EditError.NoItem => _craftOutput switch
             {
                 Block.Planks => "Für Bretter brauchst du einen Stamm.",
+                Block.HalfTimber or Block.RailX or Block.RailZ => "Dafür brauchst du ein Brett.",
                 Block.Thatch => "Für Strohdach brauchst du zwei Laubblöcke.",
                 Block.LeatherVest => "Für ein Lederwams brauchst du zwei Rehfelle, eine Wildschweinhaut, drei Hasenfelle oder einen Wolfspelz.",
                 _ => "Für einen Verband brauchst du Schafwolle.",

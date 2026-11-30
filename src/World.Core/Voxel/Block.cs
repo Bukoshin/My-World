@@ -16,6 +16,9 @@ public static class Block
     public const ushort Brace = 10;
     public const ushort FallenLog = 11;
     public const ushort Thatch = 12;
+    public const ushort HalfTimber = 13;
+    public const ushort RailX = 14;
+    public const ushort RailZ = 15;
 
     // Items: inventory only, never placed, never in a chunk.
     public const ushort Egg = 200;
@@ -35,12 +38,15 @@ public static class Block
     public static bool IsOpaque(ushort b) => b is not (Air or Water);
 
     /// <summary>Something one can stand on or attach a block to.</summary>
+    public static bool IsHalfTimber(ushort b) => b is HalfTimber or RailX or RailZ;
+
     public static bool IsSolid(ushort b) => b is not (Air or Water or Leaves);
 
     public static string Name(ushort b) => b switch
     {
         Air => "Luft", Stone => "Stein", Dirt => "Erde", Grass => "Gras", Sand => "Sand", Water => "Wasser",
         Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", Brace => "Stütze", FallenLog => "Liegender Stamm",
+        HalfTimber => "Halbblock (Holz)", RailX => "Zaunriegel Ost–West", RailZ => "Zaunriegel Nord–Süd",
         Thatch => "Strohdach", Egg => "Ei", Wool => "Wolle", WolfPelt => "Wolfspelz", DeerHide => "Rehfell", CrawlerShell => "Krabblerpanzer", RootShard => "Wurzelherz", Bandage => "Verband", LeatherVest => "Lederwams", BoarHide => "Wildschweinhaut", HareFur => "Hasenfell", _ => $"Block {b}",
     };
 }

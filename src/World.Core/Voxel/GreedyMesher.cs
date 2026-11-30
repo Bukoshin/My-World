@@ -42,6 +42,27 @@ public static class GreedyMesher
                     EmitQuads(opaque, water, mask, d, u, v, slice, sign);
                 }
         }
+        Span<float> low = stackalloc float[3];
+        Span<float> high = stackalloc float[3];
+        for (var y = 0; y < S; y++)
+        for (var z = 0; z < S; z++)
+        for (var x = 0; x < S; x++)
+        {
+            var block = padded[PIndex(x, y, z)];
+            if (!Block.IsHalfTimber(block)) continue;
+            low[0] = block == Block.RailX ? x : x + 0.25f;
+            low[1] = y;
+            low[2] = block == Block.RailZ ? z : z + 0.25f;
+            high[0] = block == Block.RailX ? x + 1f : x + 0.75f;
+            high[1] = y + 0.5f;
+            high[2] = block == Block.RailZ ? z + 1f : z + 0.75f;
+            for (var d = 0; d < 3; d++)
+            {
+                int u = (d + 1) % 3, v = (d + 2) % 3;
+                AddQuad(opaque, d, u, v, low[d], low[u], low[v], high[u] - low[u], high[v] - low[v], -1, block);
+                AddQuad(opaque, d, u, v, high[d], low[u], low[v], high[u] - low[u], high[v] - low[v], 1, block);
+            }
+        }
         return (opaque, water);
     }
 
@@ -63,7 +84,7 @@ public static class GreedyMesher
 
     /// <summary>A face is visible if the neighbour differs and does not hide it.</summary>
     internal static bool FaceVisible(ushort block, ushort neighbour) =>
-        block != Block.Air && neighbour != block && !(Block.IsOpaque(neighbour) && block != Block.Water) && !(block == Block.Water && neighbour != Block.Air);
+        block != Block.Air && !Block.IsHalfTimber(block) && neighbour != block && !(Block.IsOpaque(neighbour) && !Block.IsHalfTimber(neighbour) && block != Block.Water) && !(block == Block.Water && neighbour != Block.Air);
 
     private static void FillMask(ushort[] padded, ushort[] mask, int d, int u, int v, int slice, int sign, MeshData opaque, SurfaceSmoothing? smoothing)
     {
@@ -106,10 +127,10 @@ public static class GreedyMesher
         return true;
     }
 
-    private static void AddQuad(MeshData mesh, int d, int u, int v, int plane, int i, int j, int w, int h, int sign, ushort block)
+    private static void AddQuad(MeshData mesh, int d, int u, int v, float plane, float i, float j, float w, float h, int sign, ushort block)
     {
         // e_u × e_v = e_d for the cyclic axis order; clockwise front faces need the corner order to flip with the face direction.
-        ReadOnlySpan<(int du, int dv)> corners = sign > 0
+        ReadOnlySpan<(float du, float dv)> corners = sign > 0
             ? [(0, 0), (0, h), (w, h), (w, 0)]
             : [(0, 0), (w, 0), (w, h), (0, h)];
         var start = mesh.Positions.Count / 3;

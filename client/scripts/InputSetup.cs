@@ -40,6 +40,9 @@ public static class InputSetup
         Add("hunt_animal", Key.J);
         Add("craft_planks", Key.K);
         Add("craft_thatch", Key.L);
+        Add("craft_half_timber", Key.B);
+        Add("craft_rail_x", Key.O);
+        Add("craft_rail_z", Key.P);
         Add("craft_bandage", Key.U);
         Add("use_bandage", Key.I);
         Add("craft_vest", Key.N);

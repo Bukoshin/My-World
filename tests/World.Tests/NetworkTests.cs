@@ -194,6 +194,37 @@ public class NetworkTests
         Assert.Equal(feet, b.Players[1].FeetY);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void LanLeapCrossesTrenchAndCanLandBelowLaunch(int drop)
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var a = f.Join(1, "Alex");
+        var b = f.Join(2, "Bea");
+        var w = f.Server.World;
+        var p = w.Player(1)!;
+        var feet = w.PlayerHeight(p);
+        var x = p.X;
+        var z = p.Z;
+        for (var offset = 0; offset <= 4; offset++)
+        {
+            var floor = offset == 0 ? feet - 1 : offset == 1 ? feet - 4 : feet - 1 - drop;
+            for (var y = feet - 4; y <= feet + 3; y++)
+                w.World.SetBlock(x + offset, y, z, y == floor ? Block.Stone : Block.Air);
+        }
+        var started = false;
+        var landed = false;
+        a.LeapStarted += leap => started = leap.HasValue;
+        a.LeapEnded += (_, _, _) => landed = true;
+        a.RequestLeap(1, 0);
+        f.Run(until: () => started && b.Players.TryGetValue(1, out var view) && view.JumpCm > 0);
+        f.Run(until: () => landed);
+        Assert.True(p.X >= x + 2);
+        Assert.Equal(feet - drop, w.PlayerHeight(p));
+        Assert.Equal(feet - drop, a.FeetY);
+    }
+
     private static Point BridgeWest(GameWorld w) => new(w.World.Generator.BridgeMinX + 2, ValleyGenerator.BridgeZ);
 
     /// <summary>Walks a client in small steps (within the speed limit) until the server has it there.</summary>
