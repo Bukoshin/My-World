@@ -78,7 +78,7 @@ Bei mindestens 28 Einwohnern, vier Familienhäusern entsteht nördlich des Dorfs
 
 ## Wolfsangriffe
 
-Wenn mehrere wilde Wölfe hungrig sind, können sie gemeinsam zum Vorratslager an der Ostseite des Dorfs ziehen. Der Alarm erscheint im HUD. Du kannst das Lager bewachen oder die Wölfe mit der Jagdaktion aufhalten. Mit der Siedlung kommen Wachen hinzu. Hindernisse beeinflussen den Weg der Wölfe. Erreichen sie das unbewachte Lager, verlieren die Bewohner Nahrung.
+Wenn mehrere wilde Wölfe hungrig sind, können sie gemeinsam zum Vorratslager an der Ostseite des Dorfs ziehen. Der Alarm erscheint im HUD. Du kannst das Lager bewachen oder die Wölfe mit der Jagdaktion aufhalten. Mit der Siedlung entstehen Wachdienste und ein Wachposten. Wachen treiben einzelne Wölfe auf Sicht zurück. Ein intakter Wachposten erhöht die Reichweite und ermöglicht eine zusätzliche Wache. Hindernisse beeinflussen den Weg der Wölfe. Erreichen sie das unbewachte Lager, verlieren die Bewohner Nahrung.
 
 ## Jagd und Wildbestände
 

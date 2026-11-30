@@ -95,6 +95,7 @@ public partial class Hud : CanvasLayer
             var (residents, families, homes, food, rank, capacity, raid) = s.Settlement;
             var place = rank switch { SettlementRank.Town => "Stadt", SettlementRank.Settlement => "Siedlung", _ => "Dorf" };
             sb.AppendLine($"{place} · {residents} Einwohner · {families} Familien · {homes} Familienhäuser · Vorrat {food}/{capacity}");
+            if (s.WatchpostActive) sb.AppendLine("Wachposten besetzt bei Wolfsalarm");
             if (raid == RaidStatus.Approaching) sb.AppendLine("Wolfsalarm · verteidige das Lager an der Ostseite des Dorfs");
             else if (raid == RaidStatus.Defended) sb.AppendLine("Letzter Wolfsangriff abgewehrt");
             else if (raid == RaidStatus.Raided) sb.AppendLine("Wölfe haben beim letzten Angriff Nahrung erbeutet");

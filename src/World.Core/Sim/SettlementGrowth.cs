@@ -7,6 +7,8 @@ public enum SettlementRank : byte { Village, Settlement, Town }
 /// <summary>Population and completed civic buildings determine the settlement's current rank.</summary>
 public static class SettlementGrowth
 {
+    public static bool HasWatchpost(GameWorld world) => HasRoof(world, world.Sim.WatchpostRoof, Block.Log);
+
     public static int FoodCapacity(GameWorld world) => HasGranary(world) ? 120 : 60;
 
     public static SettlementRank Rank(GameWorld world)
@@ -24,6 +26,9 @@ public static class SettlementGrowth
         if (world.Sim.TownHallRoof == null && HasGranary(world) &&
             MeetsSize(world, 40, 10))
             world.Sim.TownHallRoof = VillageBuildings.BuildService(world, townHall: true);
+
+        if (world.Sim.WatchpostRoof == null && Rank(world) != SettlementRank.Village)
+            world.Sim.WatchpostRoof = VillageBuildings.BuildWatchpost(world);
 
         world.Sim.StoredFood = Math.Min(world.Sim.StoredFood, FoodCapacity(world));
     }

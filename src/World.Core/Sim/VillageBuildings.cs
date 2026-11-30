@@ -51,6 +51,21 @@ internal static class VillageBuildings
         return null;
     }
 
+    internal static BlockPos? BuildWatchpost(GameWorld game)
+    {
+        var center = ValleySetup.VillageCenter(game.World.Generator);
+        foreach (var (dx, dz) in new[] { (19, -8), (19, 7), (12, -24) })
+        {
+            const int width = 5;
+            const int depth = 5;
+            if (!TryPlaceHouse(game, center, dx, dz, width, depth)) continue;
+            var x = center.X + dx;
+            var z = center.Z + dz;
+            return new BlockPos(x, Foundation(game.World.Generator, x, z, width, depth) + 4, z);
+        }
+        return null;
+    }
+
     private static int Foundation(ValleyGenerator generator, int x0, int z0, int width, int depth) =>
         (from x in Enumerable.Range(x0, width)
          from z in Enumerable.Range(z0, depth)

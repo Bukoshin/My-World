@@ -58,11 +58,13 @@ public sealed class SettlementDefenseTests
         w.Sim.StoredFood = 20;
         w.Sim.Tick = SettlementDefense.RaidInterval;
         SettlementDefense.Step(w, new HashSet<int>());
-        Assert.Single(w.Sim.WolfRaid!.Guards);
+        Assert.True(SettlementGrowth.HasWatchpost(w));
+        Assert.Equal(2, w.Sim.WolfRaid!.Guards.Count);
         w.Sim.Tick += 4;
         SettlementDefense.Step(w, new HashSet<int>());
         Assert.Equal(RaidStatus.Defended, w.Sim.LastRaidStatus);
         Assert.Equal(20, w.Sim.StoredFood);
+        Assert.All(wolves, wolf => Assert.Equal(Creatures.FleeSteps, wolf.Fleeing));
     }
 
     [Fact]
