@@ -33,6 +33,7 @@ public partial class Hud : CanvasLayer
         {
             Position = new Vector2(16, 420), Visible = true,
             Text = "WASD/Linker Stick: gehen · Maus/Rechter Stick: umsehen · Mausrad/Trigger: Zoom\n" +
+                   "Leertaste/LB+A: springen · Strg/LB+B: knien · Shift/LB+RB+B in Bewegung: rutschen\n" +
                    "F3/Back: Ansicht wechseln · Esc: Maus freigeben · Q/E oder LB/RB: 2,5D drehen\n" +
                    "Rechtsklick/B: abbauen · Linksklick/A: setzen · R/Steuerkreuz rechts: Block wählen\n" +
                    "V/Rechter Stick drücken: unter dir abbauen · F2/linken Stick drücken: Geländewerkzeug wechseln\n" +

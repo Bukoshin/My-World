@@ -228,3 +228,10 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - Der Godot-.NET-Export im eingeschränkten Codex-Modus meldete „.NET: Assemblies not found“ und brach ab. Die Datei `GodotSharp/Api/Debug/GodotSharp.dll` war in der installierten Engine vorhanden. Der bestehende Windows-Build bleibt auf dem zuletzt erfolgreich geprüften Stand.
 
 - Der Code verhindert Geburten auf unbetretbaren Feldern. Alle 118 .NET-Tests bestanden, einschließlich Zaunschäden, unbetretbarem Boden und Begrenzung der Nachzucht. Für diesen Prüflauf wurde kein Godot-Export gestartet.
+
+
+## Bewegung im Tal
+
+- [x] Springen, Knien und Rutschen mit Tastatur und Gamepad. Der Sprung ist an der Deckenhöhe begrenzt. Rutschen bremst und stoppt an einem Hindernis. Die Ego-Kamera folgt der Haltung.
+- [ ] Sprunghöhe und Körperhaltung an andere LAN-Clients übertragen. Geländestufen und Durchgangshöhen folgen weiterhin der bestehenden Bewegungskollision.
+- [x] 118 .NET-Tests und Windows-Rauchtest bestanden. Der Windows-Test löst Springen, Knien und Rutschen aus und prüft ihre Wirkung.

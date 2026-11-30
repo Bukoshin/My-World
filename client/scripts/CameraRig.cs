@@ -7,7 +7,7 @@ public partial class CameraRig : Node3D
 {
     private const float IsoPitchDeg = 35.264f;
     private const float IsoDistance = 200f;
-    private const float EyeHeight = 1.65f;
+    public float EyeHeight { get; set; } = 1.65f;
     private const float MouseSensitivity = 0.0025f;
     private const float StickSpeed = 2.6f;
     private const float PitchLimit = 1.52f;

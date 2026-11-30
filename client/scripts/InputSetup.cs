@@ -26,6 +26,9 @@ public static class InputSetup
         Add("zoom_step_out", null, mouse: MouseButton.WheelDown);
         Add("rotate_left", Key.Q, JoyButton.LeftShoulder);
         Add("rotate_right", Key.E, JoyButton.RightShoulder);
+        Add("jump", Key.Space);
+        Add("kneel", Key.Ctrl);
+        Add("slide", Key.Shift);
         Add("place_block", null, JoyButton.A, mouse: MouseButton.Left);
         Add("remove_block", null, JoyButton.B, mouse: MouseButton.Right);
         Add("mine_below", Key.V, JoyButton.RightStick);

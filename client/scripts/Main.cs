@@ -40,6 +40,13 @@ public partial class Main : Node3D
     private MeshInstance3D _cursor = null!;
     private Vector3 _pos;
     private int _feetY;
+    private bool _kneeling;
+    private float _jumpTime;
+    private float _jumpOffset;
+    private float _slideTime;
+    private Vector2 _slideDirection;
+    private const float JumpDuration = 0.64f;
+    private const float SlideDuration = 0.55f;
     private Vector2 _facing = new(1, 0);
     private bool _placed;
     private int _selected;
@@ -57,6 +64,7 @@ public partial class Main : Node3D
     private int _smokeEdit;
     private bool? _smokeZoom;
     private bool _smokeCamera;
+    private bool _smokeMovement;
 
     public override void _Ready()
     {
@@ -300,8 +308,10 @@ public partial class Main : Node3D
         }
         _rig.SetDialogOpen(_hud.Typing);
         if (_placed) Walk((float)delta);
-        _avatar.Position = _pos;
-        _rig.Target = _pos;
+        var visualPosition = _pos + Vector3.Up * _jumpOffset;
+        _avatar.Position = visualPosition;
+        _avatar.Scale = new Vector3(1, _slideTime > 0 ? 0.52f : _kneeling ? 0.68f : 1f, 1);
+        _rig.Target = visualPosition;
         _rig.UpdatePose();
         if (_smoke >= 0) Smoke(delta);
         _avatar.Visible = _placed && !_rig.FirstPerson;
@@ -410,18 +420,51 @@ public partial class Main : Node3D
     /// <summary>Camera-relative walking with the server's rules: no water, no tree trunks, at most one block up or down per step.</summary>
     private void Walk(float dt)
     {
-        var input = _hud.Typing || _rig.PointerReleased ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_forward", "move_back");
-        if (input.LengthSquared() > 0.01f)
+        var canMove = _session.Connected && !_hud.Typing && !_rig.PointerReleased;
+        var input = canMove ? Input.GetVector("move_left", "move_right", "move_forward", "move_back") : Vector2.Zero;
+        var direction = input.Rotated(-_rig.Yaw);
+        var moving = direction.LengthSquared() > 0.01f;
+        if (moving) _facing = direction.Normalized();
+        var shoulder = Input.IsActionPressed("rotate_left") && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder);
+        var padA = shoulder && Input.IsActionJustPressed("place_block");
+        var padB = shoulder && Input.IsActionJustPressed("remove_block");
+        var padSlide = padB && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder);
+
+        if (canMove)
         {
-            var dir = new Vector2(input.X, input.Y).Rotated(-_rig.Yaw);
-            _facing = dir.Normalized();
-            var next = new Vector2(_pos.X, _pos.Z) + dir * WalkSpeed * dt;
+            if (_slideTime <= 0 && _jumpTime <= 0 && (Input.IsActionJustPressed("kneel") || (padB && !padSlide)))
+                _kneeling = !_kneeling;
+            if (_slideTime <= 0 && _jumpTime <= 0 && moving && (Input.IsActionJustPressed("slide") || padSlide))
+            {
+                _slideTime = SlideDuration;
+                _slideDirection = _facing;
+            }
+            if (_slideTime <= 0 && _jumpTime <= 0 && !_kneeling && (Input.IsActionJustPressed("jump") || padA))
+                _jumpTime = JumpDuration;
+        }
+        else _slideTime = 0;
+
+        if (_slideTime > 0)
+        {
+            var speed = Mathf.Lerp(2.5f, 7.5f, _slideTime / SlideDuration);
+            if (!TryWalk(new Vector2(_pos.X, _pos.Z) + _slideDirection * speed * dt)) _slideTime = 0;
+            else _slideTime = Mathf.Max(0, _slideTime - dt);
+        }
+        else if (moving)
+        {
+            var next = new Vector2(_pos.X, _pos.Z) + direction * (_kneeling ? 2.5f : WalkSpeed) * dt;
             if (!TryWalk(next) && !TryWalk(new Vector2(next.X, _pos.Z)))
                 TryWalk(new Vector2(_pos.X, next.Y));
         }
         var h = Walkability.SettleHeight(_session, Mathf.FloorToInt(_pos.X), Mathf.FloorToInt(_pos.Z), _feetY);
         if (h != Walkability.NoGround) _feetY = h;
         _pos.Y = Mathf.Lerp(_pos.Y, _feetY, 1f - Mathf.Exp(-20f * dt));
+        _jumpTime = Mathf.Max(0, _jumpTime - dt);
+        var rise = Mathf.Sin(Mathf.Pi * (_jumpTime / JumpDuration)) * 0.85f;
+        var headroom = Walkability.JumpClearance(_session, Mathf.FloorToInt(_pos.X), _feetY, Mathf.FloorToInt(_pos.Z));
+        _jumpOffset = Mathf.Clamp(rise, 0, headroom);
+        _rig.EyeHeight = Mathf.Lerp(_rig.EyeHeight, _slideTime > 0 ? 0.75f : _kneeling ? 1.05f : 1.65f,
+            1f - Mathf.Exp(-22f * dt));
 
         _sendTimer -= dt;
         if (_sendTimer <= 0) { _session.Move(_pos.X, _pos.Z); _sendTimer = 1.0 / GameServer.TickHz; }
@@ -462,6 +505,8 @@ public partial class Main : Node3D
 
     private void EditAtCursor(VoxelHit? hit)
     {
+        if (Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder) &&
+            (Input.IsActionJustPressed("place_block") || Input.IsActionJustPressed("remove_block"))) return;
         if (Input.IsActionJustPressed("mine_below") && GroundBelow() is { } ground)
             _session.Edit(CommandKind.Mine, ground);
 
@@ -600,18 +645,42 @@ public partial class Main : Node3D
             _smokeZoom = SmokeZoom();
         }
         _smoke -= delta;
+        if (_placed && !_smokeMovement && !_rig.PointerReleased) _smokeMovement = SmokeMovement();
         if (_placed && _smokeEdit == 0 && _world.Pending == 0 && _world.ChunkCount > 0 && GroundBelow() is { } ground)
             _smokeEdit = _session.Edit(CommandKind.Mine, ground);
         if (_smoke > 0) return;
         var ack = _smokeEdit > 0 && _session.Acks.TryGetValue(_smokeEdit, out var a) ? a.Flags.ToString() : "keins";
         GD.Print($"SMOKE connected={_session.Connected} slot={_worldSlot} chunks={_session.Chunks.Count} meshed={_world.ChunkCount} pending={_world.Pending} " +
-                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} animals={_session.Creatures.Count}/{_entities.AnimalCount} ack={ack} wheel={_smokeZoom} camera={_smokeCamera} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
+                 $"npcs={_session.Npcs.Count} names={_session.Names.Count} animals={_session.Creatures.Count}/{_entities.AnimalCount} ack={ack} wheel={_smokeZoom} camera={_smokeCamera} movement={_smokeMovement} inventory={_session.Inventory.Values.Sum()} pos={_pos} fps={Engine.GetFramesPerSecond()}");
         var figure = _avatar.GetChildCount() > 0 ? _avatar.GetChild(0).Name.ToString() : "keine";
         var peopleOk = _expectSmoke is not { } expected || (_session.People == expected && _session.Look == 3 && figure == $"Figur_{expected}_3");
         GD.Print($"SMOKE-PEOPLE people={_session.People} look={_session.Look} figure={figure} selection={(_expectSmoke != null ? "gamepad" : "skipped")} ok={peopleOk}");
         GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true
-            && _smokeCamera && _entities.AnimalCount > 0 && peopleOk ? 0 : 1);
+            && _smokeCamera && _smokeMovement && _entities.AnimalCount > 0 && peopleOk ? 0 : 1);
         _smoke = double.MaxValue;
+    }
+
+    private bool SmokeMovement()
+    {
+        Input.ActionPress("jump");
+        Walk(0.08f);
+        Input.ActionRelease("jump");
+        var jumped = _jumpOffset > 0;
+        _jumpTime = _jumpOffset = 0;
+        Input.ActionPress("kneel");
+        Walk(0.08f);
+        Input.ActionRelease("kneel");
+        var kneeled = _kneeling && _rig.EyeHeight < 1.3f;
+        _kneeling = false;
+        var before = _pos;
+        Input.ActionPress("move_forward");
+        Input.ActionPress("slide");
+        Walk(0.02f);
+        Input.ActionRelease("slide");
+        Input.ActionRelease("move_forward");
+        var slid = _slideTime > 0 && _pos.DistanceTo(before) > 0.1f;
+        _slideTime = 0;
+        return jumped && kneeled && slid;
     }
 
     private bool SmokeCamera()

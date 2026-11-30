@@ -47,6 +47,10 @@ Neue Welten haben drei begehbare Startergebäude. Ältere Welten erhalten sie ei
 
 Die Vorschau startet in der Ego-Perspektive. Mit **Maus** oder **rechtem Stick** siehst du dich um. Das Fadenkreuz zeigt die Richtung für Abbauen, Setzen und Geländewerkzeuge. Mit **F3** oder **Back** wechselst du zur 2,5D-Übersicht und zurück. **Esc** gibt in Ego die Maus frei. Linksklick fängt sie wieder ein.
 
+## Springen, knien und rutschen
+
+**Leertaste / LB halten + A** springt. **Strg / LB halten + B** wechselt zwischen Stehen und Knien. **Shift / LB und RB halten + B** lässt dich beim Laufen kurz in Laufrichtung rutschen. Hindernisse stoppen das Rutschen. In der Ego-Ansicht bewegt sich die Kamera mit. Die normalen Grenzen für Geländestufen und Durchgänge gelten weiter.
+
 ## Oberfläche formen
 
 Die Vorschau startet mit dem Flächenwerkzeug **Absenken**. Rechtsklick oder B auf Erde, Gras, Sand oder Kies bearbeitet die anvisierte Spalte und bis zu vier angrenzende Spalten. Beim Absenken bleiben tiefere Nachbarfelder stehen, beim Anheben bleiben höhere Nachbarfelder stehen. Das Material bewegt sich zwischen Gelände und Inventar.

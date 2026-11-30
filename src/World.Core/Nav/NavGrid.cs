@@ -30,6 +30,9 @@ public static class Walkability
         IsFloor(world.GetBlock(x, y - 1, z)) &&
         world.GetBlock(x, y, z) == Block.Air && world.GetBlock(x, y + 1, z) == Block.Air;
 
+    public static float JumpClearance(IBlockReader world, int x, int y, int z) =>
+        world.GetBlock(x, y + 2, z) == Block.Air ? 0.85f : 0.25f;
+
     public static int StepHeight(IBlockReader world, int x, int z, int fromY)
     {
         if (CanStandAt(world, x, fromY, z)) return fromY;
