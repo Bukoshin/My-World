@@ -346,6 +346,8 @@ public sealed class GameServer : IDisposable
         _w.Put(progress.BridgeIntact);
         _w.Put((byte)progress.Crawler);
         _w.Put((byte)progress.RootStag);
+        _w.Put((short)(World.Sim.FordStation?.X ?? -1));
+        _w.Put((short)(World.Sim.FordStation?.Z ?? -1));
         c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 

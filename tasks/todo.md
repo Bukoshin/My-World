@@ -251,3 +251,7 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 ## Auftrag zum Brückentag
 
 - [x] Der Fischer erklärt den Auftrag. Spieler können ihm vier Bretter für das Dorflager abgeben und erhalten einmalig einen Verband. 125 .NET-Tests und Windows-Starttest bestanden. Ein UDP-Test prüft Dialog, Reichweite, einmalige Inventaränderungen und den Neustart.
+
+## Furtstation und Talgestaltung
+
+- [x] Furtstation am Westufer mit HUD-Wegweiser, ueberarbeitete Licht- und Wasserfarben sowie leichter Nebel. 126 .NET-Tests und Windows-Starttest bestanden. Ein Test prueft Fussweg, LAN-Synchronisation und Speicherung.

@@ -70,6 +70,7 @@ public sealed class GameWorld
         var sim = new SimState { RngState = (ulong)seed * 0x9E3779B97F4A7C15ul + 1 };
         var game = new GameWorld(world, sim, new Inventories(), new CommandLog(), new List<WorldEvent>());
         VillageBuildings.Seed(game);
+        VillageBuildings.SeedFordStation(game);
         AnimalPen.Seed(game);
         AnimalPen.SeedShelter(game);
         CrawlerCave.Seed(game);

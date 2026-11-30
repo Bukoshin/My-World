@@ -81,13 +81,14 @@ public sealed class SqliteWorldStore : IDisposable
         var world = StateCodec.Restore(seed, StateCodec.Deserialize(json), chunks, inventories, commands, events);
         world.MarkCommitted();
         var addedVillage = VillageBuildings.Seed(world);
+        var checkedStation = VillageBuildings.SeedFordStation(world);
         var checkedPen = AnimalPen.Seed(world);
         var checkedShelter = AnimalPen.SeedShelter(world);
         var checkedCave = CrawlerCave.Seed(world);
         var startedEncounter = CrawlerCave.SeedCreature(world);
         var seededBoss = RootStag.Seed(world);
         var seededFieldWildlife = Creatures.SeedFieldWildlife(world);
-        if (addedVillage || checkedPen || checkedShelter || checkedCave || startedEncounter || seededBoss || seededFieldWildlife) Commit(world);
+        if (addedVillage || checkedStation || checkedPen || checkedShelter || checkedCave || startedEncounter || seededBoss || seededFieldWildlife) Commit(world);
         return world;
     }
 

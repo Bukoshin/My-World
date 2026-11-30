@@ -91,8 +91,9 @@ public partial class Main : Node3D
         {
             Environment = new Godot.Environment
             {
-                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.62f, 0.76f, 0.9f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.55f, 0.55f, 0.6f),
+                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.64f, 0.78f, 0.88f),
+                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.61f, 0.60f, 0.55f),
+                FogEnabled = true, FogLightColor = new Color(0.64f, 0.78f, 0.88f), FogDensity = 0.004f,
             },
         });
 
@@ -622,7 +623,11 @@ public partial class Main : Node3D
     {
         var direction = Mathf.PosMod(Mathf.RoundToInt(-_rig.Yaw / (Mathf.Pi / 2)), 4);
         var heading = direction switch { 0 => "N", 1 => "O", 2 => "S", _ => "W" };
-        return $"Blick {heading} · X {(int)_pos.X}, Z {(int)_pos.Z} · vom Dorf nach Osten zu Brücke und Wald";
+        var at = new Point((int)_pos.X, (int)_pos.Z);
+        var station = _session.FordStation is { } ford
+            ? $" · Furtstation: X {ford.X}, Z {ford.Z} ({Mathf.RoundToInt(new Vector2(ford.X - at.X, ford.Z - at.Z).Length())} m)"
+            : "";
+        return $"Blick {heading} · X {at.X}, Z {at.Z}{station}";
     }
 
     private string TerrainStatus()

@@ -75,6 +75,23 @@ public sealed class NetFixture : IDisposable
 public class NetworkTests
 {
     [Fact]
+    public void FordStationIsReachableAndSharedWithLanGuests()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var w = f.Server.World;
+        var station = Assert.IsType<Point>(w.Sim.FordStation);
+        Assert.True(w.Nav.IsWalkable(station));
+        Assert.NotEmpty(w.Paths.Find(ValleySetup.StartingPoint(w), station)!);
+        Assert.True(station.Z < ValleyGenerator.FordZ);
+
+        var a = f.Join(1, "Alex");
+        var b = f.Join(2, "Bea");
+        f.Run(until: () => a.FordStation == station && b.FordStation == station);
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        Assert.Equal(station, f.Server.World.Sim.FordStation);
+    }
+
+    [Fact]
     public void BridgeDayDeliveryStocksTheVillageOnceAndPersists()
     {
         using var f = new NetFixture(stepEvery: 1_000_000);

@@ -67,6 +67,10 @@ Die Vorschau startet mit dem Flächenwerkzeug **Absenken**. Rechtsklick oder B a
 
 Bei freiem Gelände werden Übergänge von einer Höhenstufe als schräge Flächen dargestellt. Steile Kanten, Bauwerke und die Schnittebene im Tiefbau behalten ihre klaren Kanten. Reichweite, Material, Kollision und Spielstände folgen weiterhin dem Voxelraster.
 
+## Furtstation am Südufer
+
+Folge dem Westufer nach Süden. Kurz vor der Furt steht ein begehbarer Unterstand mit Strohdach. Kompass und Zielübersicht zeigen dir die Koordinaten und Entfernung. In älteren Welten wird die Station auf einem freien Bauplatz ergänzt.
+
 ## Höhle am Südwesthang
 
 Vom Dorfspawn liegt der Eingang rund 32 Meter westlich und 52 Meter südlich. Eine offene, drei Meter breite Rampe führt über Stufen in die Felskammer. Über denselben Weg kommst du zurück. Die Höhle wird in älteren Spielständen einmalig angelegt, wenn der Bereich frei ist.

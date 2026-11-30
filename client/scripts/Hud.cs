@@ -105,7 +105,8 @@ public partial class Hud : CanvasLayer
             (progress.BridgeIntact ? "Brücke: intakt" : "Brücke: beschädigt · östlich vom Dorf reparieren") + "\n" +
             $"Grubenkrabbler: {EncounterText(progress.Crawler, "Höhle am Südwesthang")}\n" +
             $"Wurzelhirsch: {EncounterText(progress.RootStag, "am östlichen Waldrand")}\n" +
-            $"Ortsausbau: {town}";
+            $"Ortsausbau: {town}" +
+            (session.FordStation is { } ford ? $"\nFurtstation: X {ford.X}, Z {ford.Z} · am westlichen Ufer" : "");
     }
 
     private static string EncounterText(EncounterState state, string destination) => state switch

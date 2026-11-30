@@ -117,6 +117,8 @@ public sealed class SimState
     public List<RepairTask> RepairTasks { get; set; } = new();
     public List<StructureState> Structures { get; set; } = new();
     public List<FelledTree> FelledTrees { get; set; } = new();
+    public bool FordStationChecked { get; set; }
+    public Point? FordStation { get; set; }
     public bool VillageBuildingsSeeded { get; set; }
     public bool AnimalPenChecked { get; set; }
     public bool AnimalPenBuilt { get; set; }

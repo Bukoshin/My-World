@@ -57,6 +57,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
 
     public Dictionary<ChunkPos, ushort[]> Chunks { get; } = new();
     public Dictionary<int, (float X, float Z, short FeetY, PlayerPose Pose, byte JumpCm)> Players { get; } = new();
+    public Point? FordStation { get; private set; }
     public TalProgress Progress { get; private set; }
     public bool WatchpostActive { get; private set; }
     public bool ArmorEquipped { get; private set; }
@@ -239,6 +240,9 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 ArmorEquipped = r.GetBool();
                 WatchpostActive = r.GetBool();
                 Progress = new TalProgress(r.GetBool(), (EncounterState)r.GetByte(), (EncounterState)r.GetByte());
+                var fordX = r.GetShort();
+                var fordZ = r.GetShort();
+                FordStation = fordX >= 0 ? new Point(fordX, fordZ) : null;
                 break;
             }
             case Msg.Names:

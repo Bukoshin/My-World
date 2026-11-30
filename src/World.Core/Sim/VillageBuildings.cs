@@ -18,6 +18,19 @@ internal static class VillageBuildings
         return true;
     }
 
+    internal static bool SeedFordStation(GameWorld game)
+    {
+        if (game.Sim.FordStationChecked) return false;
+        game.Sim.FordStationChecked = true;
+        var generator = game.World.Generator;
+        var z = ValleyGenerator.FordZ - 15;
+        var site = new Point(generator.RiverX(z) - 25, z);
+        var modified = game.World.Modified.ToHashSet();
+        if (TryPlaceHouse(game, site, 0, 0, 9, 6, modified, roofMaterial: Block.Thatch))
+            game.Sim.FordStation = site with { X = site.X - 1, Z = site.Z + 3 };
+        return true;
+    }
+
     internal static Point? BuildFamilyHome(GameWorld game)
     {
         var center = ValleySetup.VillageCenter(game.World.Generator);
