@@ -89,7 +89,7 @@ public partial class Hud : CanvasLayer
             .Select(kv => (kv.Key == selected ? "▶" : "") + $"{Block.Name(kv.Key)} {kv.Value}"))));
         if (selected == Block.Brace) sb.AppendLine("▶ Stütze (1 Stamm) · auf tragfähigem Boden setzen");
         if (nearNpc is { } id && s.Names.TryGetValue(id, out var n)) sb.AppendLine($"In der Nähe: {n.Name} (T/X zum Sprechen)");
-        if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal} (G/Y)");
+        if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal} · G/Y: versorgen · H/LB+Y: führen");
         _status.Text = sb.ToString();
         if (s.Answers.Count != _answers)
         {

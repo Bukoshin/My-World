@@ -28,6 +28,9 @@ public sealed class CreatureRecord
     /// <summary>Steps it keeps fleeing after the threat is out of sight.</summary>
     public int Fleeing { get; set; }
 
+    public bool Following { get; set; }
+    public bool PenResident { get; set; }
+
     public Point Pos => new(X, Z);
 }
 
@@ -102,6 +105,7 @@ public static class Creatures
 
     internal static void Step(GameWorld w)
     {
+        var safePen = AnimalPen.IsIntact(w);
         // A fixed order (by id) keeps the result independent of how the list was built.
         foreach (var c in w.Sim.Creatures.OrderBy(c => c.Id).ToList())
         {
@@ -111,6 +115,7 @@ public static class Creatures
             switch (c.Species)
             {
                 case Species.Chicken or Species.Sheep:
+                    if (c.Following) { Follow(w, c); break; }
                     if (Nearest(w, c, Species.Wolf, PredatorAlarmRadius) is { } wolf) Flee(w, c, wolf);
                     else Calm(w, c, everyOther: c.Species == Species.Chicken);
                     break;
@@ -119,7 +124,7 @@ public static class Creatures
                     else Calm(w, c, everyOther: true);
                     break;
                 case Species.Wolf:
-                    Wolf(w, c);
+                    Wolf(w, c, safePen);
                     break;
             }
         }
@@ -134,13 +139,13 @@ public static class Creatures
         return wolf;
     }
 
-    private static void Wolf(GameWorld w, CreatureRecord c)
+    private static void Wolf(GameWorld w, CreatureRecord c, bool safePen)
     {
         c.Timer++;
         // Keeps its distance to people, with a margin once it has turned away (no dithering at the edge).
         if (NearestPlayer(w, c.Pos, c.Fleeing > 0 ? WolfShyRadius + 3 : WolfShyRadius) is { } player) { Flee(w, c, player); return; }
         c.Fleeing = 0;
-        var prey = c.Timer >= WolfHungerSteps ? NearestPrey(w, c) : null;
+        var prey = c.Timer >= WolfHungerSteps ? NearestPrey(w, c, safePen) : null;
         if (prey == null) { Wander(w, c); return; }
         for (var i = 0; i < 2 && c.Pos.Chebyshev(prey.Pos) > 1; i++) Move(w, c, prey.Pos, toward: true, Range(Species.Wolf) * 2);
         if (c.Pos.Chebyshev(prey.Pos) > 1) return;
@@ -148,10 +153,20 @@ public static class Creatures
         c.Timer = 0;
     }
 
-    private static CreatureRecord? NearestPrey(GameWorld w, CreatureRecord wolf) =>
+    private static CreatureRecord? NearestPrey(GameWorld w, CreatureRecord wolf, bool safePen) =>
         w.Sim.Creatures.Where(o => IsLivestock(o.Species) && Dist2(o.Pos, wolf.Pos) <= WolfPreyRadius * WolfPreyRadius &&
-                                   NearestPlayer(w, o.Pos, WolfShyRadius + 1) == null) // a guarded animal is safe
+                                   !(safePen && AnimalPen.Contains(w, o.Pos)) && NearestPlayer(w, o.Pos, WolfShyRadius + 1) == null) // a guarded animal is safe
             .OrderBy(o => Dist2(o.Pos, wolf.Pos)).ThenBy(o => o.Id).FirstOrDefault();
+
+    private static void Follow(GameWorld w, CreatureRecord c)
+    {
+        if (c.Owner is not { } owner || w.Player(owner) is not { } p ||
+            !SameLevel(w, p, w.StandHeight(c.Pos), SenseHeight)) return;
+        var goal = new Point(p.X, p.Z);
+        if (w.Paths.Find(c.Pos, goal, maxNodes: 2048) is not { Count: > 3 } path) return;
+        var next = path[Math.Min(2, path.Count - 3)];
+        (c.X, c.Z, c.Fleeing) = (next.X, next.Z, 0);
+    }
 
     private static void Flee(GameWorld w, CreatureRecord c, Point from)
     {
@@ -176,7 +191,7 @@ public static class Creatures
         w.Sim.CreatureRng = rng;
         if (roll >= Neighbours.Length) return; // a third of the time it stays and grazes
         var to = new Point(c.X + Neighbours[roll].X, c.Z + Neighbours[roll].Z);
-        if (Dist2(to, c.Home) <= range * range && CanStep(w, c.Pos, to)) (c.X, c.Z) = (to.X, to.Z);
+        if (Dist2(to, c.Home) <= range * range && CanStep(w, c, to)) (c.X, c.Z) = (to.X, to.Z);
     }
 
     /// <summary>One column toward or away from a point: the walkable neighbour with the best distance, within the leash.</summary>
@@ -187,7 +202,7 @@ public static class Creatures
         foreach (var n in Neighbours)
         {
             var to = new Point(c.X + n.X, c.Z + n.Z);
-            if (Dist2(to, c.Home) > leash * leash || !CanStep(w, c.Pos, to)) continue;
+            if (Dist2(to, c.Home) > leash * leash || !CanStep(w, c, to)) continue;
             var score = toward ? Dist2(to, target) : -Dist2(to, target);
             if (score < bestScore) (best, bestScore) = (to, score);
         }
@@ -196,8 +211,10 @@ public static class Creatures
 
     private static readonly Point[] Neighbours = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1), new(1, 1), new(-1, -1), new(1, -1), new(-1, 1)];
 
-    private static bool CanStep(GameWorld w, Point from, Point to)
+    private static bool CanStep(GameWorld w, CreatureRecord c, Point to)
     {
+        var from = c.Pos;
+        if (c.PenResident && AnimalPen.Contains(w, from) && !AnimalPen.Contains(w, to)) return false;
         if (!VoxelWorld.InBounds(to.X, 0, to.Z)) return false;
         var h = w.StandHeight(to);
         if (h == Walkability.NoGround) return false;
@@ -255,6 +272,25 @@ public static class Creatures
             w.Inventories.Add(player, ProduceItem(c.Species), c.Produce);
             c.Produce = 0;
         }
+        return EditError.None;
+    }
+
+    internal static EditError Herd(GameWorld w, int player, int creatureId)
+    {
+        var p = w.Player(player);
+        if (p == null) return EditError.UnknownActor;
+        var c = w.Sim.Creatures.FirstOrDefault(x => x.Id == creatureId);
+        if (c == null) return EditError.NoCreature;
+        var at = new Point(p.X, p.Z);
+        if (c.Pos.Chebyshev(at) > InteractReach || !SameLevel(w, p, w.StandHeight(c.Pos), InteractHeight))
+            return EditError.OutOfReach;
+        if (!IsLivestock(c.Species)) return EditError.Wild;
+        if (c.Owner != player) return EditError.NotYours;
+
+        c.Following = !c.Following;
+        c.PenResident = !c.Following && AnimalPen.Contains(w, at) &&
+            AnimalPen.Contains(w, c.Pos) && AnimalPen.IsIntact(w);
+        if (!c.Following) c.Home = c.PenResident ? AnimalPen.Home(w) : c.Pos;
         return EditError.None;
     }
 }

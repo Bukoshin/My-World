@@ -70,6 +70,7 @@ public sealed class GameWorld
         var sim = new SimState { RngState = (ulong)seed * 0x9E3779B97F4A7C15ul + 1 };
         var game = new GameWorld(world, sim, new Inventories(), new CommandLog(), new List<WorldEvent>());
         VillageBuildings.Seed(game);
+        AnimalPen.Seed(game);
         ValleySetup.Populate(game);
         return game;
     }
@@ -129,6 +130,7 @@ public sealed class GameWorld
             CommandKind.Mine => TryMine(command.Player, target),
             CommandKind.Place => TryPlace(command.Player, target, command.Block),
             CommandKind.Interact => Creatures.Interact(this, command.Player, command.X),
+            CommandKind.HerdAnimal => Creatures.Herd(this, command.Player, command.X),
             CommandKind.LowerGround or CommandKind.RaiseGround or CommandKind.LevelGround => ShapeGround(command, target.Column),
             CommandKind.LowerArea => ShapeArea(command with { Kind = CommandKind.LowerGround }, target.Column),
             CommandKind.RaiseArea => ShapeArea(command with { Kind = CommandKind.RaiseGround }, target.Column),

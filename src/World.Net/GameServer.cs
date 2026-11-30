@@ -209,7 +209,7 @@ public sealed class GameServer : IDisposable
                 var id = r.GetInt();
                 var kind = r.GetByte();
                 if (kind is not ((byte)CommandKind.Mine or (byte)CommandKind.Place
-                    or (byte)CommandKind.Interact or (byte)CommandKind.LowerGround or (byte)CommandKind.RaiseGround or (byte)CommandKind.LevelGround
+                    or (byte)CommandKind.Interact or (byte)CommandKind.HerdAnimal or (byte)CommandKind.LowerGround or (byte)CommandKind.RaiseGround or (byte)CommandKind.LevelGround
                     or (byte)CommandKind.LowerArea or (byte)CommandKind.RaiseArea or (byte)CommandKind.LevelArea))
                     return false;
                 _edits.Add((c, new Command(c.Player, id, (CommandKind)kind, r.GetInt(), r.GetShort(), r.GetInt(), r.GetUShort())));
@@ -315,6 +315,7 @@ public sealed class GameServer : IDisposable
         {
             _w.Put(a.Id); _w.Put((byte)a.Species); _w.Put((short)a.X); _w.Put((short)a.Z);
             _w.Put(a.Owner ?? 0); _w.Put((byte)a.Bond); _w.Put((byte)a.Produce);
+            _w.Put(a.Following); _w.Put(a.PenResident);
         }
         c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }

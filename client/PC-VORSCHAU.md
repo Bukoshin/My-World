@@ -62,11 +62,13 @@ Für den LAN-Beitritt brauchen Host und Gäste dieselbe Version. Bestehende Spie
 
 Dies ist eine PC-Vorschau. Sichtprüfung, Gamepad-Spielgefühl und eine Partie auf mehreren PCs stehen als Spieltests aus.
 
-## Tier-Spieltest für die nächste Vorschau
+## Tierhaltung im Dorf
 
-Die Tierwelt aus PR #25 ist in dieser Vorschau enthalten.
+Das umzäunte Gehege liegt im Südwesten des Dorfs. Der Eingang ist auf der Nordseite.
 
 - Geh zu einem Huhn am Hof. **G** oder **Y** am Gamepad interagiert mit dem nächsten Tier. Nimm ein herrenloses Huhn an und sammle später Eier.
 - Suche die Schafe auf der Weide am Ostufer. Nimm ein Schaf an, sammle Wolle und schau, wie es auf Wölfe aus dem Wald reagiert.
+- Drücke bei deinem Tier **H** oder halte **LB** und drücke **Y**, damit es dir folgt. Führe es durch den Eingang und gib denselben Befehl im Gehege erneut, sobald ihr beide darin seid. Der Status „im Gehege“ bleibt im Spielstand gespeichert.
+- Ein intakter Zaun schützt die Tiere im Gehege vor Wölfen. Abgebaute Zaunbretter kannst du durch Bretter an derselben Stelle ersetzen. Bei älteren Welten wird das Gehege auf einer freien Fläche ergänzt.
 - Nähere dich einem Reh am Waldrand und beobachte, wann es flieht.
-- Wenn ihr im LAN testet, prüft gemeinsam, wem das Tier gehört und ob beide dieselben Änderungen beim Einsammeln sehen.
+- Wenn ihr im LAN testet, prüft gemeinsam, wem das Tier gehört und ob beide dieselben Änderungen beim Einsammeln und Führen sehen.

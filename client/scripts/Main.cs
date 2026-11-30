@@ -200,8 +200,14 @@ public partial class Main : Node3D
 
         var captureClick = _rig.TakeCaptureClick();
         if (_placed && !captureClick && !_rig.PointerReleased) EditAtCursor(hit);
-        if (!_rig.PointerReleased && Input.IsActionJustPressed("interact") && _entities.NearestAnimal(_pos, 2.5f) is { } target)
-            _session.Interact(target);
+        var interact = Input.IsActionJustPressed("interact");
+        var herd = Input.IsActionJustPressed("herd_animal") ||
+            (interact && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder));
+        if (!_rig.PointerReleased && (interact || herd) && _entities.NearestAnimal(_pos, 2.5f) is { } target)
+        {
+            if (herd) _session.Herd(target);
+            else _session.Interact(target);
+        }
         if (Input.IsActionJustPressed("next_block")) _selected++;
         if (Input.IsActionJustPressed("talk") && _entities.NearestNpc(_pos, 6) != null)
         {

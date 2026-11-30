@@ -80,7 +80,9 @@ public sealed class SqliteWorldStore : IDisposable
         read.Commit();
         var world = StateCodec.Restore(seed, StateCodec.Deserialize(json), chunks, inventories, commands, events);
         world.MarkCommitted();
-        if (VillageBuildings.Seed(world)) Commit(world);
+        var addedVillage = VillageBuildings.Seed(world);
+        var checkedPen = AnimalPen.Seed(world);
+        if (addedVillage || checkedPen) Commit(world);
         return world;
     }
 

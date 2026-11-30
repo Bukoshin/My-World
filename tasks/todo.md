@@ -130,3 +130,11 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Einzelspieler startet bei jedem lokalen Host-Start im Dorf. Inventar und Welt bleiben erhalten, LAN-Gäste behalten ihre Position.
 - [x] Drei Startergebäude und Kompass ergänzt. Ältere Welten erhalten Gebäude einmalig an unberührten Standorten.
 - [x] 73 Tests bestanden, darunter Dorfgebäude, Schutz bearbeiteter Grundstücke und Startposition nach Laden des Spielstands.
+
+## Tierhaltung im Dorf
+
+- [x] Umzäuntes Gehege mit Nordzugang westlich der Dorfmitte. Bestehende Weltänderungen werden bei der Platzierung berücksichtigt.
+- [x] Eigene Hühner und Schafe folgen auf Befehl und können dem Gehege zugewiesen werden. Ein intakter Zaun schützt das Vieh vor Wölfen.
+- [x] 75 .NET-Tests bestanden. Neue Tests prüfen die Route durch das Tor, den Besitzschutz, die Synchronisierung zwischen zwei UDP-Clients, den Neustart mit SQLite und den Schutzverlust bei Zaunschäden.
+- [ ] Grafischer Spieltest mit Gamepad und LAN auf zwei PCs.
+- [ ] Überdachter Stall und Bindung von Wildtieren.

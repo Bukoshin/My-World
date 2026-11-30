@@ -213,6 +213,70 @@ public class CreatureTests
         Assert.Equal(0, bea.Inventory.GetValueOrDefault(Block.Egg));
     }
 
+    [Fact]
+    public void Herding_UsesTheEntranceAndPersistsAcrossLanRestart()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var alex = f.Join(1, "Alex");
+        var bea = f.Join(2, "Bea");
+        var w = f.Server.World;
+        Assert.True(AnimalPen.IsIntact(w));
+        var home = AnimalPen.Home(w);
+        var start = new Point(home.X - 3, home.Z - 5);
+        var hen = First(w, Species.Chicken);
+        var player = w.Player(1)!;
+        (hen.X, hen.Z) = (start.X, start.Z);
+        (player.X, player.Z, player.FeetY) = (start.X, start.Z, null);
+
+        var claim = alex.Interact(hen.Id);
+        f.Run(until: () => alex.Acks.ContainsKey(claim));
+        Assert.True(alex.Acks[claim].Flags.HasFlag(AckFlags.Applied));
+        (w.Player(2)!.X, w.Player(2)!.Z, w.Player(2)!.FeetY) = (start.X, start.Z, null);
+        var denied = bea.Herd(hen.Id);
+        f.Run(until: () => bea.Acks.ContainsKey(denied));
+        Assert.Equal(EditError.NotYours, bea.Acks[denied].Error);
+
+        var follow = alex.Herd(hen.Id);
+        f.Run(until: () => alex.Acks.ContainsKey(follow) && bea.Creatures[hen.Id].Following);
+        Assert.True(alex.Acks[follow].Flags.HasFlag(AckFlags.Applied));
+        (player.X, player.Z) = (home.X, home.Z);
+        for (var i = 0; i < 12; i++) w.Step();
+        Assert.True(AnimalPen.Contains(w, hen.Pos));
+        Assert.True(hen.Pos.Chebyshev(home) <= Creatures.InteractReach);
+
+        var settle = alex.Herd(hen.Id);
+        f.Run(until: () => alex.Acks.ContainsKey(settle) && bea.Creatures[hen.Id].PenResident);
+        Assert.True(alex.Acks[settle].Flags.HasFlag(AckFlags.Applied));
+        Assert.False(bea.Creatures[hen.Id].Following);
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        var saved = f.Server.World.Sim.Creatures.Single(c => c.Id == hen.Id);
+        Assert.True(AnimalPen.IsIntact(f.Server.World));
+        Assert.True(saved.PenResident);
+        Assert.Equal(home, saved.Home);
+    }
+
+    [Fact]
+    public void Pen_ProtectsLivestockUntilFenceIsDamaged()
+    {
+        var w = NewWorld();
+        Assert.True(AnimalPen.IsIntact(w));
+        var at = AnimalPen.Home(w);
+        var sheep = First(w, Species.Sheep);
+        var wolf = First(w, Species.Wolf);
+        w.Sim.Creatures.RemoveAll(c => c != sheep && c != wolf);
+        (sheep.X, sheep.Z, sheep.Home, sheep.Fleeing, sheep.PenResident) = (at.X, at.Z, at, 10, true);
+        (wolf.X, wolf.Z, wolf.Home, wolf.Timer) = (at.X, at.Z, at, Creatures.WolfHungerSteps);
+        w.Step();
+        Assert.Contains(sheep, w.Sim.Creatures);
+
+        var fence = new Point(at.X - 1, at.Z - 4);
+        var surface = w.World.Generator.SurfaceHeight(fence.X, fence.Z);
+        w.World.SetBlock(fence.X, surface + 2, fence.Z, Block.Air);
+        Assert.False(AnimalPen.IsIntact(w));
+        w.Step();
+        Assert.DoesNotContain(sheep, w.Sim.Creatures);
+    }
+
     /// <summary>A player in a tunnel five blocks under the surface, directly below an animal's column.</summary>
     private static PlayerState PlayerInTunnelUnder(GameWorld w, Point column)
     {

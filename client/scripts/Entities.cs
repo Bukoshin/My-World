@@ -70,6 +70,8 @@ public partial class Entities : Node3D
         if (a.Owner != 0)
             text += a.Owner == _session.PlayerId ? $" (deins, Bindung {a.Bond})"
                 : $" ({(_session.Names.TryGetValue(a.Owner, out var n) ? n.Name : $"Spieler {a.Owner}")})";
+        if (a.Following) text += " · folgt";
+        if (a.PenResident) text += " · im Gehege";
         if (a.Produce > 0) text += $" · {a.Produce} {Block.Name(Creatures.ProduceItem(a.Species))}";
         return text;
     }

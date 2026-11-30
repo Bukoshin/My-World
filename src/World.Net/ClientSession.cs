@@ -125,6 +125,8 @@ public sealed class ClientSession : IBlockReader, IDisposable
     }
 
     /// <summary>Claim an ownerless farm animal or collect from an own one; journaled like an edit.</summary>
+    public int Herd(int creature) => Edit(CommandKind.HerdAnimal, new BlockPos(creature, 0, 0));
+
     public int Interact(int creature) => Edit(CommandKind.Interact, new BlockPos(creature, 0, 0));
 
     public void Ask(int npc, string question)
@@ -215,7 +217,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 for (int i = 0, n = r.GetUShort(); i < n; i++) Npcs[r.GetInt()] = (r.GetShort(), r.GetShort());
                 Creatures.Clear();
                 for (int i = 0, n = r.GetUShort(); i < n; i++)
-                    Creatures[r.GetInt()] = new CreatureView((Species)r.GetByte(), r.GetShort(), r.GetShort(), r.GetInt(), r.GetByte(), r.GetByte());
+                    Creatures[r.GetInt()] = new CreatureView((Species)r.GetByte(), r.GetShort(), r.GetShort(), r.GetInt(), r.GetByte(), r.GetByte(), r.GetBool(), r.GetBool());
                 break;
             }
             case Msg.Names:
@@ -260,4 +262,4 @@ public sealed class ClientSession : IBlockReader, IDisposable
 }
 
 /// <summary>An animal as the server last sent it. Owner 0 means nobody.</summary>
-public readonly record struct CreatureView(Species Species, int X, int Z, int Owner, int Bond, int Produce);
+public readonly record struct CreatureView(Species Species, int X, int Z, int Owner, int Bond, int Produce, bool Following = false, bool PenResident = false);
