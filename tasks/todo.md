@@ -192,3 +192,8 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 
 - [x] Lokaler Start bietet drei Spielplätze zur Auswahl. Platz 1 verwendet den bisherigen Spielstand und das bestehende Profil. Plätze 2 und 3 speichern Welt und Charakterauswahl separat. Der Direktstart akzeptiert `--local --world-slot=N` und lehnt ungültige Plätze ab. Beim ersten Export wurde ein Namenskonflikt zwischen Godot und dem .NET-Dateizugriff erkannt. Die Auswahl verwendet jetzt ausdrücklich Godots Dateizugriff.
 - [x] 99 .NET-Tests bestanden. Die Windows-Rauchtests bestätigten, dass die Auswahl beim Öffnen keine Welt anlegt, Platz 2 eine eigene Weltdatei verwendet und Platz 1 bytegenau erhalten bleibt.
+
+## Ziele im Tal
+
+- [x] F4/LB+Start öffnet eine Übersicht über Brücke, Grubenkrabbler, Wurzelhirsch und Ortsausbau. Anzeigen werden aus den tatsächlichen Blöcken, Kreaturen und der Ortsstufe abgeleitet. Frühere Siege werden anhand ihrer einmaligen Beute erkannt. Neue Siege erhalten einen eindeutigen Spielstandsmarker.
+- [x] 100 .NET-Tests und der Windows-Starttest bestanden. Zwei LAN-Clients zeigen übereinstimmend Schäden und Begegnungsergebnisse. Der Weltstand bleibt nach SQLite-Neustart erhalten.

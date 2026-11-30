@@ -307,7 +307,10 @@ public partial class Main : Node3D
         if (_world.CutY != GreedyMesher.NoCut && Input.IsActionJustPressed("cut_up")) _world.CutY++;
         if (_world.CutY != GreedyMesher.NoCut && Input.IsActionJustPressed("cut_down")) _world.CutY--;
         if (Input.IsActionJustPressed("toggle_foveation")) { _foveation = !_foveation; Foveation.Apply(GetViewport(), _foveation); }
-        if (Input.IsActionJustPressed("toggle_help")) _hud.ToggleHelp();
+        var help = Input.IsActionJustPressed("toggle_help");
+        if (Input.IsActionJustPressed("toggle_progress") || (help && Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder)))
+            _hud.ToggleProgress();
+        else if (help) _hud.ToggleHelp();
     }
 
     /// <summary>Camera-relative walking with the server's rules: no water, no tree trunks, at most one block up or down per step.</summary>

@@ -23,6 +23,10 @@ Beim ersten Start wählst du mit Maus, Tastatur oder Gamepad zwischen Mensch, Ka
 
 3. Ersetzt die Beispieladresse durch die des Hosts und verwendet unterschiedliche IDs (2, 3, 4). Wenn Windows nach Netzwerkzugriff fragt, reicht der Zugriff im privaten Netzwerk. Der geschlossene Host beendet die gemeinsame Sitzung.
 
+## Ziele und Orientierung
+
+Mit **F4** oder **LB halten + Start** öffnest du die Übersicht. Sie zeigt den Zustand der Brücke, offene und abgeschlossene Begegnungen sowie die nächste Ortsstufe. Im LAN sehen alle denselben Weltstand.
+
 ## Dorfstart und Orientierung
 
 Im Einzelspieler startest du im Dorf, auch wenn du die Welt vorher an einem anderen Ort verlassen hast. Dein Inventar und deine Weltänderungen bleiben gespeichert. Als LAN-Gast behältst du beim Wiederverbinden deine letzte Position.

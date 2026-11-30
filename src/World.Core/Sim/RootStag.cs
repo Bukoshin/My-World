@@ -63,6 +63,7 @@ internal static class RootStag
         if (++boss.HuntHits >= HitsToWin)
         {
             w.Sim.Creatures.Remove(boss);
+            w.Sim.RootStagDefeated = true;
             w.Inventories.Add(player.Id, Block.RootShard, 1);
         }
         else if (boss.CombatTarget == null) Warn(w, boss, player);

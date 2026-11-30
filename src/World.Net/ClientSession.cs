@@ -57,6 +57,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
 
     public Dictionary<ChunkPos, ushort[]> Chunks { get; } = new();
     public Dictionary<int, (float X, float Z, short FeetY)> Players { get; } = new();
+    public TalProgress Progress { get; private set; }
     public bool WatchpostActive { get; private set; }
     public int Health { get; private set; } = 100;
     public (int Residents, int Families, int Homes, int Food, SettlementRank Rank, int Capacity, RaidStatus Raid) Settlement { get; private set; }
@@ -226,6 +227,7 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 Settlement = (r.GetUShort(), r.GetUShort(), r.GetUShort(), r.GetUShort(), (SettlementRank)r.GetByte(), r.GetUShort(), (RaidStatus)r.GetByte());
                 Health = r.GetByte();
                 WatchpostActive = r.GetBool();
+                Progress = new TalProgress(r.GetBool(), (EncounterState)r.GetByte(), (EncounterState)r.GetByte());
                 break;
             }
             case Msg.Names:

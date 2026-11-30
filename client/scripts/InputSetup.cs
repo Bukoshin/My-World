@@ -39,6 +39,7 @@ public static class InputSetup
         Add("cut_up", Key.Pageup, JoyButton.DpadUp);
         Add("cut_down", Key.Pagedown, JoyButton.DpadDown);
         Add("toggle_foveation", Key.F);
+        Add("toggle_progress", Key.F4);
         Add("toggle_help", Key.F1, JoyButton.Start);
     }
 

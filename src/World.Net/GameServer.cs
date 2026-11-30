@@ -328,6 +328,10 @@ public sealed class GameServer : IDisposable
         _w.Put((byte)World.Sim.LastRaidStatus);
         _w.Put((byte)me.Health);
         _w.Put(SettlementGrowth.HasWatchpost(World));
+        var progress = TalProgress.Read(World);
+        _w.Put(progress.BridgeIntact);
+        _w.Put((byte)progress.Crawler);
+        _w.Put((byte)progress.RootStag);
         c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 

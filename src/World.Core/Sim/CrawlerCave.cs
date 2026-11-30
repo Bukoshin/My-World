@@ -110,6 +110,7 @@ public static class CrawlerCave
         if (++crawler.HuntHits >= 4)
         {
             w.Sim.Creatures.Remove(crawler);
+            w.Sim.CrawlerDefeated = true;
             w.Inventories.Add(player.Id, Block.CrawlerShell, 1);
             return EditError.None;
         }

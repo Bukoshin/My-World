@@ -14,6 +14,8 @@ public partial class Hud : CanvasLayer
     public const string DefaultQuestion = "Was ist passiert?";
 
     private Label _status = null!;
+    private PanelContainer _progressPanel = null!;
+    private Label _progress = null!;
     private Label _help = null!;
     private Label _answer = null!;
     private Label _aim = null!;
@@ -35,7 +37,7 @@ public partial class Hud : CanvasLayer
                    "Rechtsklick/B: abbauen · Linksklick/A: setzen · R/Steuerkreuz rechts: Block wählen\n" +
                    "V/Rechter Stick drücken: unter dir abbauen · F2/linken Stick drücken: Geländewerkzeug wechseln\n" +
                    "T/X: mit NPC sprechen · G/Y: Tier interagieren · C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
-                   "F: Foveation · F1/Start: Hilfe",
+                   "F: Foveation · F1/Start: Hilfe · F4/LB+Start: Ziele im Tal",
         };
         _answer = new Label { Position = new Vector2(16, 300), AutowrapMode = TextServer.AutowrapMode.WordSmart, Size = new Vector2(700, 100) };
         _input = new LineEdit { Position = new Vector2(16, 260), Size = new Vector2(500, 32), Visible = false, PlaceholderText = DefaultQuestion };
@@ -58,6 +60,10 @@ public partial class Hud : CanvasLayer
         _aim.OffsetBottom = 12;
         AddChild(_status);
         AddChild(_help);
+        _progressPanel = new PanelContainer { Visible = false, Position = new Vector2(16, 235) };
+        _progress = new Label { CustomMinimumSize = new Vector2(420, 0) };
+        _progressPanel.AddChild(_progress);
+        AddChild(_progressPanel);
         AddChild(_answer);
         AddChild(_input);
     }
@@ -74,10 +80,37 @@ public partial class Hud : CanvasLayer
 
     public void ToggleHelp() => _help.Visible = !_help.Visible;
 
+    public void ToggleProgress() => _progressPanel.Visible = !_progressPanel.Visible;
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (Typing && e is InputEventKey { Pressed: true, Keycode: Key.Escape }) { _input.Visible = false; GetViewport().SetInputAsHandled(); }
     }
+
+    private void ShowProgress(ClientSession session)
+    {
+        if (!session.Connected) { _progress.Text = "Ziele im Tal · verbinde …"; return; }
+        var progress = session.Progress;
+        var town = session.Settlement.Rank switch
+        {
+            SettlementRank.Town => "Stadt mit Kornspeicher und Rathaus",
+            SettlementRank.Settlement => "Siedlung · 40 Einwohner und 10 Familienhäuser fürs Rathaus",
+            _ => "Dorf · 28 Einwohner und 4 Familienhäuser für den Kornspeicher",
+        };
+        _progress.Text = "Ziele im Tal\n" +
+            (progress.BridgeIntact ? "Brücke: intakt" : "Brücke: beschädigt · östlich vom Dorf reparieren") + "\n" +
+            $"Grubenkrabbler: {EncounterText(progress.Crawler, "Höhle am Südwesthang")}\n" +
+            $"Wurzelhirsch: {EncounterText(progress.RootStag, "am östlichen Waldrand")}\n" +
+            $"Ortsausbau: {town}";
+    }
+
+    private static string EncounterText(EncounterState state, string destination) => state switch
+    {
+        EncounterState.Bonded => "Vertrauen gewonnen",
+        EncounterState.Defeated => "besiegt",
+        EncounterState.Open => $"offen · {destination}",
+        _ => "in dieser Welt derzeit nicht verfügbar",
+    };
 
     public void Show(ClientSession s, WorldView world, ushort? selected, int? nearNpc, double fps, bool foveation, bool local, string terrainMode, string? nearAnimal, string orientation)
     {
@@ -103,6 +136,7 @@ public partial class Hud : CanvasLayer
         if (nearNpc is { } id && s.Names.TryGetValue(id, out var n)) sb.AppendLine($"In der Nähe: {n.Name} (T/X zum Sprechen)");
         if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal}");
         _status.Text = sb.ToString();
+        if (_progressPanel.Visible) ShowProgress(s);
         if (s.Answers.Count != _answers)
         {
             _answers = s.Answers.Count;
