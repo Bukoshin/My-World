@@ -38,15 +38,17 @@ public class TreeFallNetworkTests
         Assert.Empty(w.Sim.FelledTrees);
     }
 
-    [Fact]
-    public void FallCueAndSettledWood_ArePublishedOnlyAfterCommit()
+    [Theory]
+    [InlineData(false, 4)]
+    [InlineData(true, 5)]
+    public void FallCueAndSettledWood_ArePublishedOnlyAfterCommit(bool atFord, int expectedSegments)
     {
         using var f = new NetFixture();
         var w = f.Server.World;
         w.Sim.Npcs.Clear();
         var generator = w.World.Generator;
-        var tree = generator.Trees().First();
-        var root = generator.TreeBlocks(tree).First().Pos;
+        var tree = atFord ? w.Sim.FordGrove.First() : generator.Trees().First();
+        var root = generator.TreeBlocks(tree, layered: atFord).First().Pos;
         var at = Enumerable.Range(2, 5).Select(dx => new Point(tree.X - dx, tree.Z))
             .First(p => w.StandHeight(p) != Walkability.NoGround);
         w.AddPlayer(1, "Alex", at);
@@ -75,7 +77,7 @@ public class TreeFallNetworkTests
         Assert.Equal((fall.Trunk, fall.Direction, fall.Tick), (otherFall.Trunk, otherFall.Direction, otherFall.Tick));
         Assert.Equal(fall.Landing.ToArray(), otherFall.Landing.ToArray());
         Assert.Equal(root, fall.Trunk);
-        Assert.Equal(4, fall.Landing.Count);
+        Assert.Equal(expectedSegments, fall.Landing.Count);
         Assert.Equal(1, Math.Abs(fall.Direction.X) + Math.Abs(fall.Direction.Z));
         Assert.Equal(Block.Air, b.GetBlock(root.X, root.Y, root.Z));
         Assert.Equal(0, a.Inventory.GetValueOrDefault(Block.Log));
