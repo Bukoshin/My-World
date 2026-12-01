@@ -21,6 +21,7 @@ public static class InputSetup
         Add("toggle_camera", Key.F5, JoyButton.Back);
         Add("game_menu", Key.Escape);
         Add("inventory", Key.E);
+        Add("build_menu", Key.F7);
         Add("sprint", Key.Ctrl);
         Add("pick_block", null, mouse: MouseButton.Middle);
         for (var slot = 1; slot <= 9; slot++) Add($"hotbar_{slot}", (Key)((long)Key.Key1 + slot - 1));

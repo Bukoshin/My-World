@@ -8,7 +8,7 @@ internal static class Excavation
     internal const int MinimumDepth = 3;
     private static readonly Point[] Sides = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
 
-    internal static bool IsAnchored(VoxelWorld world, BlockPos p)
+    internal static bool IsAnchored(IBlockReader world, BlockPos p)
     {
         for (var y = p.Y - 1; y >= 0; y--)
         {

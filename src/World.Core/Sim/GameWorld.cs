@@ -347,11 +347,11 @@ public sealed class GameWorld
         if (!TryGetFeet(actor, out var feet)) return EditError.UnknownActor;
         if (!VoxelWorld.InBounds(p.X, p.Y, p.Z)) return EditError.OutOfWorld;
         if (!EditRules.IsPlaceable(block)) return EditError.NotPlaceable;
-        var material = block == Block.Brace ? Block.Log : block;
+        var material = EditRules.PlacementMaterial(block);
         if (Inventories.Count(actor, material) <= 0) return EditError.NoItem;
         if (World.GetBlock(p) != Block.Air) return EditError.NotEmpty;
         if (!EditRules.InReach(feet.X, feet.Y, feet.Z, p)) return EditError.OutOfReach;
-        if (block == Block.Brace ? !Excavation.IsAnchored(World, p) : !EditRules.HasSupport(World, p))
+        if (!EditRules.CanSupportPlacement(World, p, block))
             return EditError.NoSupport;
         if (AnyActor(a => a.X == p.X && a.Z == p.Z && (p.Y == a.Y || p.Y == a.Y + 1))) return EditError.Occupied;
         World.SetBlock(p.X, p.Y, p.Z, block);

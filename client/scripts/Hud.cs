@@ -26,11 +26,14 @@ public partial class Hud : CanvasLayer
     private PanelContainer _inventory = null!;
     private Label _inventoryText = null!;
     private Label _hotbar = null!;
+    private BuildMenu _buildMenu = null!;
+    public event Action<ushort>? BuildPieceChosen;
+    public bool BuildMenuVisible => _buildMenu.Visible;
 
     public event Action<string>? Question;
 
     public bool Typing => _input.Visible;
-    public bool BlocksInput => Typing || _menu.Visible || _inventory.Visible;
+    public bool BlocksInput => Typing || _menu.Visible || _inventory.Visible || _buildMenu.Visible;
 
     public override void _Ready()
     {
@@ -106,17 +109,27 @@ public partial class Hud : CanvasLayer
         _inventoryText = new Label();
         _inventory.AddChild(_inventoryText);
         AddChild(_inventory);
+        _buildMenu = new BuildMenu();
+        _buildMenu.Chosen += piece => { _buildMenu.Hide(); BuildPieceChosen?.Invoke(piece); };
+        AddChild(_buildMenu);
+    }
+
+    public void ToggleBuildMenu(IReadOnlyDictionary<ushort, int> inventory)
+    {
+        if (_buildMenu.Visible) _buildMenu.Hide();
+        else if (!BlocksInput) _buildMenu.Open(inventory);
     }
 
     public void ToggleMenu()
     {
+        if (_buildMenu.Visible) { _buildMenu.Hide(); return; }
         if (_inventory.Visible) { _inventory.Hide(); return; }
         _menu.Visible = !_menu.Visible;
     }
 
     public void ToggleInventory()
     {
-        if (_menu.Visible) return;
+        if (_menu.Visible || _buildMenu.Visible) return;
         _inventory.Visible = !_inventory.Visible;
     }
 
@@ -177,7 +190,7 @@ public partial class Hud : CanvasLayer
         var sb = new StringBuilder();
         if (!s.Connected) sb.AppendLine("Verbinde …");
         else if (_help.Visible) sb.AppendLine($"Verbunden{(local ? " (lokaler Host)" : "")} · Tick {s.ServerTick} · {fps:F0} FPS · Foveation {(foveation ? "an" : "aus")}");
-        else sb.AppendLine("F1 / Start · Steuerung");
+        else sb.AppendLine("F1 / Start · Steuerung   |   F7 · Bauwerkstatt");
         if (!s.Connected && s.LastDisconnect != null)
             sb.AppendLine("Verbindung unterbrochen · F8 oder RB+Start: erneut verbinden");
         if (_help.Visible || world.CutY != GreedyMesher.NoCut) sb.AppendLine($"Chunks {world.ChunkCount} (+{world.Pending}) · offene Befehle {s.UnackedCount}{(world.CutY == GreedyMesher.NoCut ? "" : $" · Schnitt bei {world.CutY}")}");
@@ -204,6 +217,7 @@ public partial class Hud : CanvasLayer
         if (craftStatus != null) sb.AppendLine(craftStatus);
         if (nearAnimal != null) sb.AppendLine($"Tier: {nearAnimal}");
         _status.Text = sb.ToString();
+        if (_buildMenu.Visible) _buildMenu.UpdateInventory(s.Inventory);
         if (_inventory.Visible)
             _inventoryText.Text = "Inventar · E/Esc zum Schließen\n\n" + (s.Inventory.Count == 0 ? "Leer" :
                 string.Join("\n", s.Inventory.Where(item => item.Value > 0).OrderBy(item => item.Key)

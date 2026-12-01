@@ -56,6 +56,8 @@ public partial class Main : Node3D
     private bool _placed;
     private int _selected;
     private CommandKind _terrainMode = CommandKind.Place;
+    private MeshInstance3D _buildPreview = null!;
+    private bool _captureBuildMenu;
     private int _levelHeight;
     private int _terrainEdit;
     private int _bridgeDayEdit;
@@ -89,6 +91,7 @@ public partial class Main : Node3D
             }
         }
         _smoke = Number(args, "--smoke=", -1);
+        _captureBuildMenu = _smoke >= 0 && args.Contains("--capture-build-menu");
         _startLocal = args.Contains("--local") || (args.Length == 0 && !OS.HasFeature("editor"));
 
         AddChild(new DirectionalLight3D
@@ -111,6 +114,7 @@ public partial class Main : Node3D
         _rig = new CameraRig();
         _rig.SetDialogOpen(true); // Character selection needs a visible pointer before any game input.
         _hud = new Hud();
+        _hud.BuildPieceChosen += SelectBuildPiece;
         AddChild(_world);
         AddChild(_entities);
         AddChild(_rig);
@@ -128,6 +132,16 @@ public partial class Main : Node3D
             Visible = false,
         };
         AddChild(_cursor);
+        _buildPreview = new MeshInstance3D
+        {
+            Mesh = new BoxMesh(), Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            MaterialOverride = new StandardMaterial3D
+            {
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            },
+        };
+        AddChild(_buildPreview);
 
         _login = (endpoint.Host, endpoint.Port, id, name);
         _hud.Question += q => { if (_entities.NearestNpc(_pos, 6) is { } npc) _session?.Ask(npc, q); };
@@ -333,6 +347,13 @@ public partial class Main : Node3D
             _placed = true;
             _avatar.AddChild(Figures.Build(_session.People, _session.Look)); // what the server saved, which may be an earlier choice
         }
+        var buildMenu = Input.IsActionJustPressed("build_menu") || (Input.IsActionJustPressed("next_block") &&
+            Input.IsJoyButtonPressed(0, JoyButton.LeftShoulder) && Input.IsJoyButtonPressed(0, JoyButton.RightShoulder));
+        if (_placed && (buildMenu || _captureBuildMenu))
+        {
+            _hud.ToggleBuildMenu(_session.Inventory);
+            _captureBuildMenu = false;
+        }
         if (!_hud.Typing && Input.IsActionJustPressed("game_menu")) _hud.ToggleMenu();
         if (!_hud.Typing && Input.IsActionJustPressed("inventory")) _hud.ToggleInventory();
         _rig.SetDialogOpen(_hud.BlocksInput);
@@ -350,6 +371,7 @@ public partial class Main : Node3D
         _world.Focus = _pos;
         _entities.Focus = _pos;
         UpdateCursor(out var hit);
+        UpdateBuildPreview(hit);
         _hud.ShowAim(_placed && _rig.FirstPerson && !_hud.BlocksInput);
         string? animal = null;
         var nearTarget = _entities.NearestAnimal(_pos, 2.5f);
@@ -376,7 +398,7 @@ public partial class Main : Node3D
         var buildItems = BuildItems();
         _hud.ShowHotbar(buildItems, Selected());
         _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation(), CraftStatus(), BridgeDayStatus());
-        if (_hud.BlocksInput || _leap != null || _leapPending) return;
+        if (buildMenu || _hud.BlocksInput || _leap != null || _leapPending) return;
         SelectHotbar(hit);
 
         if (Input.IsActionJustPressed("terrain_mode"))
@@ -579,6 +601,40 @@ public partial class Main : Node3D
         if (hit is not { } h) return;
         _cursor.GlobalPosition = new Vector3(h.Block.X + 0.5f, h.Block.Y + 0.5f, h.Block.Z + 0.5f);
         ((StandardMaterial3D)_cursor.MaterialOverride).AlbedoColor = InReach(h.Block) ? new Color(1, 1, 0, 0.35f) : new Color(1, 0.2f, 0.2f, 0.3f);
+    }
+
+    private void SelectBuildPiece(ushort piece)
+    {
+        var index = BuildItems().IndexOf(piece);
+        if (index < 0) return;
+        _selected = index;
+        _terrainMode = CommandKind.Place;
+    }
+
+    private void UpdateBuildPreview(VoxelHit? hit)
+    {
+        _buildPreview.Visible = false;
+        if (!_cursor.Visible || _terrainMode != CommandKind.Place || _leap != null || _leapPending ||
+            hit is not { } target || Selected() is not { } piece) return;
+
+        var position = target.PlaceTarget;
+        var valid = VoxelWorld.InBounds(position.X, position.Y, position.Z) && InReach(position) &&
+            position.Y < _world.CutY && _session.GetBlock(position.X, position.Y, position.Z) == Block.Air &&
+            EditRules.CanSupportPlacement(_session, position, piece) &&
+            (_pos.X < position.X || _pos.X >= position.X + 1 || _pos.Z < position.Z || _pos.Z >= position.Z + 1 ||
+                position.Y < _feetY || position.Y > _feetY + 1);
+        var size = piece switch
+        {
+            Block.HalfTimber => new Vector3(0.5f, 0.5f, 0.5f),
+            Block.RailX => new Vector3(1f, 0.5f, 0.5f),
+            Block.RailZ => new Vector3(0.5f, 0.5f, 1f),
+            _ => Vector3.One,
+        };
+        _buildPreview.Scale = size;
+        _buildPreview.Position = new Vector3(position.X + 0.5f, position.Y + size.Y / 2f, position.Z + 0.5f);
+        ((StandardMaterial3D)_buildPreview.MaterialOverride).AlbedoColor =
+            valid ? new Color(0.33f, 0.84f, 0.56f, 0.4f) : new Color(0.81f, 0.25f, 0.16f, 0.38f);
+        _buildPreview.Visible = true;
     }
 
     private void EditAtCursor(VoxelHit? hit)
@@ -792,13 +848,18 @@ public partial class Main : Node3D
         var peopleOk = _expectSmoke is not { } expected || (_session.People == expected && _session.Look == 3 && figure == $"Figur_{expected}_3");
         GD.Print($"SMOKE-PEOPLE people={_session.People} look={_session.Look} figure={figure} selection={(_expectSmoke != null ? "gamepad" : "skipped")} ok={peopleOk}");
         var controlsOk = SmokeControls();
+        _hud.ToggleBuildMenu(_session.Inventory);
+        var buildMenuOk = _hud.BuildMenuVisible && _hud.BlocksInput;
+        _hud.ToggleMenu();
+        buildMenuOk = buildMenuOk && !_hud.BlocksInput;
+        GD.Print($"SMOKE-BUILD ok={buildMenuOk}");
         GD.Print($"SMOKE-CONTROLS ok={controlsOk}");
         var spritesOk = _entities.SmokeCreatureSprites();
         var charactersOk = _avatar.GetChildCount() > 0 && _avatar.GetChild(0) is DirectionalSprite { Texture: not null }
             && _entities.SmokeCharacterSprites() && SmokeSpriteDirections();
         GD.Print($"SMOKE-SPRITES ok={spritesOk} characters={charactersOk}");
         GetTree().Quit(_session.Connected && _world.ChunkCount > 0 && ack.Contains("Applied") && _smokeZoom == true
-            && _smokeCamera && _smokeMovement && spritesOk && charactersOk && peopleOk && controlsOk ? 0 : 1);
+            && _smokeCamera && _smokeMovement && spritesOk && charactersOk && peopleOk && controlsOk && buildMenuOk ? 0 : 1);
         _smoke = double.MaxValue;
     }
 

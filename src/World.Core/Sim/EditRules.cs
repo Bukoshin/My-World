@@ -32,7 +32,12 @@ public static class EditRules
     }
 
     /// <summary>A new block must touch a solid block face (no floating blocks).</summary>
-    public static bool HasSupport(VoxelWorld world, BlockPos p) =>
+    public static ushort PlacementMaterial(ushort block) => block == Block.Brace ? Block.Log : block;
+
+    public static bool CanSupportPlacement(IBlockReader world, BlockPos p, ushort block) =>
+        block == Block.Brace ? Excavation.IsAnchored(world, p) : HasSupport(world, p);
+
+    public static bool HasSupport(IBlockReader world, BlockPos p) =>
         Block.IsSolid(world.GetBlock(p.X + 1, p.Y, p.Z)) || Block.IsSolid(world.GetBlock(p.X - 1, p.Y, p.Z)) ||
         Block.IsSolid(world.GetBlock(p.X, p.Y + 1, p.Z)) || Block.IsSolid(world.GetBlock(p.X, p.Y - 1, p.Z)) ||
         Block.IsSolid(world.GetBlock(p.X, p.Y, p.Z + 1)) || Block.IsSolid(world.GetBlock(p.X, p.Y, p.Z - 1));

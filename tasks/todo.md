@@ -281,3 +281,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Holz-Halbblöcke und zwei Zaunrichtungen aus Brettern. Bauteile belegen je einen Voxelplatz, die Rasterlogik prüft ganze Zellen. Sprünge mit Anlauf haben eine servergeprüfte Flugbahn und Landestelle. 131 .NET-Tests und Windows-Starttest bestanden, einschließlich LAN-Tests für Gräben und tiefere Landungen.
 
 - [x] Steuerung nach der offiziellen Minecraft-Java-Belegung für Bewegung, Abbauen und Setzen, Inventar, Schnellleiste, Menü und Perspektivwechsel. Das Tal startet im Baumodus. F2 öffnet die Geländewerkzeuge, Alt+Mausrad zoomt. Der erste Export scheiterte an zwei alten Referenzen auf die Mausfreigabe. Der korrigierte C#-Build und der Windows-Starttest mit Prüfung der Mausbelegung und Menüs waren erfolgreich.
+
+- [x] Bauwerkstatt mit Kategorien, Symbolen, Bestand und Materialkosten. Die Platzierungsvorschau berücksichtigt Abmessungen, Reichweite, freien Rasterplatz und Stützung. Windows-Starttest prüft Öffnen, Eingabesperre und Schließen. D3D12-Aufnahme prüft das gerenderte Menü.
