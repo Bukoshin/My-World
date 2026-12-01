@@ -119,6 +119,7 @@ public sealed class SimState
     public List<FelledTree> FelledTrees { get; set; } = new();
     public bool FordStationChecked { get; set; }
     public Point? FordStation { get; set; }
+    public List<Point> FordGrove { get; set; } = new();
     public bool VillageBuildingsSeeded { get; set; }
     public bool AnimalPenChecked { get; set; }
     public bool AnimalPenBuilt { get; set; }

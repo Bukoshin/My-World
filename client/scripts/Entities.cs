@@ -218,7 +218,12 @@ public partial class Entities : Node3D
         var teleport = offset.LengthSquared() > 36;
         f.Node.Position = teleport ? target : f.Node.Position.Lerp(target, 1f - Mathf.Exp(-6f * (float)delta));
         if (GetViewport().GetCamera3D() is { } camera)
-            f.Node.GetChild<DirectionalSprite>(0).Face(camera, teleport ? Vector3.Zero : offset);
+        {
+            var sprite = f.Node.GetChild<DirectionalSprite>(0);
+            var movement = teleport ? Vector3.Zero : offset;
+            sprite.Face(camera, movement);
+            sprite.AnimateWalk(new Vector2(movement.X, movement.Z).Length() * (1f - Mathf.Exp(-6f * (float)delta)), (float)delta);
+        }
         f.Label.Visible = isPlayer || f.Node.Position.DistanceSquaredTo(Focus) < 49f;
         if (f.Label.Visible && _session.Names.TryGetValue(id, out var n)) f.Label.Text = !isPlayer && _session.Looks.TryGetValue(id, out var resident)
             ? $"{n.Name} · {Peoples.Name(resident.People)}{Profession(n.Job)}" : n.Name;

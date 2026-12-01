@@ -58,6 +58,8 @@ public partial class Main : Node3D
     private CommandKind _terrainMode = CommandKind.Place;
     private MeshInstance3D _buildPreview = null!;
     private bool _captureBuildMenu;
+    private bool _captureFord;
+    private Camera3D? _fordCamera;
     private int _levelHeight;
     private int _terrainEdit;
     private int _bridgeDayEdit;
@@ -91,6 +93,7 @@ public partial class Main : Node3D
             }
         }
         _smoke = Number(args, "--smoke=", -1);
+        _captureFord = _smoke >= 0 && args.Contains("--capture-ford") && args.Contains("--local");
         _captureBuildMenu = _smoke >= 0 && args.Contains("--capture-build-menu");
         _startLocal = args.Contains("--local") || (args.Length == 0 && !OS.HasFeature("editor"));
 
@@ -271,7 +274,7 @@ public partial class Main : Node3D
     private void StartSession(People people, byte look)
     {
         if (_startLocal)
-            _local = new LocalServer(ProjectSettings.GlobalizePath(WorldPath), _login.Port, _login.Id);
+            _local = new LocalServer(ProjectSettings.GlobalizePath(_captureFord ? "user://ford-capture.db" : WorldPath), _login.Port, _login.Id, _captureFord);
         _session = new ClientSession(_login.Host, _login.Port, _login.Id, _login.Name, people, look);
         _rig.SetDialogOpen(false);
         _world.Attach(_session);
@@ -364,9 +367,26 @@ public partial class Main : Node3D
         _avatar.Position = visualPosition;
         _avatar.Scale = new Vector3(1, _slideTime > 0 ? 0.52f : _kneeling ? 0.57f : 1f, 1);
         _rig.Target = visualPosition;
+        if (_captureFord && _placed && _session.FordStation is { } ford)
+        {
+            if (_fordCamera == null)
+            {
+                _fordCamera = new Camera3D { Fov = 58, Current = true };
+                AddChild(_fordCamera);
+                _fordCamera.MakeCurrent();
+            }
+            _fordCamera.GlobalPosition = new Vector3(ford.X - 10, _feetY + 2.6f, ford.Z + 4.5f);
+            _fordCamera.LookAt(new Vector3(ford.X + 3, _feetY + 2.5f, ford.Z - 1), Vector3.Up);
+            _hud.Hide();
+        }
         _rig.UpdatePose();
         if (_placed && GetViewport().GetCamera3D() is { } camera)
-            _avatar.GetChild<DirectionalSprite>(0).Face(camera, _pos - previousPosition);
+        {
+            var sprite = _avatar.GetChild<DirectionalSprite>(0);
+            var movement = _pos - previousPosition;
+            sprite.Face(camera, movement);
+            sprite.AnimateWalk(new Vector2(movement.X, movement.Z).Length(), (float)delta);
+        }
         if (_smoke >= 0) Smoke(delta);
         _avatar.Visible = _placed && !_rig.FirstPerson;
         _world.Focus = _pos;

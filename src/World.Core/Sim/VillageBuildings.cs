@@ -27,8 +27,38 @@ internal static class VillageBuildings
         var site = new Point(generator.RiverX(z) - 25, z);
         var modified = game.World.Modified.ToHashSet();
         if (TryPlaceHouse(game, site, 0, 0, 9, 6, modified, roofMaterial: Block.Thatch))
+        {
             game.Sim.FordStation = site with { X = site.X - 1, Z = site.Z + 3 };
+            SeedFordApproach(game, site, modified);
+        }
         return true;
+    }
+
+    private static void SeedFordApproach(GameWorld game, Point site, HashSet<ChunkPos> modified)
+    {
+        var world = game.World;
+        var generator = world.Generator;
+        for (var dx = -13; dx < 0; dx++)
+        for (var lane = 0; lane < 2; lane++)
+        {
+            var x = site.X + dx;
+            var z = site.Z + 3 + lane + (dx < -8 ? 2 : dx < -4 ? 1 : 0);
+            var y = generator.SurfaceHeight(x, z);
+            if (modified.Contains(ChunkPos.FromWorld(x, y, z)) || world.GetBlock(x, y, z) != Block.Grass) continue;
+            world.SetBlock(x, y, z, Block.Gravel);
+            game.Nav.UpdateColumn(new Point(x, z));
+        }
+
+        foreach (var (dx, dz) in new[] { (-6, -2), (-10, 0), (1, -4), (7, -4), (11, 6), (-5, 9) })
+        {
+            var root = new Point(site.X + dx, site.Z + dz);
+            var blocks = generator.TreeBlocks(root, layered: true).ToArray();
+            if (blocks.Any(b => modified.Contains(ChunkPos.FromWorld(b.Pos.X, b.Pos.Y, b.Pos.Z)) ||
+                world.GetBlock(b.Pos) != Block.Air)) continue;
+            foreach (var (pos, material) in blocks) world.SetBlock(pos.X, pos.Y, pos.Z, material);
+            game.Nav.UpdateColumn(root);
+            game.Sim.FordGrove.Add(root);
+        }
     }
 
     internal static Point? BuildFamilyHome(GameWorld game)

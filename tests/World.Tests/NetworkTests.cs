@@ -80,6 +80,9 @@ public class NetworkTests
         using var f = new NetFixture(stepEvery: 1_000_000);
         var w = f.Server.World;
         var station = Assert.IsType<Point>(w.Sim.FordStation);
+        var grove = w.Sim.FordGrove.ToArray();
+        Assert.NotEmpty(grove);
+        Assert.All(grove, root => Assert.Equal(Block.Log, w.World.GetBlock(root.X, w.World.Generator.SurfaceHeight(root.X, root.Z) + 1, root.Z)));
         Assert.True(w.Nav.IsWalkable(station));
         Assert.NotEmpty(w.Paths.Find(ValleySetup.StartingPoint(w), station)!);
         Assert.True(station.Z < ValleyGenerator.FordZ);
@@ -89,6 +92,7 @@ public class NetworkTests
         f.Run(until: () => a.FordStation == station && b.FordStation == station);
         f.CrashAndRestart(stepEvery: 1_000_000);
         Assert.Equal(station, f.Server.World.Sim.FordStation);
+        Assert.Equal(grove, f.Server.World.Sim.FordGrove.ToArray());
     }
 
     [Fact]

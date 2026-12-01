@@ -138,3 +138,7 @@ Das umzäunte Gehege liegt im Südwesten des Dorfs. Der Eingang ist auf der Nord
 - - Halte bei einem ruhigen Wolf 6–8 Meter Abstand und bleib stehen. Nach vier ruhigen Abschnitten von je zehn Sekunden vertraut er dir. Mit **H / LB+Y** kannst du ihn dir folgen oder warten lassen. Ein Wolf mit vollem Vertrauen jagt keine Nutztiere mehr.
 - Halte am Waldrand etwa 5–7 Meter Abstand zu einem Reh und bleib stehen. Nach jeweils zehn ruhigen Sekunden wächst sein Vertrauen. Bei vollem Vertrauen lässt es dich auch näher heran. Zu dichtes Herangehen oder ein Wolf in der Nähe lässt das Reh fliehen.
 - Wenn ihr im LAN testet, prüft gemeinsam, wem das Tier gehört und ob beide dieselben Änderungen beim Einsammeln und Führen sehen.
+
+## An der Furtstation
+
+Frisch erzeugte Welten haben an der südlichen Furtstation einen Kiesweg und eine Baumgruppe mit gestaffelten Kronen. Der Weg beginnt westlich der Hütte. Bestehende Furtstationen behalten ihren bisherigen Zustand.

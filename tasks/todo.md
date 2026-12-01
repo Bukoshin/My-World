@@ -285,3 +285,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Bauwerkstatt mit Kategorien, Symbolen, Bestand und Materialkosten. Die Platzierungsvorschau berücksichtigt Abmessungen, Reichweite, freien Rasterplatz und Stützung. Windows-Starttest prüft Öffnen, Eingabesperre und Schließen. D3D12-Aufnahme prüft das gerenderte Menü.
 
 - [x] Bretter, Halbblöcke, Zaunriegel und Strohdach können direkt in der Bauwerkstatt hergestellt werden. Das Menü zeigt die Anzahl der angefertigten Teile und den Materialbedarf. Oberfläche und Serverausführung teilen dieselben Rezepte. 131 .NET-Tests und Windows-Starttest bestanden.
+
+- [x] Furtstation als Vergleichsszene mit Kiesweg und fällbaren Bäumen mit gestaffelten Kronen in frisch erzeugten Welten. Spielfiguren und Dorfbewohner federn beim Laufen leicht. 131 .NET-Tests, Windows-Starttest und D3D12-Aufnahme auf Augenhöhe bestanden. Der erste Client-Export scheiterte an einer doppelten Zuweisung des Aufnahmeschalters. Die endgültige Aufnahme verwendet eine eigene Kamera und einen separaten Spielstand.

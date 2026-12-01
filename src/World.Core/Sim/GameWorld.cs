@@ -279,7 +279,7 @@ public sealed class GameWorld
         if (!EditRules.InReach(feet.X, feet.Y, feet.Z, p)) return EditError.OutOfReach;
         var exceptPlayer = actor < FirstNpcId ? actor : 0;
         if (AnyActor(a => a.X == p.X && a.Z == p.Z && a.Y - 1 == p.Y, exceptPlayer)) return EditError.Occupied;
-        if (block == Block.Log && _treeRoots.Contains(p.Column) &&
+        if (block == Block.Log && (_treeRoots.Contains(p.Column) || Sim.FordGrove.Contains(p.Column)) &&
             p.Y == World.Generator.SurfaceHeight(p.X, p.Z) + 1 &&
             Sim.FelledTrees.All(t => t.Trunk != p.Column))
             return FellTree(actor, feet, p);
@@ -296,7 +296,7 @@ public sealed class GameWorld
 
     private EditError FellTree(int actor, BlockPos feet, BlockPos root)
     {
-        var standing = World.Generator.TreeBlocks(root.Column).Where(b => World.GetBlock(b.Pos) == b.Block).ToList();
+        var standing = World.Generator.TreeBlocks(root.Column, layered: Sim.FordGrove.Contains(root.Column)).Where(b => World.GetBlock(b.Pos) == b.Block).ToList();
         var count = standing.Count(b => b.Block == Block.Log);
         var dx = root.X - feet.X;
         var dz = root.Z - feet.Z;

@@ -75,9 +75,24 @@ public sealed class ValleyGenerator
     }
 
     /// <summary>Blocks of the tree with the given trunk: 4 logs, a ring of leaves at the top log, a 3 × 3 crown above.</summary>
-    public IEnumerable<(BlockPos Pos, ushort Block)> TreeBlocks(Point trunk)
+    public IEnumerable<(BlockPos Pos, ushort Block)> TreeBlocks(Point trunk, bool layered = false)
     {
         var top = SurfaceHeight(trunk.X, trunk.Z);
+        if (layered)
+        {
+            for (var y = top + 1; y <= top + 5; y++) yield return (new BlockPos(trunk.X, y, trunk.Z), Block.Log);
+            for (var layer = 0; layer < 4; layer++)
+            {
+                var radius = layer == 0 ? 1 : 3 - layer;
+                for (var dz = -radius; dz <= radius; dz++)
+                for (var dx = -radius; dx <= radius; dx++)
+                {
+                    if (Math.Abs(dx) + Math.Abs(dz) > radius + 1 || (layer < 2 && dx == 0 && dz == 0)) continue;
+                    yield return (new BlockPos(trunk.X + dx, top + 4 + layer, trunk.Z + dz), Block.Leaves);
+                }
+            }
+            yield break;
+        }
         for (var y = top + 1; y <= top + 4; y++) yield return (new BlockPos(trunk.X, y, trunk.Z), Block.Log);
         for (var dz = -1; dz <= 1; dz++)
         for (var dx = -1; dx <= 1; dx++)
