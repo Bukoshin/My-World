@@ -53,6 +53,16 @@ void fragment() {
     } else if (style == 4.0) {
         float shingle = fract(p.y * 6.0 + grain(vec2(floor(p.x * 9.0), 0.0)) * 0.24);
         detail += (shingle - 0.5) * 0.23 + (grain(floor(p * vec2(27.0, 4.0))) - 0.5) * 0.19;
+    } else if (style == 6.0) {
+        vec2 leaf_cell = floor(p * 7.0);
+        vec2 within = fract(p * 7.0) - 0.5;
+        float leaflet = abs(within.x + within.y * 0.65) * 1.65 + abs(within.y) * 0.7;
+        float leaf = 1.0 - smoothstep(0.26, 0.55, leaflet);
+        float bunch = meadow(p * 1.4);
+        vec3 shadow_leaf = vec3(0.60, 0.78, 0.64);
+        vec3 sun_leaf = vec3(1.33, 1.20, 0.74);
+        tint *= mix(shadow_leaf, sun_leaf, bunch * 0.65 + leaf * grain(leaf_cell) * 0.35);
+        detail = (fine - 0.5) * 0.09 + leaf * 0.13;
     } else if (style == 5.0) {
         vec2 ring = fract(p) - vec2(0.5);
         detail += top ? (fract(length(ring) * 12.0) - 0.5) * 0.19

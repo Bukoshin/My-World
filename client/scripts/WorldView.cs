@@ -185,7 +185,7 @@ public partial class WorldView : Node3D
         Block.Planks or Block.Brace or Block.HalfTimber or Block.RailX or Block.RailZ => 3,
         Block.Thatch => 4,
         Block.Log or Block.FallenLog => 5,
-        Block.Leaves => 1,
+        Block.Leaves => 6,
         _ => 0,
     };
 
