@@ -153,18 +153,15 @@ public sealed class GameWorld
 
     private EditError Craft(int player, ushort output)
     {
-        var recipe = output switch
+        var recipe = EditRules.BuildingRecipe(output) ?? (output switch
         {
-            Block.Planks => (Input: Block.Log, Used: 1, Made: Village.PlanksPerLog),
             Block.LeatherVest when Inventories.Count(player, Block.DeerHide) >= 2 => (Input: Block.DeerHide, Used: 2, Made: 1),
             Block.LeatherVest when Inventories.Count(player, Block.BoarHide) >= 1 => (Input: Block.BoarHide, Used: 1, Made: 1),
             Block.LeatherVest when Inventories.Count(player, Block.HareFur) >= 3 => (Input: Block.HareFur, Used: 3, Made: 1),
             Block.LeatherVest => (Input: Block.WolfPelt, Used: 1, Made: 1),
             Block.Bandage => (Input: Block.Wool, Used: 1, Made: 1),
-            Block.HalfTimber or Block.RailX or Block.RailZ => (Input: Block.Planks, Used: 1, Made: 2),
-            Block.Thatch => (Input: Block.Leaves, Used: 2, Made: 1),
             _ => (Input: Block.Air, Used: 0, Made: 0),
-        };
+        });
         if (recipe.Input == Block.Air) return EditError.UnknownRecipe;
         return Inventories.Craft(player, recipe.Input, recipe.Used, output, recipe.Made)
             ? EditError.None : EditError.NoItem;

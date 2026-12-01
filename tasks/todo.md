@@ -283,3 +283,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Steuerung nach der offiziellen Minecraft-Java-Belegung für Bewegung, Abbauen und Setzen, Inventar, Schnellleiste, Menü und Perspektivwechsel. Das Tal startet im Baumodus. F2 öffnet die Geländewerkzeuge, Alt+Mausrad zoomt. Der erste Export scheiterte an zwei alten Referenzen auf die Mausfreigabe. Der korrigierte C#-Build und der Windows-Starttest mit Prüfung der Mausbelegung und Menüs waren erfolgreich.
 
 - [x] Bauwerkstatt mit Kategorien, Symbolen, Bestand und Materialkosten. Die Platzierungsvorschau berücksichtigt Abmessungen, Reichweite, freien Rasterplatz und Stützung. Windows-Starttest prüft Öffnen, Eingabesperre und Schließen. D3D12-Aufnahme prüft das gerenderte Menü.
+
+- [x] Bretter, Halbblöcke, Zaunriegel und Strohdach können direkt in der Bauwerkstatt hergestellt werden. Das Menü zeigt die Anzahl der angefertigten Teile und den Materialbedarf. Oberfläche und Serverausführung teilen dieselben Rezepte. 131 .NET-Tests und Windows-Starttest bestanden.

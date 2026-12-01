@@ -20,8 +20,11 @@ public partial class BuildMenu : PanelContainer
     private GridContainer _pieces = null!;
     private Label _details = null!;
     private int _category;
+    private ushort _focusedPiece;
+    private Button _craft = null!;
 
     public event Action<ushort>? Chosen;
+    public event Action<ushort>? CraftRequested;
 
     public override void _Ready()
     {
@@ -63,12 +66,16 @@ public partial class BuildMenu : PanelContainer
         layout.AddChild(_pieces);
         _details = new Label { Text = "Wähle ein Bauteil. F7 oder Esc schließt das Menü." };
         layout.AddChild(_details);
+        _craft = new Button { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        _craft.Pressed += () => CraftRequested?.Invoke(_focusedPiece);
+        layout.AddChild(_craft);
         ShowCategory(0);
     }
 
     private void ShowCategory(int category)
     {
         _category = category;
+        _focusedPiece = Categories[category].Pieces[0];
         foreach (var child in _pieces.GetChildren())
         {
             _pieces.RemoveChild(child);
@@ -84,8 +91,8 @@ public partial class BuildMenu : PanelContainer
                 if (_inventory.GetValueOrDefault(EditRules.PlacementMaterial(piece)) > 0) Chosen?.Invoke(piece);
                 else _details.Text = Describe(piece) + "  ·  Material fehlt";
             };
-            button.FocusEntered += () => _details.Text = Describe(piece);
-            button.MouseEntered += () => _details.Text = Describe(piece);
+            button.FocusEntered += () => ShowDetails(piece);
+            button.MouseEntered += () => ShowDetails(piece);
             _buttons.Add(piece, button);
             _pieces.AddChild(button);
         }
@@ -100,7 +107,7 @@ public partial class BuildMenu : PanelContainer
         Show();
         var first = _buttons[Categories[_category].Pieces[0]];
         first.GrabFocus();
-        _details.Text = Describe(Categories[_category].Pieces[0]);
+        ShowDetails(Categories[_category].Pieces[0]);
     }
 
     public void UpdateInventory(IReadOnlyDictionary<ushort, int> inventory)
@@ -112,6 +119,24 @@ public partial class BuildMenu : PanelContainer
             button.Text = $"{Block.Name(piece)}\n{count} verfügbar";
             button.Modulate = count > 0 ? Colors.White : new Color("#a3aaa1");
         }
+        UpdateRecipe();
+    }
+
+    private void ShowDetails(ushort piece)
+    {
+        _focusedPiece = piece;
+        _details.Text = Describe(piece);
+        UpdateRecipe();
+    }
+
+    private void UpdateRecipe()
+    {
+        var recipe = EditRules.BuildingRecipe(_focusedPiece);
+        _craft.Visible = recipe.HasValue;
+        if (recipe is not { } r) return;
+        var available = _inventory.GetValueOrDefault(r.Input);
+        _craft.Disabled = available < r.Used;
+        _craft.Text = $"Herstellen: {r.Made} × {Block.Name(_focusedPiece)} · {r.Used} × {Block.Name(r.Input)} ({available} vorhanden)";
     }
 
     private Texture2D IconFor(ushort piece)

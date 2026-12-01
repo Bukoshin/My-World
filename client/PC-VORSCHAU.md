@@ -51,7 +51,7 @@ Neue Welten haben drei begehbare Startergebäude. Ältere Welten erhalten sie ei
 
 ## Ego-Perspektive
 
-Mit **F7** oder **LB+RB+Steuerkreuz rechts** öffnest du die Bauwerkstatt. Die Kategorien zeigen Bauteile, Materialkosten und Bestand. Wähle ein verfügbares Teil, danach zeigt die grüne oder rote Vorschau den geplanten Platz. **Rechtsklick/A** setzt das Teil. **Esc** schließt die Werkstatt.
+Mit **F7** oder **LB+RB+Steuerkreuz rechts** öffnest du die Bauwerkstatt. Die Kategorien zeigen Bauteile, Materialkosten und Bestand. Für Bretter, Halbblöcke, Zaunriegel und Strohdächer kannst du das Rezept direkt in der Werkstatt ausführen. Wähle ein verfügbares Teil, danach zeigt die grüne oder rote Vorschau den geplanten Platz. **Rechtsklick/A** setzt das Teil. **Esc** schließt die Werkstatt.
 
 Mit **B** sägst du aus einem Brett zwei Holz-Halbblöcke (0,5 × 0,5 × 0,5 m). **O/P** fertigt stattdessen zwei Zaunriegel für Ost–West oder Nord–Süd. Mit **1–9**, **Mausrad** oder **R** wechselst du zum Bauteil. Jedes Bauteil belegt einen Rasterplatz.
 

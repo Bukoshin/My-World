@@ -32,6 +32,14 @@ public static class EditRules
     }
 
     /// <summary>A new block must touch a solid block face (no floating blocks).</summary>
+    public static (ushort Input, int Used, int Made)? BuildingRecipe(ushort output) => output switch
+    {
+        Block.Planks => (Block.Log, 1, Village.PlanksPerLog),
+        Block.HalfTimber or Block.RailX or Block.RailZ => (Block.Planks, 1, 2),
+        Block.Thatch => (Block.Leaves, 2, 1),
+        _ => null,
+    };
+
     public static ushort PlacementMaterial(ushort block) => block == Block.Brace ? Block.Log : block;
 
     public static bool CanSupportPlacement(IBlockReader world, BlockPos p, ushort block) =>

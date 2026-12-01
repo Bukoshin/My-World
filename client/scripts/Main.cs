@@ -115,6 +115,7 @@ public partial class Main : Node3D
         _rig.SetDialogOpen(true); // Character selection needs a visible pointer before any game input.
         _hud = new Hud();
         _hud.BuildPieceChosen += SelectBuildPiece;
+        _hud.BuildCraftRequested += RequestCraft;
         AddChild(_world);
         AddChild(_entities);
         AddChild(_rig);
@@ -447,10 +448,9 @@ public partial class Main : Node3D
         var railZ = Input.IsActionJustPressed("craft_rail_z");
         if (planks || thatch || makeBandage || makeVest || half || railX || railZ)
         {
-            _craftAction = CommandKind.Craft;
-            _craftOutput = makeVest ? Block.LeatherVest : makeBandage ? Block.Bandage : planks ? Block.Planks :
+            var output = makeVest ? Block.LeatherVest : makeBandage ? Block.Bandage : planks ? Block.Planks :
                 half ? Block.HalfTimber : railX ? Block.RailX : railZ ? Block.RailZ : Block.Thatch;
-            _craftEdit = _session.Craft(_craftOutput);
+            RequestCraft(output);
         }
         else if (nextBlock) _selected++;
         if (toggleVest)
@@ -705,6 +705,13 @@ public partial class Main : Node3D
             EditError.NoItem => "Für den Brückentag brauchst du vier Bretter",
             _ => null,
         };
+    }
+
+    private void RequestCraft(ushort output)
+    {
+        _craftAction = CommandKind.Craft;
+        _craftOutput = output;
+        _craftEdit = _session.Craft(output);
     }
 
     private string? CraftStatus()

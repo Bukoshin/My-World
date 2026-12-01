@@ -28,6 +28,7 @@ public partial class Hud : CanvasLayer
     private Label _hotbar = null!;
     private BuildMenu _buildMenu = null!;
     public event Action<ushort>? BuildPieceChosen;
+    public event Action<ushort>? BuildCraftRequested;
     public bool BuildMenuVisible => _buildMenu.Visible;
 
     public event Action<string>? Question;
@@ -110,6 +111,7 @@ public partial class Hud : CanvasLayer
         _inventory.AddChild(_inventoryText);
         AddChild(_inventory);
         _buildMenu = new BuildMenu();
+        _buildMenu.CraftRequested += piece => BuildCraftRequested?.Invoke(piece);
         _buildMenu.Chosen += piece => { _buildMenu.Hide(); BuildPieceChosen?.Invoke(piece); };
         AddChild(_buildMenu);
     }
