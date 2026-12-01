@@ -303,3 +303,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Die Himmelsnebelstärke wurde nach Sichtprüfung reduziert, damit Wolken und Farbverlauf am Horizont erkennbar bleiben. D3D12-Aufnahme an der Furt und Windows-Starttest bestanden.
 
 - [x] Ein Wolkenkrone mit hellem Horizont und tieferem Blau in der Höhe gibt der Landschaft mehr Tiefe. D3D12-Aufnahme an der Furt und Windows-Starttest bestanden.
+
+- [x] Bauvorschau erklärt Reichweite, belegte Zellen und fehlende Stützung direkt über der Schnellleiste. Serverablehnungen werden kurz angezeigt. Windows-Starttest bestanden.

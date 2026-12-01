@@ -57,6 +57,9 @@ public partial class Main : Node3D
     private int _selected;
     private CommandKind _terrainMode = CommandKind.Place;
     private MeshInstance3D _buildPreview = null!;
+    private EditError _placementPrediction;
+    private int _placementEdit;
+    private double _placementFeedbackUntil;
     private bool _captureBuildMenu;
     private bool _captureFord;
     private Camera3D? _fordCamera;
@@ -421,6 +424,7 @@ public partial class Main : Node3D
         var buildItems = BuildItems();
         _hud.ShowHotbar(buildItems, Selected());
         _hud.Show(_session, _world, Selected(), _entities.NearestNpc(_pos, 6), Engine.GetFramesPerSecond(), _foveation, _local != null, TerrainStatus(), animal, Orientation(), CraftStatus(), BridgeDayStatus());
+        _hud.ShowPlacementHint(PlacementHint());
         if (buildMenu || _hud.BlocksInput || _leap != null || _leapPending) return;
         SelectHotbar(hit);
 
@@ -640,11 +644,8 @@ public partial class Main : Node3D
             hit is not { } target || Selected() is not { } piece) return;
 
         var position = target.PlaceTarget;
-        var valid = VoxelWorld.InBounds(position.X, position.Y, position.Z) && InReach(position) &&
-            position.Y < _world.CutY && _session.GetBlock(position.X, position.Y, position.Z) == Block.Air &&
-            EditRules.CanSupportPlacement(_session, position, piece) &&
-            (_pos.X < position.X || _pos.X >= position.X + 1 || _pos.Z < position.Z || _pos.Z >= position.Z + 1 ||
-                position.Y < _feetY || position.Y > _feetY + 1);
+        _placementPrediction = PredictPlacement(position, piece);
+        var valid = _placementPrediction == EditError.None;
         var size = piece switch
         {
             Block.HalfTimber => new Vector3(0.5f, 0.5f, 0.5f),
@@ -658,6 +659,40 @@ public partial class Main : Node3D
             valid ? new Color(0.33f, 0.84f, 0.56f, 0.4f) : new Color(0.81f, 0.25f, 0.16f, 0.38f);
         _buildPreview.Visible = true;
     }
+
+    private EditError PredictPlacement(BlockPos position, ushort piece)
+    {
+        if (!VoxelWorld.InBounds(position.X, position.Y, position.Z) || position.Y >= _world.CutY)
+            return EditError.OutOfWorld;
+        if (!InReach(position)) return EditError.OutOfReach;
+        if (_session.GetBlock(position.X, position.Y, position.Z) != Block.Air) return EditError.NotEmpty;
+        if (_session.Inventory.GetValueOrDefault(EditRules.PlacementMaterial(piece)) == 0) return EditError.NoItem;
+        if (!EditRules.CanSupportPlacement(_session, position, piece)) return EditError.NoSupport;
+        if (Mathf.FloorToInt(_pos.X) == position.X && Mathf.FloorToInt(_pos.Z) == position.Z &&
+            position.Y >= _feetY && position.Y <= _feetY + 1) return EditError.Occupied;
+        return EditError.None;
+    }
+
+    private string? PlacementHint()
+    {
+        if (_hud.BlocksInput || !_placed || _terrainMode != CommandKind.Place) return null;
+        if (_placementEdit != 0 && Time.GetTicksMsec() < _placementFeedbackUntil &&
+            _session.Acks.TryGetValue(_placementEdit, out var result) && result.Error != EditError.None)
+            return PlacementMessage(result.Error);
+        if (!_buildPreview.Visible) return null;
+        return _placementPrediction == EditError.None ? "Rechtsklick / A · Bauteil setzen" : PlacementMessage(_placementPrediction);
+    }
+
+    private static string PlacementMessage(EditError error) => error switch
+    {
+        EditError.OutOfWorld => "Bauplatz außerhalb des sichtbaren Bereichs",
+        EditError.OutOfReach => "Bauplatz außer Reichweite",
+        EditError.NotEmpty => "Der Bauplatz ist belegt",
+        EditError.NoSupport => "Dem Bauteil fehlt eine Stütze",
+        EditError.Occupied => "Eine Figur steht im Weg",
+        EditError.NoItem => "Das Baumaterial fehlt",
+        _ => "Hier kann das Bauteil nicht gesetzt werden",
+    };
 
     private void EditAtCursor(VoxelHit? hit)
     {
@@ -706,8 +741,11 @@ public partial class Main : Node3D
         var selected = Selected();
         if (_terrainMode == CommandKind.Place)
         {
-            if (selected is { } block && InReach(target.PlaceTarget))
-                _session.Edit(CommandKind.Place, target.PlaceTarget, block);
+            if (selected is { } block && PredictPlacement(target.PlaceTarget, block) == EditError.None)
+            {
+                _placementEdit = _session.Edit(CommandKind.Place, target.PlaceTarget, block);
+                _placementFeedbackUntil = Time.GetTicksMsec() + 2300;
+            }
             return;
         }
 

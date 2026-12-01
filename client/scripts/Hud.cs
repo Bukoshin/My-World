@@ -26,6 +26,7 @@ public partial class Hud : CanvasLayer
     private PanelContainer _inventory = null!;
     private Label _inventoryText = null!;
     private Label _hotbar = null!;
+    private Label _placementHint = null!;
     private BuildMenu _buildMenu = null!;
     public event Action<ushort>? BuildPieceChosen;
     public event Action<ushort>? BuildCraftRequested;
@@ -94,6 +95,13 @@ public partial class Hud : CanvasLayer
         _hotbar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
         _hotbar.OffsetTop = -52;
         _hotbar.OffsetBottom = -18;
+        _placementHint = new Label { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _placementHint.AddThemeColorOverride("font_outline_color", new Color("#25261f"));
+        _placementHint.AddThemeConstantOverride("outline_size", 5);
+        AddChild(_placementHint);
+        _placementHint.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        _placementHint.OffsetTop = -84;
+        _placementHint.OffsetBottom = -54;
 
         _menu = new PanelContainer { Position = new Vector2(700, 300), Visible = false, CustomMinimumSize = new Vector2(200, 125) };
         var menuItems = new VBoxContainer();
@@ -142,6 +150,8 @@ public partial class Hud : CanvasLayer
         if (_menu.Visible || _buildMenu.Visible) return;
         _inventory.Visible = !_inventory.Visible;
     }
+
+    public void ShowPlacementHint(string? hint) => _placementHint.Text = hint ?? "";
 
     public void ShowHotbar(IReadOnlyList<ushort> items, ushort? selected)
     {
