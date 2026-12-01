@@ -625,7 +625,9 @@ public partial class Main : Node3D
         hit = VoxelRaycast.Cast(_session, o.X, o.Y, o.Z, d.X, d.Y, d.Z, rayLength, _world.CutY);
         _cursor.Visible = _placed && hit != null && !_hud.BlocksInput;
         if (hit is not { } h) return;
-        _cursor.GlobalPosition = new Vector3(h.Block.X + 0.5f, h.Block.Y + 0.5f, h.Block.Z + 0.5f);
+        var size = Block.ShapeSize(h.Id);
+        _cursor.Scale = new Vector3(size.X, size.Y, size.Z);
+        _cursor.GlobalPosition = new Vector3(h.Block.X + 0.5f, h.Block.Y + size.Y / 2f, h.Block.Z + 0.5f);
         ((StandardMaterial3D)_cursor.MaterialOverride).AlbedoColor = InReach(h.Block) ? new Color(1, 1, 0, 0.35f) : new Color(1, 0.2f, 0.2f, 0.3f);
     }
 
@@ -646,14 +648,8 @@ public partial class Main : Node3D
         var position = target.PlaceTarget;
         _placementPrediction = PredictPlacement(position, piece);
         var valid = _placementPrediction == EditError.None;
-        var size = piece switch
-        {
-            Block.HalfTimber => new Vector3(0.5f, 0.5f, 0.5f),
-            Block.RailX => new Vector3(1f, 0.5f, 0.5f),
-            Block.RailZ => new Vector3(0.5f, 0.5f, 1f),
-            _ => Vector3.One,
-        };
-        _buildPreview.Scale = size;
+        var size = Block.ShapeSize(piece);
+        _buildPreview.Scale = new Vector3(size.X, size.Y, size.Z);
         _buildPreview.Position = new Vector3(position.X + 0.5f, position.Y + size.Y / 2f, position.Z + 0.5f);
         ((StandardMaterial3D)_buildPreview.MaterialOverride).AlbedoColor =
             valid ? new Color(0.33f, 0.84f, 0.56f, 0.4f) : new Color(0.81f, 0.25f, 0.16f, 0.38f);

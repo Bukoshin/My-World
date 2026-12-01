@@ -50,12 +50,13 @@ public static class GreedyMesher
         {
             var block = padded[PIndex(x, y, z)];
             if (!Block.IsHalfTimber(block)) continue;
-            low[0] = block == Block.RailX ? x : x + 0.25f;
+            var size = Block.ShapeSize(block);
+            low[0] = x + (1f - size.X) / 2f;
             low[1] = y;
-            low[2] = block == Block.RailZ ? z : z + 0.25f;
-            high[0] = block == Block.RailX ? x + 1f : x + 0.75f;
-            high[1] = y + 0.5f;
-            high[2] = block == Block.RailZ ? z + 1f : z + 0.75f;
+            low[2] = z + (1f - size.Z) / 2f;
+            high[0] = low[0] + size.X;
+            high[1] = y + size.Y;
+            high[2] = low[2] + size.Z;
             for (var d = 0; d < 3; d++)
             {
                 int u = (d + 1) % 3, v = (d + 2) % 3;

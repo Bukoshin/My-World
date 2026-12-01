@@ -71,6 +71,21 @@ public class MesherTests
         Assert.All(Enumerable.Range(0, opaque.Positions.Count / 3), i => Assert.True(opaque.Positions[i * 3 + 1] <= 5));
     }
 
+    [Theory]
+    [InlineData(Block.HalfTimber, 0.1, 0.5)]
+    [InlineData(Block.RailX, 0.5, 0.1)]
+    [InlineData(Block.RailZ, 0.1, 0.5)]
+    public void RaycastSkipsEmptySpaceBesideTimber(ushort piece, double x, double z)
+    {
+        var b = new Blocks();
+        b.Map[(0, 0, 0)] = Block.Stone;
+        b.Map[(0, 1, 0)] = piece;
+        Assert.Equal(Block.Stone, VoxelRaycast.Cast(b, x, 3, z, 0, -1, 0, 3)!.Value.Id);
+        var hit = VoxelRaycast.Cast(b, 0.5, 3, 0.5, 0, -1, 0, 3)!.Value;
+        Assert.Equal(piece, hit.Id);
+        Assert.Equal(new BlockPos(0, 2, 0), hit.PlaceTarget);
+    }
+
     [Fact]
     public void Raycast_PassesWater_AndReportsThePlaceTarget()
     {

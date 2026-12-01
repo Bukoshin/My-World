@@ -38,6 +38,14 @@ public static class Block
     public static bool IsOpaque(ushort b) => b is not (Air or Water);
 
     /// <summary>Something one can stand on or attach a block to.</summary>
+    public static System.Numerics.Vector3 ShapeSize(ushort block) => block switch
+    {
+        HalfTimber => new(0.5f, 0.5f, 0.5f),
+        RailX => new(1f, 0.5f, 0.5f),
+        RailZ => new(0.5f, 0.5f, 1f),
+        _ => System.Numerics.Vector3.One,
+    };
+
     public static bool IsHalfTimber(ushort b) => b is HalfTimber or RailX or RailZ;
 
     public static bool IsSolid(ushort b) => b is not (Air or Water or Leaves);
