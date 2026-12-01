@@ -17,7 +17,7 @@ public partial class WorldView : Node3D
     private readonly Dictionary<ChunkPos, (MeshInstance3D Opaque, MeshInstance3D Water)> _nodes = new();
     private readonly HashSet<ChunkPos> _dirty = new();
     private ShaderMaterial _material = null!;
-    private StandardMaterial3D _waterMaterial = null!;
+    private ShaderMaterial _waterMaterial = null!;
     private ClientSession? _session;
     private int _cutY = GreedyMesher.NoCut;
 
@@ -35,11 +35,7 @@ public partial class WorldView : Node3D
     {
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://art/valley_surfaces.gdshader") };
         _material.SetShaderParameter("plank_texture", GD.Load<Texture2D>("res://art/materials/weathered_planks.jpg"));
-        _waterMaterial = new StandardMaterial3D
-        {
-            VertexColorUseAsAlbedo = true, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            Roughness = 0.2f, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-        };
+        _waterMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://art/river_surface.gdshader") };
     }
 
     public void Attach(ClientSession session)
@@ -148,14 +144,14 @@ public partial class WorldView : Node3D
         n.Water.Mesh = ToMesh(water, _waterMaterial);
     }
 
-    private static ArrayMesh? ToMesh(MeshData data, Material material)
+    private ArrayMesh? ToMesh(MeshData data, Material material)
     {
         if (data.Indices.Count == 0) return null;
         var count = data.Positions.Count / 3;
         var vertices = new Vector3[count];
         var normals = new Vector3[count];
         var colors = new Color[count];
-        var styles = material is ShaderMaterial ? new Vector2[count] : null;
+        var styles = material == _material ? new Vector2[count] : null;
         for (var i = 0; i < count; i++)
         {
             vertices[i] = new Vector3(data.Positions[i * 3], data.Positions[i * 3 + 1], data.Positions[i * 3 + 2]);
