@@ -289,3 +289,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Furtstation als Vergleichsszene mit Kiesweg und fällbaren Bäumen mit gestaffelten Kronen in frisch erzeugten Welten. Spielfiguren und Dorfbewohner federn beim Laufen leicht. 131 .NET-Tests, Windows-Starttest und D3D12-Aufnahme auf Augenhöhe bestanden. Der erste Client-Export scheiterte an einer doppelten Zuweisung des Aufnahmeschalters. Die endgültige Aufnahme verwendet eine eigene Kamera und einen separaten Spielstand.
 
 - [x] Baumkronen verwenden ein eigenes Blattmuster mit dunklen und hellen Gruppen. D3D12-Sichtprüfung an der Furt und Windows-Starttest bestanden.
+
+- [x] Figurensprites mit Stofffalten, volksspezifischen Besatzfarben, Stiefeln und Gürteltaschen in allen Richtungsansichten. Katzenmenschen erhalten eine gezeichnete Schnauze. Windows-Starttest und D3D12-Aufnahme an der Furt bestanden.

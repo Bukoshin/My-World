@@ -49,6 +49,7 @@ public static class Figures
         var skinColor = "#" + skin.ToHtml(false);
         var shadow = "#" + cloth.Darkened(0.30f).ToHtml(false);
         var fabric = "#" + cloth.ToHtml(false);
+        var fabricLight = "#" + cloth.Lightened(0.20f).ToHtml(false);
         var broad = people is People.Dwarf or People.Orc ? 3 : 0;
         var shoulders = 27 - broad;
         var head = view == SpriteView.Side
@@ -102,10 +103,46 @@ public static class Figures
             (People.Orc, SpriteView.Front) => "<path fill='#efe0bf' d='m34 39 1-5 3 5zm8 0 3-5 1 5z'/>",
             _ => "",
         };
+        var trim = people switch
+        {
+            People.Elf => "#c2a876",
+            People.Dwarf => "#bc8950",
+            People.Orc => "#7e7751",
+            People.Catfolk => "#d5b684",
+            _ => "#a69272",
+        };
+        var garment = view switch
+        {
+            SpriteView.Side => $"""
+                <path fill="{trim}" stroke="none" d="m35 43 7 1 4 4-2 2-7-3z"/>
+                <path fill="{fabricLight}" stroke="none" d="m37 51 3 1-3 10h-2zm10 1h2l-1 6-2 2z"/>
+                <path fill="#77563e" d="m47 65 6 1 1 7-5 2-3-3z"/>
+                <path fill="#b8955b" stroke="none" d="m48 67 5 1-1 2-4-1z"/>
+                <path fill="#302b28" stroke="none" d="m23 87 7-2 4 1-3 6H21zm17-2 8-1 2 7h-9z"/>
+                """,
+            SpriteView.Back => $"""
+                <path fill="{trim}" stroke="none" d="m33 44 7 5 7-5-2 5-5 3-5-3z"/>
+                <path fill="{fabricLight}" stroke="none" d="m33 53 3 1-2 8h-2zm11 2 3-2 1 9h-3z"/>
+                <path fill="#77563e" d="m44 65 5 1 1 6-5 3-3-3z"/>
+                <path fill="#302b28" stroke="none" d="M31 85h6l1 7h-9zm12 0h6l2 7h-9z"/>
+                """,
+            _ => $"""
+                <path fill="{trim}" stroke="none" d="m33 43 7 5 7-5-2 4-5 5-5-5z"/>
+                <path fill="{fabricLight}" stroke="none" d="m33 51 4 1-2 9h-3zm12 3 3-3 1 9-3 1z"/>
+                <path fill="#77563e" d="m44 65 5 1 1 6-5 3-3-3z"/>
+                <path fill="#302b28" stroke="none" d="M31 85h6l1 7h-9zm12 0h6l2 7h-9z"/>
+                """,
+        };
+        var expression = (people, view) switch
+        {
+            (People.Catfolk, SpriteView.Front) => """<path fill="#e2bc8c" stroke="none" d="m34 34 6-2 6 2-2 5h-8z"/><path fill="#4a332d" stroke="none" d="m37 34 3 2 3-2z"/>""",
+            (People.Catfolk, SpriteView.Side) => """<path fill="#e2bc8c" d="m34 32-6-2-2 3 5 4 5-2z"/><path fill="#4a332d" stroke="none" d="m26 31 3 1-3 2z"/>""",
+            _ => "",
+        };
         var svg = $"""
             <svg xmlns="http://www.w3.org/2000/svg" width="80" height="96" viewBox="0 0 80 96">
               <g stroke="#352b28" stroke-width="1.25" stroke-linejoin="round">
-                {features}{body}{face}{details}
+                {features}{body}{garment}{face}{details}{expression}
               </g>
             </svg>
             """;
