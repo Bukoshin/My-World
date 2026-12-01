@@ -39,7 +39,7 @@ public static class GreedyMesher
                 for (var slice = 0; slice < S; slice++)
                 {
                     FillMask(padded, mask, d, u, v, slice, sign, opaque, smoothing);
-                    EmitQuads(opaque, water, mask, d, u, v, slice, sign);
+                    EmitQuads(opaque, water, mask, d, u, v, slice, sign, deformLeaves: smoothing != null);
                 }
         }
         Span<float> low = stackalloc float[3];
@@ -101,13 +101,23 @@ public static class GreedyMesher
         }
     }
 
-    private static void EmitQuads(MeshData opaque, MeshData water, ushort[] mask, int d, int u, int v, int slice, int sign)
+    private static void EmitQuads(MeshData opaque, MeshData water, ushort[] mask, int d, int u, int v, int slice, int sign, bool deformLeaves)
     {
         for (var j = 0; j < S; j++)
             for (var i = 0; i < S;)
             {
                 var block = mask[i + j * S];
                 if (block == Block.Air) { i++; continue; }
+                if (deformLeaves && block == Block.Leaves)
+                {
+                    var plane = slice + (sign > 0 ? 1 : 0);
+                    // Extra vertices let the foliage shader change the silhouette with matching edges.
+                    for (var row = 0; row < 2; row++)
+                    for (var column = 0; column < 2; column++)
+                        AddQuad(opaque, d, u, v, plane, i + column * 0.5f, j + row * 0.5f, 0.5f, 0.5f, sign, block);
+                    i++;
+                    continue;
+                }
                 var w = 1;
                 while (i + w < S && mask[i + w + j * S] == block) w++;
                 var h = 1;

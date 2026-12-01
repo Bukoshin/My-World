@@ -158,7 +158,7 @@ public partial class WorldView : Node3D
             normals[i] = new Vector3(data.Normals[i * 3], data.Normals[i * 3 + 1], data.Normals[i * 3 + 2]);
             var block = data.BlockIds[i];
             colors[i] = ColorOf(block);
-            if (styles != null) styles[i] = new Vector2(SurfaceStyle(block, normals[i]), 0);
+            if (styles != null) styles[i] = new Vector2(SurfaceStyle(block, normals[i]), block == Block.Leaves && _cutY == GreedyMesher.NoCut ? 1 : 0);
         }
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);

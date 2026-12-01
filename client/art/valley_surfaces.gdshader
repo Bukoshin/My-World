@@ -24,6 +24,13 @@ void vertex() {
     world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
     block_data = UV2;
+    if (round(UV2.x) == 6.0 && UV2.y > 0.5) {
+        vec3 p = world_position;
+        vec3 warp = vec3(sin(dot(p, vec3(2.4, 1.8, 1.3))),
+            sin(dot(p, vec3(1.7, 2.8, 1.1))), sin(dot(p, vec3(1.5, 1.2, 2.7))));
+        float breeze = sin(TIME * 1.7 + p.x * 0.28 + p.z * 0.16);
+        VERTEX += warp * vec3(0.13, 0.11, 0.13) + vec3(0.065, 0.015, 0.04) * breeze;
+    }
 }
 
 void fragment() {
@@ -54,8 +61,11 @@ void fragment() {
         float shingle = fract(p.y * 6.0 + grain(vec2(floor(p.x * 9.0), 0.0)) * 0.24);
         detail += (shingle - 0.5) * 0.23 + (grain(floor(p * vec2(27.0, 4.0))) - 0.5) * 0.19;
     } else if (style == 6.0) {
-        vec2 leaf_cell = floor(p * 7.0);
-        vec2 within = fract(p * 7.0) - 0.5;
+        vec2 samples = p * 7.0;
+        vec2 stagger = vec2(grain(floor(samples.y) * vec2(0.0, 1.0)) * 0.95, 0.0);
+        vec2 leaf_cell = floor(samples + stagger);
+        vec2 center = vec2(grain(leaf_cell), grain(leaf_cell + vec2(10.0, 2.0)));
+        vec2 within = fract(samples + stagger) - 0.5 + (center - 0.5) * 0.28;
         float leaflet = abs(within.x + within.y * 0.65) * 1.65 + abs(within.y) * 0.7;
         float leaf = 1.0 - smoothstep(0.26, 0.55, leaflet);
         float bunch = meadow(p * 1.4);
