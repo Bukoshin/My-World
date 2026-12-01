@@ -109,7 +109,7 @@ public partial class Main : Node3D
                 BackgroundMode = Godot.Environment.BGMode.Sky,
                 Sky = new Sky { SkyMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://art/valley_sky.gdshader") } },
                 AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.54f, 0.56f, 0.54f),
-                FogEnabled = true, FogLightColor = new Color(0.64f, 0.78f, 0.88f), FogDensity = 0.00065f,
+                FogEnabled = true, FogLightColor = new Color(0.64f, 0.78f, 0.88f), FogDensity = 0.00065f, FogSkyAffect = 0.06f,
             },
         });
 
