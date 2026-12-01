@@ -297,3 +297,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Flusswasser nutzt einen animierten Shader mit ziehenden Wellen und hellen Wellenkämmen. Die Textur verwendet Weltkoordinaten, damit die Bewegung über Chunkgrenzen durchläuft. D3D12-Aufnahme an der Furt und Windows-Starttest bestanden.
 
 - [x] Drei gezielte Baumfalltests bestanden. Für die größeren Furtbäume prüft der LAN-Test fünf passende Stammsegmente, Veröffentlichung erst nach erfolgreicher Speicherung, einmalige Holzernte und Wiederanlauf nach einem Neustart.
+
+- [x] Ein Wolkenhimmel mit hellem Horizont und tieferem Blau in der Höhe gibt der Landschaft mehr Tiefe. D3D12-Aufnahme an der Furt und Windows-Starttest bestanden.
