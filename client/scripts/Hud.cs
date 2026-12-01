@@ -32,6 +32,7 @@ public partial class Hud : CanvasLayer
     public bool BuildMenuVisible => _buildMenu.Visible;
 
     public event Action<string>? Question;
+    public event Action? CameraToggleRequested;
 
     public bool Typing => _input.Visible;
     public bool BlocksInput => Typing || _menu.Visible || _inventory.Visible || _buildMenu.Visible;
@@ -46,7 +47,7 @@ public partial class Hud : CanvasLayer
             Position = new Vector2(16, 420), Visible = false,
             Text = "WASD/Linker Stick: gehen · Maus/Rechter Stick: umsehen · Alt+Mausrad/Trigger: Zoom\n" +
                    "Leertaste/LB+A: springen · Shift: schleichen · Strg: sprinten · Z: rutschen · LB+B / LB+RB+B\n" +
-                   "F5/Back: Ansicht wechseln · Esc: Menü · Pfeile links/rechts oder LB/RB: 2,5D drehen\n" +
+                   "F5/F3/Back: Ansicht wechseln · Esc: Menü · Pfeile links/rechts oder LB/RB: 2,5D drehen\n" +
                    "Linksklick/B: abbauen · Rechtsklick/A: setzen · 1–9/Mausrad: Block wählen · E: Inventar\n" +
                    "V/Rechter Stick drücken: unter dir abbauen · F2/linken Stick drücken: Geländewerkzeug wechseln\n" +
                    "T/X: mit NPC sprechen · G/Y: Tier interagieren · C/Steuerkreuz links: Schnittebene, Bild auf/ab: verschieben\n" +
@@ -100,6 +101,13 @@ public partial class Hud : CanvasLayer
         var resume = new Button { Text = "Zurück ins Spiel" };
         resume.Pressed += ToggleMenu;
         menuItems.AddChild(resume);
+        var camera = new Button { Text = "Perspektive wechseln" };
+        camera.Pressed += () =>
+        {
+            _menu.Hide();
+            CameraToggleRequested?.Invoke();
+        };
+        menuItems.AddChild(camera);
         var quit = new Button { Text = "Spiel beenden" };
         quit.Pressed += () => GetTree().Quit();
         menuItems.AddChild(quit);

@@ -291,3 +291,5 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Baumkronen verwenden ein eigenes Blattmuster mit dunklen und hellen Gruppen. D3D12-Sichtprüfung an der Furt und Windows-Starttest bestanden.
 
 - [x] Figurensprites mit Stofffalten, volksspezifischen Besatzfarben, Stiefeln und Gürteltaschen in allen Richtungsansichten. Katzenmenschen erhalten eine gezeichnete Schnauze. Windows-Starttest und D3D12-Aufnahme an der Furt bestanden.
+
+- [x] Ego-Perspektive über F5, wieder über F3 und per Schaltfläche im Esc-Menü erreichbar. Der Windows-Starttest löst F5 und F3 als Tasteneingaben aus und prüft Projektion, Augenhöhe, Mausblick und Zoom.

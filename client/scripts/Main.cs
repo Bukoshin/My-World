@@ -119,6 +119,7 @@ public partial class Main : Node3D
         _hud = new Hud();
         _hud.BuildPieceChosen += SelectBuildPiece;
         _hud.BuildCraftRequested += RequestCraft;
+        _hud.CameraToggleRequested += () => _rig.SetFirstPerson(!_rig.FirstPerson);
         AddChild(_world);
         AddChild(_entities);
         AddChild(_rig);
@@ -940,8 +941,8 @@ public partial class Main : Node3D
         var camera = GetViewport().GetCamera3D();
         if (_rig.FirstPerson || camera?.Projection != Camera3D.ProjectionType.Orthogonal) return false;
         var overviewZoom = SmokeZoom();
-        _rig.SetFirstPerson(true);
-        var ego = camera.Projection == Camera3D.ProjectionType.Perspective &&
+        PressCameraKey(Key.F5);
+        var ego = _rig.FirstPerson && camera.Projection == Camera3D.ProjectionType.Perspective &&
             Mathf.IsEqualApprox(_rig.EyePosition.DistanceTo(_rig.Target), 1.65f);
         var egoZoom = SmokeZoom();
 
@@ -951,8 +952,16 @@ public partial class Main : Node3D
         _rig.UpdatePose();
         var turned = _rig.Yaw < startingYaw;
 
-        _rig.SetFirstPerson(false);
-        return ego && turned && overviewZoom && egoZoom && camera.Projection == Camera3D.ProjectionType.Orthogonal;
+        PressCameraKey(Key.F3);
+        var backToOverview = !_rig.FirstPerson && camera.Projection == Camera3D.ProjectionType.Orthogonal;
+        return ego && backToOverview && turned && overviewZoom && egoZoom && camera.Projection == Camera3D.ProjectionType.Orthogonal;
+    }
+
+    private static void PressCameraKey(Key key)
+    {
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Pressed = true });
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Pressed = false });
+        Input.FlushBufferedEvents();
     }
 
     private bool SmokeZoom()

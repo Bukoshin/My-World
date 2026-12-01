@@ -19,6 +19,7 @@ public static class InputSetup
         Add("look_up", null, axis: (JoyAxis.RightY, -1));
         Add("look_down", null, axis: (JoyAxis.RightY, 1));
         Add("toggle_camera", Key.F5, JoyButton.Back);
+        InputMap.ActionAddEvent("toggle_camera", new InputEventKey { PhysicalKeycode = Key.F3 });
         Add("game_menu", Key.Escape);
         Add("inventory", Key.E);
         Add("build_menu", Key.F7);

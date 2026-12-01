@@ -57,7 +57,7 @@ Mit **B** sägst du aus einem Brett zwei Holz-Halbblöcke (0,5 × 0,5 × 0,5 m).
 
 Halte eine Laufrichtung und drücke **Leertaste** (Gamepad **LB+A**), um über einen schmalen Graben oder von einer erhöhten Fläche zu springen. Der Sprung braucht eine freie Flugbahn und einen festen Landeplatz in Reichweite. Im Stand hüpfst du auf der Stelle.
 
-Die Vorschau startet in der 2,5D-Übersicht. Gelände und Gebäude sind räumlich. Spielfiguren, Dorfbewohner, Tiere und Monster erscheinen als 2D-Sprites mit Vorder-, Seiten- und Rückenansicht. Die Ansicht folgt der Laufrichtung und dem Kamerawinkel. Mit **Alt+Mausrad** zoomst du, mit **Pfeil links/rechts** oder **LB/RB** drehst du die Übersicht. **F5** oder **Back** wechselt in die Ego-Ansicht und zurück. Dort steuerst du den Blick mit **Maus** oder **rechtem Stick** und zielst mit dem Fadenkreuz. **Esc** öffnet das Spielmenü und **E** das Inventar. Mit **F8** kannst du eine getrennte LAN-Verbindung erneut aufbauen.
+Die Vorschau startet in der 2,5D-Übersicht. Gelände und Gebäude sind räumlich. Spielfiguren, Dorfbewohner, Tiere und Monster erscheinen als 2D-Sprites mit Vorder-, Seiten- und Rückenansicht. Die Ansicht folgt der Laufrichtung und dem Kamerawinkel. Mit **Alt+Mausrad** zoomst du, mit **Pfeil links/rechts** oder **LB/RB** drehst du die Übersicht. **F5**, **F3** oder **Back** wechselt in die Ego-Ansicht und zurück. Im Esc-Menü erreichst du dieselbe Funktion über **Perspektive wechseln**. Dort steuerst du den Blick mit **Maus** oder **rechtem Stick** und zielst mit dem Fadenkreuz. **Esc** öffnet das Spielmenü und **E** das Inventar. Mit **F8** kannst du eine getrennte LAN-Verbindung erneut aufbauen.
 
 ## Springen, knien und rutschen
 
