@@ -1,0 +1,621 @@
+{
+  "version": 4,
+  "name": "client-estella",
+  "folders": [
+    "Lighting",
+    "World"
+  ],
+  "entities": [
+    {
+      "id": 9,
+      "name": "Camera",
+      "parent": null,
+      "children": [],
+      "components": [
+        {
+          "type": "Transform",
+          "data": {
+            "position": {
+              "x": 0,
+              "y": 380,
+              "z": 900
+            },
+            "rotation": {
+              "x": -0.15643447,
+              "y": 0,
+              "z": 0,
+              "w": 0.98768834
+            }
+          }
+        },
+        {
+          "type": "Camera",
+          "data": {
+            "projectionType": 0,
+            "fov": 55,
+            "nearPlane": 10,
+            "farPlane": 20000,
+            "isActive": true,
+            "priority": 0
+          }
+        },
+        {
+          "type": "PostProcessVolume",
+          "data": {
+            "isGlobal": true,
+            "priority": 0,
+            "weight": 1,
+            "effects": [
+              {
+                "type": "skyAtmosphere",
+                "enabled": true,
+                "uniforms": {
+                  "u_intensity": 1,
+                  "u_lightScene": 1,
+                  "u_clouds": 0.3,
+                  "u_groundAlbedo": 0.4
+                }
+              },
+              {
+                "type": "heightFog",
+                "enabled": true,
+                "uniforms": {
+                  "u_density": 0.0002,
+                  "u_heightFalloff": 0.002,
+                  "u_baseHeight": 0,
+                  "u_inscatter": 0.4,
+                  "u_skyFog": 0.7
+                },
+                "colors": {
+                  "u_fogColor": {
+                    "r": 0.7,
+                    "g": 0.78,
+                    "b": 0.88,
+                    "a": 1
+                  }
+                }
+              },
+              {
+                "type": "gtao",
+                "enabled": true,
+                "uniforms": {
+                  "u_radius": 120,
+                  "u_intensity": 0.8
+                }
+              },
+              {
+                "type": "autoExposure",
+                "enabled": true,
+                "uniforms": {
+                  "u_bias": 0.15,
+                  "u_minEV": -2,
+                  "u_maxEV": 2
+                }
+              },
+              {
+                "type": "bloom",
+                "enabled": true,
+                "uniforms": {
+                  "u_threshold": 1,
+                  "u_intensity": 0.3,
+                  "u_radius": 1.2
+                }
+              },
+              {
+                "type": "colorGrade",
+                "enabled": true,
+                "uniforms": {
+                  "u_exposure": 0,
+                  "u_contrast": 1.06,
+                  "u_saturation": 1.15,
+                  "u_temperature": 0,
+                  "u_tint": 0
+                }
+              },
+              {
+                "type": "vignette",
+                "enabled": true,
+                "uniforms": {
+                  "u_intensity": 0.2,
+                  "u_softness": 0.8
+                }
+              },
+              {
+                "type": "fxaa",
+                "enabled": true,
+                "uniforms": {
+                  "u_intensity": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "ThirdPersonCamera",
+          "data": {
+            "target": 8,
+            "distance": 520,
+            "yaw": 0,
+            "pitch": 18,
+            "minPitch": -30,
+            "maxPitch": 70,
+            "sensitivity": 0.2,
+            "followDamping": 0,
+            "targetOffset": {
+              "x": 0,
+              "y": 90,
+              "z": 0
+            },
+            "obstruction": true,
+            "obstructionRadius": 15,
+            "obstructionLayers": 0,
+            "shoulder": 0,
+            "recoverDamping": 4,
+            "lockRange": 0,
+            "lockTarget": 0,
+            "lockTurnRate": 4.5,
+            "sprintFov": 7,
+            "fovDamping": 5,
+            "recenterDelay": 0,
+            "hitShake": 0,
+            "enabled": true
+          }
+        }
+      ],
+      "visible": true
+    },
+    {
+      "id": 1,
+      "name": "Sun",
+      "parent": null,
+      "children": [],
+      "components": [
+        {
+          "type": "Transform",
+          "data": {
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "w": 0.83394695,
+              "x": -0.52086316,
+              "y": 0.18230211,
+              "z": 0
+            }
+          }
+        },
+        {
+          "type": "Light",
+          "data": {
+            "type": 1,
+            "intensity": 3,
+            "enabled": true,
+            "color": {
+              "r": 1,
+              "g": 0.96,
+              "b": 0.9,
+              "a": 1
+            },
+            "meshShadows": true,
+            "shadowExtent": 1400,
+            "shadowSoftness": 1.5
+          }
+        }
+      ],
+      "visible": true,
+      "folder": "Lighting"
+    },
+    {
+      "id": 2,
+      "name": "Sky",
+      "parent": null,
+      "children": [],
+      "components": [
+        {
+          "type": "Transform",
+          "data": {
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "type": "Light",
+          "data": {
+            "type": 2,
+            "intensity": 1,
+            "enabled": true,
+            "color": {
+              "r": 1,
+              "g": 1,
+              "b": 1,
+              "a": 1
+            }
+          }
+        }
+      ],
+      "visible": true,
+      "folder": "Lighting"
+    },
+    {
+      "id": 5,
+      "name": "Block",
+      "parent": null,
+      "children": [],
+      "components": [
+        {
+          "type": "Transform",
+          "data": {
+            "position": {
+              "x": -150,
+              "y": 60,
+              "z": -150
+            },
+            "scale": {
+              "x": 1.2,
+              "y": 1.2,
+              "z": 1.2
+            }
+          }
+        },
+        {
+          "type": "MeshRenderer",
+          "data": {
+            "mesh": "builtin:cube",
+            "lit": true,
+            "opaque": true,
+            "cullBackfaces": true,
+            "color": {
+              "r": 0.42,
+              "g": 0.34,
+              "b": 0.28,
+              "a": 1
+            }
+          }
+        },
+        {
+          "type": "RigidBody3D",
+          "data": {
+            "bodyType": 0
+          }
+        },
+        {
+          "type": "BoxCollider3D",
+          "data": {
+            "halfExtents": {
+              "x": 60,
+              "y": 60,
+              "z": 60
+            },
+            "friction": 0.6
+          }
+        }
+      ],
+      "visible": true,
+      "folder": "World"
+    },
+    {
+      "id": 6,
+      "name": "Pillar",
+      "parent": null,
+      "children": [],
+      "components": [
+        {
+          "type": "Transform",
+          "data": {
+            "position": {
+              "x": 210,
+              "y": 140,
+              "z": -170
+            },
+            "scale": {
+              "x": 0.8,
+              "y": 2.8,
+              "z": 0.8
+            }
+          }
+        },
+        {
+          "type": "MeshRenderer",
+          "data": {
+            "mesh": "builtin:cube",
+            "lit": true,
+            "opaque": true,
+            "cullBackfaces": true,
+            "color": {
+              "r": 0.36,
+              "g": 0.38,
+              "b": 0.46,
+              "a": 1
+            }
+          }
+        },
+        {
+          "type": "RigidBody3D",
+          "data": {
+            "bodyType": 0
+          }
+        },
+        {
+          "type": "BoxCollider3D",
+          "data": {
+            "halfExtents": {
+              "x": 40,
+              "y": 140,
+              "z": 40
+            },
+            "friction": 0.6
+          }
+        }
+      ],
+      "visible": true,
+      "folder": "World"
+    },
+    {
+      "id": 7,
+      "name": "Step",
+      "parent": null,
+      "children": [],
+      "components": [
+        {
+          "type": "Transform",
+          "data": {
+            "position": {
+              "x": 170,
+              "y": 25,
+              "z": 130
+            },
+            "scale": {
+              "x": 3,
+              "y": 0.5,
+              "z": 1.6
+            }
+          }
+        },
+        {
+          "type": "MeshRenderer",
+          "data": {
+            "mesh": "builtin:cube",
+            "lit": true,
+            "opaque": true,
+            "cullBackfaces": true,
+            "color": {
+              "r": 0.34,
+              "g": 0.3,
+              "b": 0.26,
+              "a": 1
+            }
+          }
+        },
+        {
+          "type": "RigidBody3D",
+          "data": {
+            "bodyType": 0
+          }
+        },
+        {
+          "type": "BoxCollider3D",
+          "data": {
+            "halfExtents": {
+              "x": 150,
+              "y": 25,
+              "z": 80
+            },
+            "friction": 0.6
+          }
+        }
+      ],
+      "visible": true,
+      "folder": "World"
+    },
+    {
+      "id": 8,
+      "name": "Hero",
+      "parent": null,
+      "children": [],
+      "components": [
+        {
+          "type": "Transform",
+          "data": {
+            "position": {
+              "x": -150,
+              "y": 80,
+              "z": 170
+            },
+            "scale": {
+              "x": 1.6,
+              "y": 1.6,
+              "z": 1.6
+            }
+          }
+        },
+        {
+          "type": "MeshRenderer",
+          "data": {
+            "mesh": "builtin:capsule",
+            "lit": true,
+            "opaque": true,
+            "cullBackfaces": true,
+            "color": {
+              "r": 0.85,
+              "g": 0.62,
+              "b": 0.3,
+              "a": 1
+            }
+          }
+        },
+        {
+          "type": "CharacterController3D",
+          "data": {
+            "radius": 40,
+            "halfHeight": 40,
+            "stepHeight": 45,
+            "snapDown": 50
+          }
+        },
+        {
+          "type": "ThirdPersonController",
+          "data": {
+            "moveSpeed": 340,
+            "acceleration": 2400,
+            "deceleration": 3200,
+            "rotationSpeed": 720,
+            "jumpSpeed": 560,
+            "airControl": 0.3,
+            "cameraRelative": true,
+            "camera": 0,
+            "idleThreshold": 8,
+            "rootMotion": false,
+            "sprintSpeed": 0,
+            "coyoteTime": 0.12,
+            "jumpBuffer": 0.14,
+            "sprintCost": 9,
+            "dodgeCost": 22,
+            "attackCost": 9,
+            "jumpCost": 6,
+            "enabled": true
+          }
+        }
+      ],
+      "visible": true
+    },
+    {
+      "id": 49287,
+      "name": "Land valley",
+      "parent": null,
+      "children": [
+        49288
+      ],
+      "components": [
+        {
+          "type": "Transform",
+          "data": {
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "w": 1,
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            }
+          }
+        }
+      ],
+      "visible": true
+    },
+    {
+      "id": 49288,
+      "name": "Ground",
+      "parent": 49287,
+      "children": [],
+      "components": [
+        {
+          "type": "Transform",
+          "data": {
+            "position": {
+              "x": 0,
+              "y": -249.4664,
+              "z": 0
+            },
+            "rotation": {
+              "w": 1,
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            }
+          }
+        },
+        {
+          "type": "Terrain",
+          "data": {
+            "extent": 0,
+            "provider": "estella:noise",
+            "world": "",
+            "generatorVersion": 1,
+            "heightmap": "assets/terrain/valley_height.png",
+            "tiles": "",
+            "heightmapFormat": 0,
+            "splatmap": "assets/terrain/valley_splat.png",
+            "splatmap2": "",
+            "colorMap": 0,
+            "colorMapStrength": 1,
+            "occlusionMap": 0,
+            "occlusionStrength": 1,
+            "layers": [],
+            "material": 0,
+            "landscapeSpline": {
+              "points": [],
+              "segments": []
+            },
+            "paintLayers": [],
+            "sizeX": 20000,
+            "sizeZ": 20000,
+            "height": 1596.7328,
+            "cellSize": 78.125,
+            "detail": 1,
+            "drawDistance": 400000,
+            "virtualTexture": false,
+            "virtualTextureFrom": 1,
+            "collision": true,
+            "collisionDistance": 6400,
+            "collisionLayer": 0,
+            "friction": 0.6,
+            "seed": 1,
+            "frequency": 3,
+            "octaves": 5,
+            "persistence": 0.5,
+            "ridged": 0.35,
+            "resolution": 257,
+            "warp": 0,
+            "erosion": 0,
+            "rockSlope": 0.35,
+            "dirtHeight": 0.62,
+            "snowHeight": 0.88,
+            "layerColor0": {
+              "r": 0.28,
+              "g": 0.46,
+              "b": 0.2,
+              "a": 1
+            },
+            "layerColor1": {
+              "r": 0.45,
+              "g": 0.36,
+              "b": 0.24,
+              "a": 1
+            },
+            "layerColor2": {
+              "r": 0.93,
+              "g": 0.95,
+              "b": 0.98,
+              "a": 1
+            },
+            "layerColor3": {
+              "r": 0.4,
+              "g": 0.38,
+              "b": 0.36,
+              "a": 1
+            }
+          }
+        }
+      ],
+      "visible": true
+    }
+  ]
+}

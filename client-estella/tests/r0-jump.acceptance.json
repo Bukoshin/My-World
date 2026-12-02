@@ -1,0 +1,31 @@
+{
+  "_comment": "Space is pressed after the hero has settled; the height is read 12 frames later, mid-air. Standing height is about 79.",
+  "frames": 102,
+  "inputs": [
+    {
+      "frame": 90,
+      "kind": "key_down",
+      "code": "Space"
+    },
+    {
+      "frame": 96,
+      "kind": "key_down",
+      "code": "Space"
+    },
+    {
+      "frame": 101,
+      "kind": "key_up",
+      "code": "Space"
+    }
+  ],
+  "expect": [
+    {
+      "entity": "Hero",
+      "component": "Transform",
+      "field": "position.y",
+      "op": ">",
+      "value": 120,
+      "says": "Space makes the hero jump off the terrain"
+    }
+  ]
+}

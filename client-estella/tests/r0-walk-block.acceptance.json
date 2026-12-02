@@ -1,0 +1,92 @@
+{
+  "_comment": "key_down is repeated every 20 frames: a single held key is sometimes dropped by the editor's play realm (see tasks/lessons.md).",
+  "frames": 240,
+  "inputs": [
+    {
+      "frame": 10,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 30,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 50,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 70,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 90,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 110,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 130,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 150,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 170,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 190,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 210,
+      "kind": "key_down",
+      "code": "KeyW"
+    },
+    {
+      "frame": 230,
+      "kind": "key_up",
+      "code": "KeyW"
+    }
+  ],
+  "expect": [
+    {
+      "entity": "Hero",
+      "component": "Transform",
+      "field": "position.z",
+      "op": "<",
+      "value": 60,
+      "says": "W walks the hero forward, away from the camera (toward -z)"
+    },
+    {
+      "entity": "Hero",
+      "component": "Transform",
+      "field": "position.z",
+      "op": ">",
+      "value": -110,
+      "says": "the static Block at z = -150 stops the hero (without it the hero reaches about z = -1180)"
+    },
+    {
+      "entity": "Hero",
+      "component": "Transform",
+      "field": "position.y",
+      "op": ">",
+      "value": -100,
+      "says": "the hero stays on the terrain while walking"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "frames": 180,
+  "expect": [
+    { "entity": "Hero", "component": "Transform", "field": "position.y", "op": ">", "value": -100, "says": "the hero stands on the terrain (no flat ground box left) and does not fall through" },
+    { "entity": "Hero", "component": "Transform", "field": "position.y", "op": "<", "value": 200, "says": "the hero settled onto the ground" }
+  ]
+}

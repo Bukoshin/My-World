@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "estella": {
+      "command": "node",
+      "args": [
+        "${LOCALAPPDATA}/Programs/estella-editor/resources/app.asar.unpacked/dist-electron/mcp/editor-mcp.mjs",
+        "--editor"
+      ]
+    }
+  }
+}

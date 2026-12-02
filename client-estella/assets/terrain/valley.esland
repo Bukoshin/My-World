@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "unit": 100,
+  "size": [
+    200,
+    200
+  ],
+  "center": [
+    0,
+    0
+  ],
+  "resolution": 257,
+  "steps": [
+    {
+      "id": "base",
+      "op": "fill",
+      "height": 0
+    },
+    {
+      "id": "swell",
+      "op": "noise",
+      "amplitude": 3,
+      "scale": 40,
+      "octaves": 3,
+      "seed": 7
+    },
+    {
+      "id": "west-ridge",
+      "op": "ridge",
+      "path": [
+        [
+          -80,
+          -90
+        ],
+        [
+          -70,
+          0
+        ],
+        [
+          -80,
+          90
+        ]
+      ],
+      "height": 14,
+      "width": 25,
+      "peaks": 0.3,
+      "seed": 3
+    },
+    {
+      "id": "east-hill",
+      "op": "hill",
+      "at": [
+        55,
+        -40
+      ],
+      "radius": 25,
+      "height": 8,
+      "flat": 6
+    },
+    {
+      "id": "spawn",
+      "op": "flatten",
+      "at": [
+        0,
+        0
+      ],
+      "radius": 15,
+      "height": 0,
+      "falloff": 12
+    },
+    {
+      "id": "finish",
+      "op": "smooth",
+      "radius": 4,
+      "passes": 2
+    }
+  ],
+  "layers": [
+    {
+      "name": "grass"
+    },
+    {
+      "name": "rock",
+      "where": {
+        "steeper": 30
+      }
+    }
+  ]
+}
