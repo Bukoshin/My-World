@@ -7,16 +7,32 @@ using Xunit;
 
 namespace World.Tests;
 
-/// <summary>Server and clients in one process over loopback UDP.</summary>
+/// <summary>Server and clients in one process over loopback UDP, and WebSocket when asked for.</summary>
 public sealed class NetFixture : IDisposable
 {
-    public NetFixture(int stepEvery = 10, string? db = null)
+    private readonly WebSocketOptions? _ws;
+
+    /// <summary>
+    /// The tests block threads while they tick (one per test class running in parallel). WebSocket
+    /// I/O continues on the thread pool, which only grows slowly once it is starved; without this,
+    /// socket events arrive late under parallel load and tick-bounded waits time out.
+    /// </summary>
+    static NetFixture()
+    {
+        ThreadPool.GetMinThreads(out var workers, out var io);
+        ThreadPool.SetMinThreads(Math.Max(workers, 64), Math.Max(io, 64));
+    }
+
+    public NetFixture(int stepEvery = 10, string? db = null, WebSocketOptions? webSocket = null)
     {
         Dir = db == null ? new TempDir() : null;
         DbPath = db ?? Dir!.Db;
         Store = new SqliteWorldStore(DbPath);
-        Server = new GameServer(Store, 42, stepEvery: stepEvery);
+        _ws = webSocket;
+        Server = new GameServer(Store, 42, stepEvery: stepEvery, webSocket: webSocket);
     }
+
+    public Uri WebSocketUri => new($"ws://127.0.0.1:{Server.WebSocketPort}/");
 
     public TempDir? Dir { get; }
     public string DbPath { get; }
@@ -24,9 +40,9 @@ public sealed class NetFixture : IDisposable
     public GameServer Server { get; private set; }
     public List<ClientSession> Clients { get; } = new();
 
-    public ClientSession Join(int id, string name)
+    public ClientSession Join(int id, string name, bool webSocket = false)
     {
-        var c = new ClientSession("127.0.0.1", Server.Port, id, name);
+        var c = webSocket ? new ClientSession(WebSocketUri, id, name) : new ClientSession("127.0.0.1", Server.Port, id, name);
         Clients.Add(c);
         Run(until: () => c.Connected);
         return c;
@@ -49,10 +65,11 @@ public sealed class NetFixture : IDisposable
     public void CrashAndRestart(int stepEvery = 10)
     {
         var port = Server.Port;
+        var ws = _ws == null ? null : _ws with { Port = Server.WebSocketPort!.Value };
         Server.Dispose();
         Store.Dispose();
         Store = new SqliteWorldStore(DbPath);
-        Server = new GameServer(Store, 42, port, stepEvery); // same port, so clients find it again
+        Server = new GameServer(Store, 42, port, stepEvery, ws); // same ports, so clients find it again
     }
 
     /// <summary>Every chunk a client holds equals the server's chunk.</summary>
@@ -77,7 +94,7 @@ public class NetworkTests
     private static Point BridgeWest(GameWorld w) => new(w.World.Generator.BridgeMinX + 2, ValleyGenerator.BridgeZ);
 
     /// <summary>Walks a client in small steps (within the speed limit) until the server has it there.</summary>
-    private static void Walk(NetFixture f, ClientSession c, Point to)
+    internal static void Walk(NetFixture f, ClientSession c, Point to)
     {
         f.Run(until: () =>
         {

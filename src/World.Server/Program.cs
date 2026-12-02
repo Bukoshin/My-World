@@ -6,6 +6,9 @@ using World.Core.Voxel;
 using World.Persistence;
 using World.Net;
 
+// Options (--name=value) may stand anywhere; the rest are positional arguments as before.
+var options = args.Where(a => a.StartsWith("--")).ToList();
+args = args.Where(a => !a.StartsWith("--")).ToArray();
 var mode = args.Length > 0 ? args[0] : "gate";
 switch (mode)
 {
@@ -13,9 +16,13 @@ switch (mode)
     case "paths": Bench.Paths(); break;
     case "run-db": Crash.RunDb(args[1], int.Parse(args[2]), args.Length > 3 ? int.Parse(args[3]) : null); break;
     case "crashtest": Crash.Test(args.Length > 1 ? int.Parse(args[1]) : 20); break;
-    case "serve": Host.Serve(args.Length > 1 ? args[1] : "world.db", args.Length > 2 ? int.Parse(args[2]) : 7777); break;
+    case "serve": Host.Serve(args.Length > 1 ? args[1] : "world.db", args.Length > 2 ? int.Parse(args[2]) : 7777, Host.WebSocket(options)); break;
+    case "netbench": NetBench.Run(args.Skip(1).ToArray()); break;
     case "lan": Host.Lan(args.Length > 1 ? int.Parse(args[1]) : 4, args.Length > 2 ? int.Parse(args[2]) : 60); break;
-    default: Console.WriteLine("usage: World.Server serve [db] [port] | lan [players] [seconds] | gate [ticks] | paths | crashtest [runs] | run-db <db> <ticks>"); break;
+    default:
+        Console.WriteLine("usage: World.Server serve [db] [port] [--ws=PORT] [--ws-bind=ADDRESS] [--ws-origin=URL ...] | lan [players] [seconds] | " +
+                          "netbench [host udpPort wsPort] [samples] | gate [ticks] | paths | crashtest [runs] | run-db <db> <ticks>");
+        break;
 }
 
 static void Gate(int ticks)
@@ -181,13 +188,20 @@ static class Crash
 static class Host
 {
     /// <summary>Dedicated server: 20 Hz until Ctrl+C, then a final commit.</summary>
-    public static void Serve(string db, int port)
+    public static void Serve(string db, int port, WebSocketOptions? ws)
     {
         using var store = new SqliteWorldStore(db);
-        using var server = new GameServer(store, 42, port);
+        using var server = new GameServer(store, 42, port, webSocket: ws);
         var stop = false;
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop = true; };
         Console.WriteLine($"Das Tal: port {server.Port}, world {db}, tick {server.World.Tick}. Ctrl+C beendet.");
+        if (ws != null)
+        {
+            Console.WriteLine($"WebSocket: ws://{ws.Address}:{server.WebSocketPort}{Protocol.WebSocketPath}" +
+                              (ws.AllowedOrigins.Count > 0 ? $", Browser-Seiten von {string.Join(", ", ws.AllowedOrigins)} und localhost" : ", Browser-Seiten nur von localhost"));
+            if (!System.Net.IPAddress.IsLoopback(ws.Address))
+                Console.WriteLine("Achtung: WebSocket ist im Netz erreichbar. Spieler-Ids werden nicht geprüft (LAN, D-014); nur im eigenen LAN verwenden.");
+        }
         var clock = Stopwatch.StartNew();
         var next = 0.0;
         while (!stop)
@@ -201,6 +215,22 @@ static class Host
         }
         server.Shutdown();
         Console.WriteLine("Gespeichert.");
+    }
+
+    /// <summary>
+    /// <c>--ws=PORT</c> opens the WebSocket entrance, on loopback unless <c>--ws-bind=ADDRESS</c> says
+    /// otherwise; <c>--ws-origin=URL</c> allows a browser page from another host (repeatable).
+    /// </summary>
+    public static WebSocketOptions? WebSocket(List<string> options)
+    {
+        string? Value(string name) => options.LastOrDefault(o => o.StartsWith($"--{name}="))?[(name.Length + 3)..];
+        if (Value("ws") is not { } port) return null;
+        return new WebSocketOptions
+        {
+            Port = int.Parse(port),
+            Address = Value("ws-bind") is { } bind ? System.Net.IPAddress.Parse(bind) : System.Net.IPAddress.Loopback,
+            AllowedOrigins = options.Where(o => o.StartsWith("--ws-origin=")).Select(o => o["--ws-origin=".Length..]).ToList(),
+        };
     }
 
     /// <summary>Server plus bot players in one process over loopback, in real time: tick budget, commit time, bandwidth.</summary>
@@ -257,5 +287,64 @@ static class Host
             foreach (var b in bots) b.Dispose();
         }
         finally { Directory.Delete(dir, true); }
+    }
+}
+
+/// <summary>
+/// R1 measurement: round trip of a question to the nearest NPC (Ask → Answer, answered within the
+/// server tick, no commit) over UDP and over WebSocket, alternating. Without a host, a server runs
+/// in this process on loopback and ticks every millisecond, so the numbers show the transport, not
+/// the 50 ms tick. Against a real server (<c>serve --ws=…</c>) they include the wait for its tick.
+/// </summary>
+static class NetBench
+{
+    public static void Run(string[] args)
+    {
+        var samples = args.Length is 1 or 4 ? int.Parse(args[^1]) : 200;
+        if (args.Length >= 3) { Measure(args[0], int.Parse(args[1]), int.Parse(args[2]), samples, tick: null); return; }
+
+        var dir = Directory.CreateTempSubdirectory("slice-netbench-");
+        try
+        {
+            using var store = new SqliteWorldStore(Path.Combine(dir.FullName, "world.db"));
+            using var server = new GameServer(store, 42, webSocket: new WebSocketOptions());
+            Measure("127.0.0.1", server.Port, server.WebSocketPort!.Value, samples, server.Tick);
+        }
+        finally { dir.Delete(recursive: true); }
+    }
+
+    private static void Measure(string host, int udpPort, int wsPort, int samples, Action? tick)
+    {
+        using var udp = new ClientSession(host, udpPort, 901, "BenchUdp");
+        using var ws = new ClientSession(new Uri($"ws://{host}:{wsPort}/"), 902, "BenchWs");
+        var clients = new[] { (Name: "UDP", Session: udp), (Name: "WebSocket", Session: ws) };
+        var results = clients.ToDictionary(c => c.Name, _ => new List<double>());
+        void Pump() { tick?.Invoke(); foreach (var c in clients) c.Session.Poll(); Thread.Sleep(1); }
+        bool Until(Func<bool> done, int ms) { var t = Stopwatch.StartNew(); while (!done()) { if (t.ElapsedMilliseconds > ms) return false; Pump(); } return true; }
+
+        if (!Until(() => udp.Connected && ws.Connected && udp.Npcs.Count > 0 && ws.Npcs.Count > 0, 10_000))
+        {
+            Console.WriteLine($"netbench: keine Verbindung (UDP {udp.Connected}, WebSocket {ws.Connected}, {ws.LastDisconnect ?? udp.LastDisconnect})");
+            Environment.ExitCode = 1;
+            return;
+        }
+        var lost = 0;
+        for (var i = 0; i < samples * 2; i++)
+        {
+            var (name, c) = clients[i % 2];
+            var npc = c.Npcs.MinBy(n => Math.Max(Math.Abs(n.Value.X - c.X), Math.Abs(n.Value.Z - c.Z)));
+            var before = c.Answers.Count;
+            var t0 = Stopwatch.GetTimestamp();
+            c.Ask(npc.Key, "Was ist passiert?");
+            if (Until(() => c.Answers.Count > before, 2000)) results[name].Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+            else lost++; // the NPC walked out of talking range (8 m)
+        }
+        foreach (var (name, list) in results)
+        {
+            list.Sort();
+            double P(double q) => list.Count == 0 ? double.NaN : list[(int)Math.Min(list.Count - 1, q * list.Count)];
+            Console.WriteLine($"{name,-9}: {list.Count} Antworten, p50 {P(0.5):F2} ms, p95 {P(0.95):F2} ms, p99 {P(0.99):F2} ms, max {list.LastOrDefault():F2} ms");
+        }
+        if (lost > 0) Console.WriteLine($"{lost} Fragen ohne Antwort (NPC außer Reichweite)");
     }
 }

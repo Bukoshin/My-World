@@ -10,44 +10,45 @@ namespace World.Net;
 /// Keeps the received chunks, applies deltas, tracks entities and inventory, and keeps every
 /// command until the server acks it: unacked commands are resent in order after a reconnect
 /// (same ids, so the server answers with the stored result instead of applying twice).
-/// Call <see cref="Poll"/> regularly from one thread.
+/// Call <see cref="Poll"/> regularly from one thread. The same rules hold over UDP and over
+/// WebSocket (R1); the WebSocket path is the reference for the TypeScript client (R2).
 /// </summary>
 public sealed class ClientSession : IDisposable
 {
-    private readonly NetManager _net;
+    private readonly IServerLink _link;
     private readonly NetDataWriter _w = new();
     private readonly SortedDictionary<int, Command> _unacked = new();
-    private readonly string _host;
-    private readonly int _port;
-    private NetPeer? _server;
+    private bool _open;
     private int _lastId;
 
+    /// <summary>Connects over UDP (LiteNetLib).</summary>
     public ClientSession(string host, int port, int playerId, string name)
+        : this(new UdpServerLink(host, port), playerId, name) { }
+
+    /// <summary>Connects over WebSocket, e.g. <c>ws://127.0.0.1:7778/</c>.</summary>
+    public ClientSession(Uri webSocket, int playerId, string name)
+        : this(new WebSocketServerLink(webSocket), playerId, name) { }
+
+    private ClientSession(IServerLink link, int playerId, string name)
     {
-        _host = host; _port = port;
         PlayerId = playerId; Name = name;
-        var listener = new EventBasedNetListener();
-        listener.PeerConnectedEvent += p => _server = p;
-        listener.PeerDisconnectedEvent += (peer, info) =>
-        {
-            if (peer != _server) return; // an old connection timing out after a reconnect
-            _server = null; Welcomed = false; LastDisconnect = info.Reason;
-        };
-        listener.NetworkReceiveEvent += (_, r, _, _) => OnReceive(r);
-        _net = new NetManager(listener) { AutoRecycle = true, EnableStatistics = true, DisconnectTimeout = 10_000, ChannelsCount = Channels.Count };
-        _net.Start();
+        _link = link;
+        _link.Connected += () => _open = true;
+        _link.Disconnected += reason => { _open = false; Welcomed = false; LastDisconnect = reason; };
+        _link.Received += OnReceive;
         Connect();
     }
 
     public int PlayerId { get; }
     public string Name { get; }
     public bool Welcomed { get; private set; }
-    public bool Connected => _server != null && Welcomed;
-    public DisconnectReason? LastDisconnect { get; private set; }
+    public bool Connected => _open && Welcomed;
+    /// <summary>Why the last connection ended, as the transport reports it.</summary>
+    public string? LastDisconnect { get; private set; }
     public float X { get; private set; }
     public float Z { get; private set; }
     public long ServerTick { get; private set; }
-    public long BytesReceived => _net.Statistics.BytesReceived;
+    public long BytesReceived => _link.BytesReceived;
 
     public Dictionary<ChunkPos, ushort[]> Chunks { get; } = new();
     public Dictionary<int, (float X, float Z)> Players { get; } = new();
@@ -67,13 +68,13 @@ public sealed class ClientSession : IDisposable
         hello.Put(Protocol.Key, 64);
         hello.Put(PlayerId);
         hello.Put(Name, Protocol.MaxNameLength);
-        _net.Connect(_host, _port, hello);
+        _link.Connect(hello.CopyData());
     }
 
     public void Disconnect()
     {
-        _server?.Disconnect();
-        _server = null;
+        _link.Disconnect();
+        _open = false;
         Welcomed = false;
     }
 
@@ -84,7 +85,7 @@ public sealed class ClientSession : IDisposable
         Connect();
     }
 
-    public void Poll() => _net.PollEvents();
+    public void Poll() => _link.Poll();
 
     public ushort GetBlock(int x, int y, int z) =>
         Chunks.TryGetValue(ChunkPos.FromWorld(x, y, z), out var b) ? b[Protocol.Index(x, y, z)] : Block.Air;
@@ -95,7 +96,7 @@ public sealed class ClientSession : IDisposable
         (X, Z) = (x, z);
         if (!Connected) return;
         _w.Reset(); _w.Put((byte)Msg.Position); _w.Put(x); _w.Put(z);
-        _server!.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
+        _link.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 
     /// <summary>Queues an edit with the next command id; returns the id.</summary>
@@ -111,16 +112,16 @@ public sealed class ClientSession : IDisposable
     {
         if (!Connected) return;
         _w.Reset(); _w.Put((byte)Msg.Ask); _w.Put(npc); _w.Put(question, Protocol.MaxTextLength);
-        _server!.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+        _link.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
     }
 
     /// <summary>Raw bytes, for robustness tests only.</summary>
-    public void SendRaw(byte[] data) => _server?.Send(data, Channels.Control, DeliveryMethod.ReliableOrdered);
+    public void SendRaw(byte[] data) { if (_open) _link.Send(data, Channels.Control, DeliveryMethod.ReliableOrdered); }
 
     private void Send(Command c)
     {
         _w.Reset(); _w.Put((byte)Msg.Edit); _w.Put(c.Id); _w.Put((byte)c.Kind); _w.Put(c.X); _w.Put((short)c.Y); _w.Put(c.Z); _w.Put(c.Block);
-        _server!.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+        _link.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
     }
 
     private void OnReceive(NetDataReader r)
@@ -190,5 +191,5 @@ public sealed class ClientSession : IDisposable
         }
     }
 
-    public void Dispose() => _net.Stop();
+    public void Dispose() => _link.Dispose();
 }

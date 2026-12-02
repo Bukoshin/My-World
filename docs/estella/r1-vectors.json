@@ -1,0 +1,42 @@
+{
+  "protocol": "unwritten-realms-slice-1",
+  "note": "Little endian. Strings: uint16 (UTF-8 byte count + 1, 0 = empty), then the bytes. One WebSocket binary message = one protocol message. Layout and meaning: docs/estella/R1-PROTOKOLL.md.",
+  "clientToServer": {
+    "login": {
+      "fields": {
+        "key": "unwritten-realms-slice-1",
+        "player": 7,
+        "name": "Vec"
+      },
+      "hex": "1900756E7772697474656E2D7265616C6D732D736C6963652D31070000000400566563"
+    },
+    "position": {
+      "fields": {
+        "type": 1,
+        "x": 450.5,
+        "z": 560.25
+      },
+      "hex": "010040E14300100C44"
+    },
+    "edit": {
+      "fields": {
+        "type": 2,
+        "id": 1,
+        "kind": "Mine (0)",
+        "x": 452,
+        "y": 20,
+        "z": 560,
+        "block": 0
+      },
+      "hex": "020100000000C40100001400300200000000"
+    },
+    "ask": {
+      "fields": {
+        "type": 3,
+        "npc": 1003,
+        "question": "Was ist passiert?"
+      },
+      "hex": "03EB0300001200576173206973742070617373696572743F"
+    }
+  }
+}
