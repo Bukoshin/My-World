@@ -48,6 +48,7 @@ Ein Prozess hostet die Welt (`World.Server serve [db] [port]`), Clients verbinde
 - **Befehle** haben eine Id pro Spieler. Der Client hält jeden Befehl bis zum Ack und sendet nach einem Reconnect oder Server-Neustart alle offenen in derselben Reihenfolge mit denselben Ids, der Server antwortet dann mit dem gespeicherten Ergebnis.
 - **Anmeldung** im Slice nur über Schlüssel, Spieler-Id und Name (LAN). Ein zweiter Login desselben Spielers wird abgelehnt. Echte Konten kommen mit Internet-Multiplayer.
 - **Dialog:** `Ask` an einen NPC in höchstens 8 m Entfernung, Antwort vorerst aus dem Fallback.
+- **WebSocket (R1, Spike zu D-015):** `serve [db] [port] --ws=PORT` öffnet zusätzlich einen WebSocket-Zugang mit denselben Nachrichten und Regeln, standardmäßig nur auf 127.0.0.1 (`--ws-bind=ADRESSE` fürs LAN, `--ws-origin=URL` für fremde Browser-Seiten). Vertrag, Grenzen und Messung: `docs/estella/R1-PROTOKOLL.md`. `netbench` misst UDP gegen WebSocket.
 
 Netzwerk-Tests (echtes UDP über Loopback): 4 Spieler mit vollem Sichtbereich und konsistenten Chunks nach Edits, Tempolimit und Flussgrenze, kein Ack und kein Delta bei fehlgeschlagenem Commit, Reconnect ohne doppelte Wirkung, doppelter Login abgelehnt, kaputte Pakete trennen nur den Absender, Server-Absturz mit Neustart (bestätigte Edits sind da, Ids laufen weiter), und das ganze Gate-Szenario über das Netz bis zur Antwort des Fischers. 8 Wiederholungen der Netzwerk-Tests liefen ohne Fehler. Gegenprobe: veröffentlicht der Server trotz gescheitertem Commit, schlägt der Commit-Test fehl.
 

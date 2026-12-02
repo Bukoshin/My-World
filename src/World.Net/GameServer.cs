@@ -9,7 +9,8 @@ using World.Persistence;
 namespace World.Net;
 
 /// <summary>
-/// Dedicated server (D-014): hosts one <see cref="GameWorld"/> with its store and talks LiteNetLib.
+/// Dedicated server (D-014): hosts one <see cref="GameWorld"/> with its store and talks LiteNetLib,
+/// optionally also WebSocket (R1, D-015 spike) with the same messages and the same rules.
 /// Single threaded, everything happens in <see cref="Tick"/>:
 /// receive → apply commands → (every <see cref="StepEvery"/> ticks) simulate → commit → publish.
 /// Nothing leaves the server before the commit that made it durable: acks, block deltas, chunk
@@ -27,15 +28,17 @@ public sealed class GameServer : IDisposable
 
     private readonly SqliteWorldStore _store;
     private readonly NetManager _net;
+    private readonly WebSocketGate? _ws;
     private readonly NetDataWriter _w = new();
-    private readonly Dictionary<int, Client> _clients = new();          // by peer id
+    private readonly Dictionary<IClientLink, Client> _clients = new();  // by connection, any transport
     private readonly Dictionary<int, Motion> _motion = new();           // by player id, survives reconnects
     private readonly List<(Client Client, Command Cmd)> _edits = new();
     private readonly List<(BlockPos Pos, ushort Block)> _pendingDeltas = new();
     private readonly Dictionary<ChunkPos, (int Version, byte[] Data)> _encoded = new();
     private bool _stepped;
 
-    public GameServer(SqliteWorldStore store, int seed, int port = 0, int stepEvery = 10)
+    /// <param name="webSocket">Opens the additional WebSocket entrance; null keeps the server UDP only.</param>
+    public GameServer(SqliteWorldStore store, int seed, int port = 0, int stepEvery = 10, WebSocketOptions? webSocket = null)
     {
         _store = store;
         StepEvery = stepEvery;
@@ -45,19 +48,27 @@ public sealed class GameServer : IDisposable
         var listener = new EventBasedNetListener();
         listener.ConnectionRequestEvent += OnConnectionRequest;
         listener.PeerConnectedEvent += OnConnected;
-        listener.PeerDisconnectedEvent += (peer, _) => _clients.Remove(peer.Id);
-        listener.NetworkReceiveEvent += (peer, r, _, _) => OnReceive(peer, r);
+        listener.PeerDisconnectedEvent += (peer, _) => { if (peer.Tag is UdpClientLink link) _clients.Remove(link); };
+        listener.NetworkReceiveEvent += (peer, r, _, _) => { if (peer.Tag is UdpClientLink link) OnReceive(link, r); };
         _net = new NetManager(listener) { AutoRecycle = true, EnableStatistics = true, DisconnectTimeout = 10_000, ChannelsCount = Channels.Count };
         if (!_net.Start(port)) throw new InvalidOperationException($"Port {port} not available.");
+        if (webSocket != null)
+        {
+            try { _ws = new WebSocketGate(webSocket); }
+            catch { _net.Stop(); throw; }
+        }
     }
 
     public GameWorld World { get; }
     public int Port => _net.LocalPort;
+    /// <summary>Port of the WebSocket entrance, or null when it is off.</summary>
+    public int? WebSocketPort => _ws?.Port;
     /// <summary>Network ticks per simulation step: 10 at 20 Hz = 0.5 s game time per step.</summary>
     public int StepEvery { get; }
     public long TickCount { get; private set; }
     public int ClientCount => _clients.Count;
-    public long BytesSent => _net.Statistics.BytesSent;
+    public long BytesSent => _net.Statistics.BytesSent + (_ws?.BytesSent ?? 0);
+    public long RejectedLogins { get; private set; }
     public long BadPackets { get; private set; }
     public long PositionsClamped { get; private set; }
     public long CommitFailures { get; private set; }
@@ -69,6 +80,7 @@ public sealed class GameServer : IDisposable
     public void Tick()
     {
         _net.PollEvents();
+        _ws?.Poll(OnWebSocketLogin, OnReceive, link => _clients.Remove(link));
         foreach (var (c, cmd) in _edits) World.Apply(cmd);
         var hadEdits = _edits.Count > 0;
         _edits.Clear();
@@ -109,7 +121,7 @@ public sealed class GameServer : IDisposable
             var flags = (a.Result.Applied ? AckFlags.Applied : 0) | (a.Result.Duplicate ? AckFlags.Duplicate : 0) |
                         (a.Result.Expired ? AckFlags.Expired : 0) | (a.Result.Invalid ? AckFlags.Invalid : 0);
             _w.Reset(); _w.Put((byte)Msg.Ack); _w.Put(a.Id); _w.Put((byte)flags); _w.Put((byte)a.Result.Error);
-            c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableUnordered);
+            c.Link.Send(_w, Channels.Control, DeliveryMethod.ReliableUnordered);
         }
 
         foreach (var c in _clients.Values)
@@ -119,7 +131,7 @@ public sealed class GameServer : IDisposable
                 var list = group.ToList();
                 _w.Reset(); _w.Put((byte)Msg.BlockDelta); _w.Put(World.Tick); _w.Put((ushort)list.Count);
                 foreach (var (p, b) in list) { _w.Put(p.X); _w.Put((short)p.Y); _w.Put(p.Z); _w.Put(b); }
-                c.Peer.Send(_w, group.Key, DeliveryMethod.ReliableOrdered); // same channel as the chunk: never overtakes it
+                c.Link.Send(_w, group.Key, DeliveryMethod.ReliableOrdered); // same channel as the chunk: never overtakes it
             }
         _pendingDeltas.Clear();
 
@@ -130,46 +142,66 @@ public sealed class GameServer : IDisposable
     // ---- Connections. ----
 
     /// <summary>
-    /// Handshake: key, player id and name. The slice trusts the stated id (LAN, D-014); accounts come
-    /// with internet multiplayer. A second connection for a player who is online is refused.
+    /// Handshake: key, player id and name, the same bytes on every transport. The slice trusts the
+    /// stated id (LAN, D-014); accounts come with internet multiplayer. A second connection for a
+    /// player who is online is refused.
     /// </summary>
-    private void OnConnectionRequest(ConnectionRequest request)
+    private bool TryReadLogin(NetDataReader data, out int id, out string name)
     {
+        (id, name) = (0, "");
         try
         {
-            var key = request.Data.GetString(64);
-            var id = request.Data.GetInt();
-            var name = request.Data.GetString(Protocol.MaxNameLength);
-            if (key != Protocol.Key || id <= 0 || id >= GameWorld.FirstNpcId || string.IsNullOrWhiteSpace(name) ||
-                _clients.Values.Any(c => c.Player == id)) { request.Reject(); return; }
-            request.Accept().Tag = (id, name);
+            var key = data.GetString(64);
+            var player = id = data.GetInt();
+            name = data.GetString(Protocol.MaxNameLength);
+            return key == Protocol.Key && id > 0 && id < GameWorld.FirstNpcId && !string.IsNullOrWhiteSpace(name) &&
+                   _clients.Values.All(c => c.Player != player);
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or IndexOutOfRangeException)
         {
-            request.Reject();
+            return false;
         }
+    }
+
+    private void OnConnectionRequest(ConnectionRequest request)
+    {
+        if (TryReadLogin(request.Data, out var id, out var name)) request.Accept().Tag = (id, name);
+        else { RejectedLogins++; request.Reject(); }
     }
 
     private void OnConnected(NetPeer peer)
     {
         if (peer.Tag is not (int id, string name) || _clients.Values.Any(o => o.Player == id)) { peer.Disconnect(); return; }
+        var link = new UdpClientLink(peer);
+        peer.Tag = link;
+        Admit(link, id, name);
+    }
+
+    private void OnWebSocketLogin(WebSocketGate.WebSocketLink link, NetDataReader login)
+    {
+        if (TryReadLogin(login, out var id, out var name) && login.AvailableBytes == 0) Admit(link, id, name);
+        else { RejectedLogins++; link.Close(System.Net.WebSockets.WebSocketCloseStatus.PolicyViolation, "login refused"); }
+    }
+
+    private void Admit(IClientLink link, int id, string name)
+    {
         var player = World.Player(id) ?? World.AddPlayer(id, name, ValleySetup.Walkable(World, ValleySetup.VillageCenter(World.World.Generator)));
         if (!_motion.TryGetValue(id, out var m)) _motion[id] = m = new Motion { X = player.X + 0.5f, Z = player.Z + 0.5f };
         m.AnchorTick = -1;
-        var c = new Client(peer, id);
-        _clients[peer.Id] = c;
+        var c = new Client(link, id);
+        _clients[link] = c;
         _w.Reset(); _w.Put((byte)Msg.Welcome); _w.Put(id); _w.Put(World.Commands.LastId(id)); _w.Put(m.X); _w.Put(m.Z); _w.Put(World.Tick);
-        peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+        link.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
         SendInventory(c);
     }
 
     /// <summary>Every field is length-checked; a peer that keeps sending garbage is disconnected.</summary>
-    private void OnReceive(NetPeer peer, NetDataReader r)
+    private void OnReceive(IClientLink link, NetDataReader r)
     {
-        if (!_clients.TryGetValue(peer.Id, out var c)) return;
+        if (!_clients.TryGetValue(link, out var c)) return;
         if (TryHandle(c, r)) return;
         BadPackets++;
-        if (++c.BadPackets >= MaxBadPackets) peer.Disconnect();
+        if (++c.BadPackets >= MaxBadPackets) link.Disconnect();
     }
 
     private bool TryHandle(Client c, NetDataReader r)
@@ -195,7 +227,7 @@ public sealed class GameServer : IDisposable
                 var me = World.Player(c.Player)!;
                 if (npc == null || npc.Pos.Chebyshev(new Point(me.X, me.Z)) > 8) return true; // too far away to talk: ignored
                 _w.Reset(); _w.Put((byte)Msg.Answer); _w.Put(npcId); _w.Put(FallbackDialog.Answer(World, npc, question), Protocol.MaxTextLength);
-                c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+                c.Link.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
                 return true;
             default:
                 return false;
@@ -237,7 +269,7 @@ public sealed class GameServer : IDisposable
         {
             c.Sent.Remove(far);
             _w.Reset(); _w.Put((byte)Msg.ChunkUnload); _w.Put(far);
-            c.Peer.Send(_w, Channels.Of(far), DeliveryMethod.ReliableOrdered);
+            c.Link.Send(_w, Channels.Of(far), DeliveryMethod.ReliableOrdered);
         }
 
         var mine = ChunkBudgetPerClient;
@@ -255,7 +287,7 @@ public sealed class GameServer : IDisposable
                 if (!_encoded.TryGetValue(pos, out var enc) || enc.Version != chunk.Version)
                     _encoded[pos] = enc = (chunk.Version, Protocol.Encode(chunk.Blocks));
                 _w.Reset(); _w.Put((byte)Msg.ChunkData); _w.Put(pos); _w.PutBytesWithLength(enc.Data);
-                c.Peer.Send(_w, Channels.Of(pos), DeliveryMethod.ReliableOrdered);
+                c.Link.Send(_w, Channels.Of(pos), DeliveryMethod.ReliableOrdered);
                 c.Sent.Add(pos);
                 mine--; budget--;
             }
@@ -274,7 +306,7 @@ public sealed class GameServer : IDisposable
         {
             _w.Reset(); _w.Put((byte)Msg.Names); _w.Put((ushort)unnamed.Count);
             foreach (var n in unnamed) { _w.Put(n.Id); _w.Put((byte)n.Job); _w.Put(n.Name, Protocol.MaxNameLength); }
-            c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+            c.Link.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
         }
 
         _w.Reset(); _w.Put((byte)Msg.Entities); _w.Put(World.Tick);
@@ -282,7 +314,7 @@ public sealed class GameServer : IDisposable
         foreach (var id in players) { var m = _motion[id]; _w.Put(id); _w.Put(m.X); _w.Put(m.Z); }
         _w.Put((ushort)npcs.Count);
         foreach (var n in npcs) { _w.Put(n.Id); _w.Put((short)n.X); _w.Put((short)n.Z); }
-        c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
+        c.Link.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 
     private void SendInventory(Client c)
@@ -290,7 +322,7 @@ public sealed class GameServer : IDisposable
         var inv = World.Inventories.Of(c.Player).Where(kv => kv.Value > 0).ToList();
         _w.Reset(); _w.Put((byte)Msg.Inventory); _w.Put((ushort)inv.Count);
         foreach (var (b, n) in inv) { _w.Put(b); _w.Put(n); }
-        c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+        c.Link.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
     }
 
     /// <summary>Clean shutdown: commit what is there, then stop. A crash skips this (tests do that on purpose).</summary>
@@ -298,13 +330,18 @@ public sealed class GameServer : IDisposable
     {
         try { _store.Commit(World); } catch (Exception e) when (e is not OutOfMemoryException) { CommitFailures++; }
         _net.Stop();
+        _ws?.Dispose();
     }
 
-    public void Dispose() => _net.Stop();
-
-    private sealed class Client(NetPeer peer, int player)
+    public void Dispose()
     {
-        public NetPeer Peer { get; } = peer;
+        _net.Stop();
+        _ws?.Dispose();
+    }
+
+    private sealed class Client(IClientLink link, int player)
+    {
+        public IClientLink Link { get; } = link;
         public int Player { get; } = player;
         public int BadPackets { get; set; }
         public HashSet<ChunkPos> Sent { get; } = new();

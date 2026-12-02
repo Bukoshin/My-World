@@ -40,3 +40,22 @@ Begonnen vor dem S0-Gate auf Wunsch von Alex (2026-11-29), gebaut auf den Steam-
 ## Review Dedicated Server
 
 27 Tests grün, Netzwerk-Tests 8× wiederholt ohne Fehler, Gegenprobe (Veröffentlichen trotz gescheitertem Commit) erkannt. LAN-Messung mit 4 Bots: Tick p99 5,5 ms, 26 kbit/s pro Spieler. Offen: echte Konten, Messung auf echtem LAN mit Steam Frame.
+
+# R1 – WebSocket-Zugang für Estella (Issue #31)
+
+Reversibler Spike zu D-015 (Vorschlag aus `docs/estella/R0-REPORT.md` auf `reboot/estella`). Basis `claude/slice-server`, Branch `reboot/r1-websocket`. Keine Änderung an Spiellogik, Persistenz oder am UDP-Weg.
+
+- [x] Überschneidungen mit offenen PRs/Branches prüfen (#25, #26, #27, #28, #29 ändern `GameServer` weiter oben im Stapel)
+- [x] Transportgrenze: `GameServer` spricht mit Clients nur noch über eine kleine Verbindungsschnittstelle (Senden mit Kanal und Zustellart, Trennen); LiteNetLib bleibt eine Implementierung
+- [x] WebSocket-Zugang ohne neue Pakete (`TcpListener` + `WebSocket.CreateFromStream`): eine Binärnachricht = eine Protokollnachricht mit denselben Bytes wie über UDP; erste Nachricht = Login wie beim UDP-Handshake
+- [x] Schutz: nur Loopback als Standard, LAN nur ausdrücklich; Origin-Prüfung für Browser; Größenlimits für Header und Nachrichten; Handshake-Zeitlimit; Ausgangspuffer begrenzt (Positionsdaten fallen weg, sonst Trennung); höchstens N Verbindungen
+- [x] Ack weiterhin erst nach Commit (gleicher `Publish`-Weg, keine zweite Simulation)
+- [x] `ClientSession` bekommt denselben Transportwechsel als Referenz für R2 (UDP oder WebSocket)
+- [x] Tests: UDP-Regression (alle bestehenden), WS-Handshake, falscher Schlüssel/Origin, kaputte und zu große Nachrichten, zwei Clients gemischt UDP und WS, Reconnect mit unbestätigten Befehlen, Idempotenz, Neustart mit Persistenz, Testvektoren für R2
+- [x] Messung Loopback-Latenz UDP gegen WS (`netbench`, Ask→Answer statt Edit→Ack, weil Acks auf den Commit warten); Head-of-Line-Blocking unter Paketverlust **offen**, hier nicht messbar (kein `tc`)
+- [x] Protokollvertrag `docs/estella/R1-PROTOKOLL.md` für R2
+- [ ] Draft-PR, Rückmeldung in #31
+
+## Review R1
+
+45 Tests grün (30 bestehende unverändert, 15 neue), je zehnmal hintereinander in Debug und Release. Loopback: WebSocket p50 3,5 ms gegen UDP 12 ms bei Tick jede Millisekunde. Offen: echtes LAN/WLAN, Head-of-Line-Blocking bei Verlust, Browser und Estella-Client (R2), `wss://`.

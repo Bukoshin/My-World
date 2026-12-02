@@ -46,6 +46,12 @@ public static class Protocol
     public const int MaxNameLength = 32;
     public const int MaxTextLength = 400;
 
+    // WebSocket entrance (R1). Same messages; these limits are part of the contract for R2.
+    public const string WebSocketPath = "/";
+    public const int MaxUpgradeHeaderBytes = 8 * 1024;
+    /// <summary>Largest message a client may send over WebSocket: a question of 400 characters fits with room.</summary>
+    public const int MaxClientMessageBytes = 4 * 1024;
+
     public static void Put(this NetDataWriter w, ChunkPos p) { w.Put((short)p.X); w.Put((short)p.Y); w.Put((short)p.Z); }
     public static ChunkPos GetChunkPos(this NetDataReader r) => new(r.GetShort(), r.GetShort(), r.GetShort());
 
