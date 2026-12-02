@@ -224,8 +224,22 @@ internal sealed class WebSocketGate : IDisposable
     private async Task Refuse(NetworkStream stream, string status)
     {
         Interlocked.Increment(ref _rejectedHandshakes);
-        try { await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")); }
-        catch (Exception e) when (e is IOException or ObjectDisposedException) { }
+        try
+        {
+            await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"));
+            // Lingering close: closing with unread request bytes would reset the connection and the
+            // client could lose the answer. Say we are done, then read and drop what is left (bounded).
+            stream.Socket.Shutdown(SocketShutdown.Send);
+            using var linger = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+            var scratch = new byte[4096];
+            for (var total = 0; total < 64 * 1024;)
+            {
+                var n = await stream.ReadAsync(scratch, linger.Token);
+                if (n == 0) break;
+                total += n;
+            }
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or SocketException or OperationCanceledException) { }
     }
 
     public void Dispose()
