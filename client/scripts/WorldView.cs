@@ -35,6 +35,7 @@ public partial class WorldView : Node3D
     {
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://art/valley_surfaces.gdshader") };
         _material.SetShaderParameter("plank_texture", GD.Load<Texture2D>("res://art/materials/weathered_planks.jpg"));
+        _material.SetShaderParameter("paper_texture", GD.Load<Texture2D>("res://art/materials/paper_fiber.png"));
         _waterMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://art/river_surface.gdshader") };
     }
 

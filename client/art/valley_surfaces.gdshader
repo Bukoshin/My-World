@@ -1,6 +1,7 @@
 shader_type spatial;
 
 uniform sampler2D plank_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D paper_texture : filter_linear_mipmap, repeat_enable;
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -38,7 +39,10 @@ void fragment() {
     bool top = n.y >= max(n.x, n.z);
     vec2 p = top ? world_position.xz :
         vec2(n.x > n.z ? world_position.z : world_position.x, world_position.y);
+    vec3 fold_axis = top ? vec3(0.0, 0.0, 1.0) :
+        (n.x > n.z ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0));
     float style = round(block_data.x);
+    float paper = texture(paper_texture, p * 0.65).r;
     float fine = grain(floor(p * 18.0));
     float speckle = grain(floor(p * 4.0));
     float detail = (fine - 0.5) * 0.13 + (speckle - 0.5) * 0.13;
@@ -58,27 +62,31 @@ void fragment() {
         tint = mix(tint, boards * 2.7, 0.84);
         detail *= 0.25;
     } else if (style == 4.0) {
-        float shingle = fract(p.y * 6.0 + grain(vec2(floor(p.x * 9.0), 0.0)) * 0.24);
-        detail += (shingle - 0.5) * 0.23 + (grain(floor(p * vec2(27.0, 4.0))) - 0.5) * 0.19;
+        float rows = p.y * 4.0;
+        float crease = abs(fract(rows) - 0.5);
+        float fade = 1.0 - smoothstep(0.10, 0.5, fwidth(rows));
+        float edge = 1.0 - smoothstep(0.02, 0.10, crease);
+        vec3 across_rows = top ? fold_axis : vec3(0.0, 1.0, 0.0);
+        vec3 slope = (VIEW_MATRIX * vec4(across_rows, 0.0)).xyz;
+        NORMAL = normalize(NORMAL + slope * (fract(rows) - 0.5) * 0.7 * fade);
+        detail += (crease * 0.20 - edge * 0.12) * fade;
     } else if (style == 6.0) {
-        vec2 samples = p * 7.0;
-        vec2 stagger = vec2(grain(floor(samples.y) * vec2(0.0, 1.0)) * 0.95, 0.0);
-        vec2 leaf_cell = floor(samples + stagger);
-        vec2 center = vec2(grain(leaf_cell), grain(leaf_cell + vec2(10.0, 2.0)));
-        vec2 within = fract(samples + stagger) - 0.5 + (center - 0.5) * 0.28;
-        float leaflet = abs(within.x + within.y * 0.65) * 1.65 + abs(within.y) * 0.7;
-        float leaf = 1.0 - smoothstep(0.26, 0.55, leaflet);
-        float bunch = meadow(p * 1.4);
-        vec3 shadow_leaf = vec3(0.60, 0.78, 0.64);
-        vec3 sun_leaf = vec3(1.33, 1.20, 0.74);
-        tint *= mix(shadow_leaf, sun_leaf, bunch * 0.65 + leaf * grain(leaf_cell) * 0.35);
-        detail = (fine - 0.5) * 0.09 + leaf * 0.13;
+        vec2 sheets = p * vec2(2.4, 3.2);
+        float fade = 1.0 - smoothstep(0.10, 0.5, max(fwidth(sheets.x), fwidth(sheets.y)));
+        sheets.x += mod(floor(sheets.y), 2.0) * 0.5;
+        vec2 sheet = fract(sheets) - 0.5;
+        float diamond = abs(sheet.x) + abs(sheet.y);
+        float fold = 1.0 - smoothstep(0.30, 0.49, diamond);
+        vec3 across_fold = top ? vec3(1.0, 0.0, 0.0) : fold_axis;
+        vec3 slope = (VIEW_MATRIX * vec4(across_fold, 0.0)).xyz;
+        NORMAL = normalize(NORMAL + slope * sign(sheet.x) * fold * fade * 0.48);
+        detail = fold * fade * 0.13 + (meadow(p * 1.4) - 0.5) * 0.24;
     } else if (style == 5.0) {
         vec2 ring = fract(p) - vec2(0.5);
         detail += top ? (fract(length(ring) * 12.0) - 0.5) * 0.19
             : (grain(floor(p * vec2(16.0, 2.0))) - 0.5) * 0.30;
     }
 
-    ALBEDO = tint * (1.0 + detail);
+    ALBEDO = tint * (1.0 + detail + (paper - 0.945) * 2.5);
     ROUGHNESS = 0.94;
 }

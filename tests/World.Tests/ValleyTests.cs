@@ -9,6 +9,47 @@ public class ValleyTests
 {
     private static readonly ValleyGenerator G = new(42);
 
+    [Theory]
+    [InlineData(7)]
+    [InlineData(42)]
+    public void ExpandedWorld_HasTwoMountainRangesAndTwoLakes(int seed)
+    {
+        var generator = new ValleyGenerator(seed);
+        var world = new VoxelWorld(generator);
+
+        foreach (var summit in new[] { new Point(115, 145), new Point(892, 215) })
+        {
+            var top = generator.SurfaceHeight(summit.X, summit.Z);
+            Assert.InRange(top, 55, VoxelWorld.SizeY - 3);
+            Assert.Equal(Block.Stone, world.GetBlock(summit.X, top, summit.Z));
+            Assert.True(top - generator.SurfaceHeight(generator.RiverX(summit.Z), summit.Z) >= 30);
+        }
+
+        foreach (var lake in new[] { new Point(205, 385), new Point(857, 613) })
+        {
+            var top = generator.SurfaceHeight(lake.X, lake.Z);
+            Assert.Equal(Block.Sand, world.GetBlock(lake.X, top, lake.Z));
+            Assert.Equal(Block.Water, world.GetBlock(lake.X, 28, lake.Z));
+            Assert.Equal(Block.Air, world.GetBlock(lake.X, 29, lake.Z));
+        }
+    }
+
+    [Fact]
+    public void River_ReachesTheSea_AndLegacyWorldsKeepTheirSouthernTerrain()
+    {
+        var world = new VoxelWorld(G);
+        var legacy = new VoxelWorld(new ValleyGenerator(42, ValleyGenerator.LegacyVersion));
+        const int oceanZ = 980;
+        const int beachX = 250;
+
+        for (var z = 770; z <= oceanZ; z++)
+            Assert.Equal(Block.Water, world.GetBlock(G.RiverX(z), ValleyGenerator.WaterLevel, z));
+        Assert.Equal(Block.Water, world.GetBlock(beachX, ValleyGenerator.WaterLevel, oceanZ));
+        Assert.NotEqual(Block.Water, legacy.GetBlock(beachX, ValleyGenerator.WaterLevel, oceanZ));
+        Assert.Equal(Block.Sand, world.GetBlock(beachX, ValleyGenerator.BankTop,
+            Enumerable.Range(800, 140).First(z => G.SurfaceHeight(beachX, z) == ValleyGenerator.BankTop)));
+    }
+
     [Fact]
     public void Generation_IsDeterministic()
     {

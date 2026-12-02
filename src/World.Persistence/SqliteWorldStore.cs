@@ -53,7 +53,7 @@ public sealed class SqliteWorldStore : IDisposable
             var fresh = GameWorld.CreateNew(seed);
             using var tx = _db.BeginTransaction();
             WriteMeta("seed", seed, tx);
-            WriteMeta("generator_version", ValleyGenerator.Version, tx);
+            WriteMeta("generator_version", fresh.World.Generator.Revision, tx);
             WriteMeta("schema_version", SchemaVersion, tx);
             WriteAll(fresh, tx, allInventories: true);
             tx.Commit();
@@ -61,7 +61,9 @@ public sealed class SqliteWorldStore : IDisposable
             return fresh;
         }
 
-        if (ReadMeta("generator_version") != ValleyGenerator.Version) throw new InvalidOperationException("World was created with another generator version.");
+        var generatorVersion = ReadMeta("generator_version");
+        if (generatorVersion is not (ValleyGenerator.LegacyVersion or ValleyGenerator.Version))
+            throw new InvalidOperationException("World was created with an unsupported generator version.");
         if (ReadMeta("schema_version") != SchemaVersion) throw new InvalidOperationException("Unknown schema version.");
         seed = (int)storedSeed.Value;
 
@@ -78,7 +80,8 @@ public sealed class SqliteWorldStore : IDisposable
             r => new WorldEvent(r.GetInt64(0), r.GetInt64(1), (EventKind)r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5), r.GetInt32(6), r.GetInt32(7)));
         var json = Query(read, "SELECT json FROM sim WHERE id = 1", r => r.GetString(0)).Single();
         read.Commit();
-        var world = StateCodec.Restore(seed, StateCodec.Deserialize(json), chunks, inventories, commands, events);
+        var world = StateCodec.Restore(seed, StateCodec.Deserialize(json), chunks, inventories, commands, events,
+            (int)generatorVersion.Value);
         world.MarkCommitted();
         var addedVillage = VillageBuildings.Seed(world);
         var checkedStation = VillageBuildings.SeedFordStation(world);

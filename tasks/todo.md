@@ -307,3 +307,11 @@ Kompiliert gegen Godot.NET.Sdk 4.7.2. Rauchtest mit echtem Godot 4.7.2 headless 
 - [x] Bauvorschau erklärt Reichweite, belegte Zellen und fehlende Stützung direkt über der Schnellleiste. Serverablehnungen werden kurz angezeigt. Windows-Starttest bestanden.
 
 - [x] Halbblöcke und Zaunriegel lassen sich anhand ihrer sichtbaren Form anvisieren. Leere Bereiche in derselben Zelle blockieren den Zielstrahl nicht. Markierung, Platzierungsvorschau und Geometrie teilen dieselben Abmessungen. 135 .NET-Tests und Windows-Starttest bestanden.
+
+## ECC und Papercraft
+
+- [x] Konfiguration vor Installation gesichert und Basiseinstellungen verglichen. Lokale ECC-Auswahl mit fünf geprüften Skills in Codex und Claude Code aktiviert. Sieben Rollen je Tool konfiguriert. Pluginlisten, Claude-Agentenliste und Codex-Rollendateien geprüft. Keine ECC-Hooks und kein neuer MCP-Server.
+- [x] Papercraft-Lizenz und Godot-Portierung in docs/ECC-PAPERCRAFT.md bewertet. Getrennter Godot-Prototyp unter prototypes/papercraft-ford läuft headless und rendert unter Windows.
+- [ ] Papercraft-Geometrie im Hauptspiel mit bearbeitbaren Objekten und Renderleistung vergleichen.
+
+- [x] Generatorrevision 2 und Papercraft-Oberflächen sind in der lokalen Windows-Vorschau verfügbar. Neue Welten erhalten Berge, Seen und die Südküste. Ältere Weltdateien behalten ihre Generatorrevision. 138 .NET-Tests, Windows-Starttest und Paketprüfung bestanden. Der erste Starttest des neuen Exports überschritt sein Zeitlimit. Sichtprüfung der neuen Regionen im Spiel steht aus.

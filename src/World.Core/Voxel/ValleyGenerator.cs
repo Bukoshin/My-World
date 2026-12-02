@@ -2,13 +2,14 @@ namespace World.Core.Voxel;
 
 /// <summary>
 /// "Das Tal": a 1 × 1 km valley with a river running north–south, a wooden bridge at the village,
-/// a ford further south and a forest on the east bank.
+/// a ford further south, a forest on the east bank, mountains, lakes and a southern coast.
 /// Integer arithmetic only, so every platform (x86-64, ARM64) generates bit-identical terrain.
 /// The version is stored per world; changing the output requires a new version.
 /// </summary>
 public sealed class ValleyGenerator
 {
-    public const int Version = 1;
+    public const int LegacyVersion = 1;
+    public const int Version = 2;
 
     public const int WaterLevel = 22;      // top water block
     public const int BankTop = 23;          // top solid block of the flat river banks
@@ -19,9 +20,12 @@ public sealed class ValleyGenerator
     public const int FordHalfWidth = 2;
     public const int TreeSpacing = 7;
 
-    public ValleyGenerator(int seed)
+    public ValleyGenerator(int seed, int revision = Version)
     {
+        if (revision is not (LegacyVersion or Version))
+            throw new ArgumentOutOfRangeException(nameof(revision));
         Seed = seed;
+        Revision = revision;
         var bridge = BridgeSpan();
         BridgeMinX = bridge.MinX;
         BridgeMaxX = bridge.MaxX;
@@ -30,6 +34,7 @@ public sealed class ValleyGenerator
     }
 
     public int Seed { get; }
+    public int Revision { get; }
     public int BridgeMinX { get; }
     public int BridgeMaxX { get; }
 
@@ -46,14 +51,51 @@ public sealed class ValleyGenerator
     public bool IsFord(int x, int z) => IsRiver(x, z) && Math.Abs(z - FordZ) <= FordHalfWidth;
 
     /// <summary>Top solid block of the terrain column (without trees and bridge).</summary>
-    public int SurfaceHeight(int x, int z)
+    public int SurfaceHeight(int x, int z) => TerrainColumn(x, z).Top;
+
+    private (int Top, int Water) TerrainColumn(int x, int z)
     {
         var d = DistanceToRiver(x, z);
-        if (d <= RiverHalfWidth) return IsFord(x, z) ? WaterLevel : WaterLevel - 3;
-        if (d <= FloodPlain) return BankTop;
-        var slope = (d - FloodPlain) / 14;
-        var hills = Noise2(x, z, 64, Seed) * 6 / 1024 * Math.Min(d - FloodPlain, 24) / 24;
-        return Math.Min(58, BankTop + slope + hills);
+        var river = d <= RiverHalfWidth;
+        var inland = d - FloodPlain;
+        var original = river ? (Math.Abs(z - FordZ) <= FordHalfWidth ? WaterLevel : WaterLevel - 3)
+            : inland <= 0 ? BankTop
+            : Math.Min(58, BankTop + inland / 14 + Noise2(x, z, 64, Seed) * 6 / 1024 * Math.Min(inland, 24) / 24);
+        if (Revision == LegacyVersion)
+            return (original, river ? WaterLevel : -1);
+
+        if (z >= 770)
+        {
+            var shore = 868 + (Noise1(x, 160, Seed ^ 0xC047) - 512) / 18;
+            var coastalHeight = Math.Clamp(WaterLevel + (shore - z) / 6, 6, 39);
+            var blend = Math.Clamp((z - 770) * 1024 / 100, 0, 1024);
+            var top = original + (coastalHeight - original) * blend / 1024;
+            return (river ? Math.Min(top, original) : top, WaterLevel);
+        }
+
+        if (inland <= 0) return (original, river ? WaterLevel : -1);
+        var distanceFromStart = Math.Max(Math.Max(350 - x, x - 705), 330 - z);
+        var outer = Math.Clamp(distanceFromStart * 1024 / 75, 0, 1024);
+        if (outer == 0) return (original, -1);
+
+        var west = Math.Max(Relief(x, z, 115, 145, 145, 165), Relief(x, z, 232, 90, 130, 120));
+        var east = Math.Max(Relief(x, z, 892, 215, 138, 205), Relief(x, z, 952, 382, 124, 170));
+        var foothills = 30 + Noise2(x, z, 90, Seed ^ 0xB179) * 7 / 1024;
+        var highlands = Math.Min(60, foothills + Math.Max(west, east) * 28 / 1024);
+        var land = original + (highlands - original) * outer / 1024;
+
+        var lake = Math.Max(Relief(x, z, 205, 385, 110, 82), Relief(x, z, 857, 613, 98, 117));
+        const int lakeLevel = 28;
+        if (lake == 0) return (land, -1);
+        var basin = lakeLevel + (520 - lake) / 36;
+        return (Math.Min(land, basin), lakeLevel);
+    }
+
+    private static int Relief(int x, int z, int centerX, int centerZ, int radiusX, int radiusZ)
+    {
+        var dx = (x - centerX) * 32 / radiusX;
+        var dz = (z - centerZ) * 32 / radiusZ;
+        return Math.Max(0, 1024 - dx * dx - dz * dz);
     }
 
     /// <summary>The planned bridge: planks at y = BankTop across the river, three blocks wide.</summary>
@@ -111,16 +153,17 @@ public sealed class ValleyGenerator
         for (var lx = 0; lx < Chunk.Size; lx++)
         {
             int x = ox + lx, z = oz + lz;
-            var top = SurfaceHeight(x, z);
+            var (top, water) = TerrainColumn(x, z);
             var d = DistanceToRiver(x, z);
             var river = d <= RiverHalfWidth;
             for (var ly = 0; ly < Chunk.Size; ly++)
             {
                 var y = oy + ly;
                 ushort b;
-                if (y > top) b = river && y <= WaterLevel ? Block.Water : Block.Air;
+                if (y > top) b = y <= water ? Block.Water : Block.Air;
                 else if (river) b = IsFord(x, z) && y == top ? Block.Gravel : y >= top - 1 ? Block.Sand : Block.Stone;
-                else if (y == top) b = d <= RiverHalfWidth + 2 ? Block.Sand : Block.Grass;
+                else if (y == top) b = d <= RiverHalfWidth + 2 || top <= water + 1 ? Block.Sand
+                    : Revision != LegacyVersion && top >= 52 ? Block.Stone : Block.Grass;
                 else b = y >= top - 3 ? Block.Dirt : Block.Stone;
                 if (b != Block.Air) chunk.SetRaw(lx, ly, lz, b);
             }

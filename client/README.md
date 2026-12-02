@@ -1,6 +1,12 @@
 # Client „Das Tal“ (Godot 4.7.2 .NET)
 
-Der Client des Vertical Slice: zeigt das Tal standardmäßig in Ego-Perspektive und optional isometrisch, steuert die eigene Figur, baut Blöcke ab und setzt sie, zeigt NPCs und Mitspieler und spricht mit NPCs. Die ganze Spiellogik liegt auf dem Server (`src/`), der Client zeichnet nur und schickt Eingaben.
+Der Client des Vertical Slice: zeigt das Tal standardmäßig in 2,5D und optional in Ego-Perspektive, steuert die eigene Figur, baut Blöcke ab und setzt sie, zeigt NPCs und Mitspieler und spricht mit NPCs. Die ganze Spiellogik liegt auf dem Server (`src/`), der Client zeichnet nur und schickt Eingaben.
+
+## Landschaft
+
+Eine neu angelegte Welt umfasst 1.024 × 1.024 Blöcke. Vom Dorf aus liegen ein See im Westen und ein weiterer südöstlich hinter dem Wald. Zwei Gebirgszüge begrenzen das Tal im Nordwesten und Nordosten. Der Fluss führt nach Süden zur sandigen Meeresküste. Bestehende Welten behalten die Landschaft ihrer gespeicherten Generatorversion. Für die erweiterte Landschaft am lokalen Host einen freien Weltslot wählen.
+
+Für die größere Welt gilt als Abnahmekriterium: Regionsgrenzen sind bei voller Laufgeschwindigkeit ohne Ladebildschirm, erzwungenen Halt oder sichtbare Geländelücke in beide Richtungen passierbar. Der Client muss Gelände einschließlich Kollision über die Grenze hinweg vorladen und die bisherige Region so lange verfügbar halten, wie sie in Reichweite ist. Der Test umfasst auch den Übergang im LAN. Das bestehende Chunk-Streaming dient als Grundlage.
 
 ## Windows-PC-Vorschau
 
