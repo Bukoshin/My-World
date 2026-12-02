@@ -23,7 +23,7 @@ public static class StateCodec
     {
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         void Text(string s) => sha.AppendData(Encoding.UTF8.GetBytes(s + "\n"));
-        Text($"seed {w.Seed} gen {ValleyGenerator.Version}");
+        Text($"seed {w.Seed} gen {w.World.Generator.Revision}");
         Text(Serialize(w.Sim));
         foreach (var (actor, block, count) in w.Inventories.All()) if (count != 0) Text($"inv {actor} {block} {count}");
         foreach (var c in w.Commands.All()) Text($"cmd {c.Player} {c.Id} {c.Result.Applied} {(int)c.Result.Error}");
@@ -38,9 +38,10 @@ public static class StateCodec
 
     /// <summary>Restores a world from stored parts (used by the store; also handy for tests).</summary>
     public static GameWorld Restore(int seed, SimState sim, IEnumerable<Chunk> chunks,
-        IEnumerable<(int Actor, ushort Block, int Count)> inventories, IEnumerable<CommandRecord> commands, IEnumerable<WorldEvent> events)
+        IEnumerable<(int Actor, ushort Block, int Count)> inventories, IEnumerable<CommandRecord> commands,
+        IEnumerable<WorldEvent> events, int generatorVersion = ValleyGenerator.Version)
     {
-        var world = new VoxelWorld(new ValleyGenerator(seed));
+        var world = new VoxelWorld(new ValleyGenerator(seed, generatorVersion));
         foreach (var c in chunks) world.Restore(c);
         var inv = new Inventories();
         foreach (var (a, b, n) in inventories) inv.Load(a, b, n);

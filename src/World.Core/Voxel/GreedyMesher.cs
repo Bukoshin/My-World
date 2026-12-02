@@ -25,21 +25,44 @@ public static class GreedyMesher
     private const int S = Chunk.Size;
     private const int P = S + 2;
 
-    public static (MeshData Opaque, MeshData Water) Build(IBlockReader world, ChunkPos pos, int cutY = NoCut)
+    public static (MeshData Opaque, MeshData Water) Build(IBlockReader world, ChunkPos pos, int cutY = NoCut, bool smoothGround = false)
     {
         var padded = Pad(world, pos, cutY);
         var opaque = new MeshData();
         var water = new MeshData();
         var mask = new ushort[S * S];
+        var smoothing = smoothGround && cutY == NoCut ? new SurfaceSmoothing(world, pos) : null;
         for (var d = 0; d < 3; d++)
         {
             int u = (d + 1) % 3, v = (d + 2) % 3;
             foreach (var sign in stackalloc[] { 1, -1 })
                 for (var slice = 0; slice < S; slice++)
                 {
-                    FillMask(padded, mask, d, u, v, slice, sign);
-                    EmitQuads(opaque, water, mask, d, u, v, slice, sign);
+                    FillMask(padded, mask, d, u, v, slice, sign, opaque, smoothing);
+                    EmitQuads(opaque, water, mask, d, u, v, slice, sign, deformLeaves: smoothing != null);
                 }
+        }
+        Span<float> low = stackalloc float[3];
+        Span<float> high = stackalloc float[3];
+        for (var y = 0; y < S; y++)
+        for (var z = 0; z < S; z++)
+        for (var x = 0; x < S; x++)
+        {
+            var block = padded[PIndex(x, y, z)];
+            if (!Block.IsHalfTimber(block)) continue;
+            var size = Block.ShapeSize(block);
+            low[0] = x + (1f - size.X) / 2f;
+            low[1] = y;
+            low[2] = z + (1f - size.Z) / 2f;
+            high[0] = low[0] + size.X;
+            high[1] = y + size.Y;
+            high[2] = low[2] + size.Z;
+            for (var d = 0; d < 3; d++)
+            {
+                int u = (d + 1) % 3, v = (d + 2) % 3;
+                AddQuad(opaque, d, u, v, low[d], low[u], low[v], high[u] - low[u], high[v] - low[v], -1, block);
+                AddQuad(opaque, d, u, v, high[d], low[u], low[v], high[u] - low[u], high[v] - low[v], 1, block);
+            }
         }
         return (opaque, water);
     }
@@ -62,9 +85,9 @@ public static class GreedyMesher
 
     /// <summary>A face is visible if the neighbour differs and does not hide it.</summary>
     internal static bool FaceVisible(ushort block, ushort neighbour) =>
-        block != Block.Air && neighbour != block && !(Block.IsOpaque(neighbour) && block != Block.Water) && !(block == Block.Water && neighbour != Block.Air);
+        block != Block.Air && !Block.IsHalfTimber(block) && neighbour != block && !(Block.IsOpaque(neighbour) && !Block.IsHalfTimber(neighbour) && block != Block.Water) && !(block == Block.Water && neighbour != Block.Air);
 
-    private static void FillMask(ushort[] padded, ushort[] mask, int d, int u, int v, int slice, int sign)
+    private static void FillMask(ushort[] padded, ushort[] mask, int d, int u, int v, int slice, int sign, MeshData opaque, SurfaceSmoothing? smoothing)
     {
         Span<int> a = stackalloc int[3];
         for (var j = 0; j < S; j++)
@@ -74,17 +97,28 @@ public static class GreedyMesher
             var block = padded[PIndex(a[0], a[1], a[2])];
             a[d] = slice + sign;
             var neighbour = padded[PIndex(a[0], a[1], a[2])];
-            mask[i + j * S] = FaceVisible(block, neighbour) ? block : Block.Air;
+            mask[i + j * S] = FaceVisible(block, neighbour) &&
+                smoothing?.TryEmit(opaque, d, u, v, slice, i, j, sign, block) != true ? block : Block.Air;
         }
     }
 
-    private static void EmitQuads(MeshData opaque, MeshData water, ushort[] mask, int d, int u, int v, int slice, int sign)
+    private static void EmitQuads(MeshData opaque, MeshData water, ushort[] mask, int d, int u, int v, int slice, int sign, bool deformLeaves)
     {
         for (var j = 0; j < S; j++)
             for (var i = 0; i < S;)
             {
                 var block = mask[i + j * S];
                 if (block == Block.Air) { i++; continue; }
+                if (deformLeaves && block == Block.Leaves)
+                {
+                    var plane = slice + (sign > 0 ? 1 : 0);
+                    // Extra vertices let the foliage shader change the silhouette with matching edges.
+                    for (var row = 0; row < 2; row++)
+                    for (var column = 0; column < 2; column++)
+                        AddQuad(opaque, d, u, v, plane, i + column * 0.5f, j + row * 0.5f, 0.5f, 0.5f, sign, block);
+                    i++;
+                    continue;
+                }
                 var w = 1;
                 while (i + w < S && mask[i + w + j * S] == block) w++;
                 var h = 1;
@@ -104,10 +138,10 @@ public static class GreedyMesher
         return true;
     }
 
-    private static void AddQuad(MeshData mesh, int d, int u, int v, int plane, int i, int j, int w, int h, int sign, ushort block)
+    private static void AddQuad(MeshData mesh, int d, int u, int v, float plane, float i, float j, float w, float h, int sign, ushort block)
     {
         // e_u × e_v = e_d for the cyclic axis order; clockwise front faces need the corner order to flip with the face direction.
-        ReadOnlySpan<(int du, int dv)> corners = sign > 0
+        ReadOnlySpan<(float du, float dv)> corners = sign > 0
             ? [(0, 0), (0, h), (w, h), (w, 0)]
             : [(0, 0), (w, 0), (w, h), (0, h)];
         var start = mesh.Positions.Count / 3;

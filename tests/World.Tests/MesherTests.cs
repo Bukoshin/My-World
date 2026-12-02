@@ -21,6 +21,24 @@ public class MesherTests
         Assert.Equal(0, water.QuadCount);
     }
 
+    [Theory]
+    [InlineData(Block.HalfTimber, 0.5f, 0.5f)]
+    [InlineData(Block.RailX, 1f, 0.5f)]
+    [InlineData(Block.RailZ, 0.5f, 1f)]
+    public void PartialTimberUsesItsOwnDimensions(ushort block, float width, float depth)
+    {
+        var b = new Blocks();
+        b.Map[(3, 3, 3)] = block;
+        var (opaque, _) = GreedyMesher.Build(b, new ChunkPos(0, 0, 0));
+        Assert.Equal(6, opaque.QuadCount);
+        for (var axis = 0; axis < 3; axis++)
+        {
+            var values = opaque.Positions.Where((_, index) => index % 3 == axis);
+            var expected = axis == 0 ? width : axis == 1 ? 0.5f : depth;
+            Assert.Equal(expected, values.Max() - values.Min());
+        }
+    }
+
     [Fact]
     public void FlatLayer_MergesIntoFewQuads_AndHasNoFacesAtChunkBorders()
     {
@@ -51,6 +69,21 @@ public class MesherTests
         var (opaque, _) = GreedyMesher.Build(b, new ChunkPos(0, 0, 0), cutY: 5);
         Assert.Equal(6, opaque.QuadCount); // one column of height 5, merged sides, closed top
         Assert.All(Enumerable.Range(0, opaque.Positions.Count / 3), i => Assert.True(opaque.Positions[i * 3 + 1] <= 5));
+    }
+
+    [Theory]
+    [InlineData(Block.HalfTimber, 0.1, 0.5)]
+    [InlineData(Block.RailX, 0.5, 0.1)]
+    [InlineData(Block.RailZ, 0.1, 0.5)]
+    public void RaycastSkipsEmptySpaceBesideTimber(ushort piece, double x, double z)
+    {
+        var b = new Blocks();
+        b.Map[(0, 0, 0)] = Block.Stone;
+        b.Map[(0, 1, 0)] = piece;
+        Assert.Equal(Block.Stone, VoxelRaycast.Cast(b, x, 3, z, 0, -1, 0, 3)!.Value.Id);
+        var hit = VoxelRaycast.Cast(b, 0.5, 3, 0.5, 0, -1, 0, 3)!.Value;
+        Assert.Equal(piece, hit.Id);
+        Assert.Equal(new BlockPos(0, 2, 0), hit.PlaceTarget);
     }
 
     [Fact]

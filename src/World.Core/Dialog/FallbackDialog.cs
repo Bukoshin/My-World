@@ -29,8 +29,18 @@ public static class FallbackDialog
     }
 
     /// <summary>"Was ist passiert?" and similar: the most recent damage memory, plus whether it is repaired now.</summary>
-    public static string Answer(GameWorld w, NpcRecord npc, string question)
+    public static string Answer(GameWorld w, NpcRecord npc, string question, int? playerId = null)
     {
+        if (npc.Id == ValleySetup.FisherId && (question.Contains("brückentag", StringComparison.OrdinalIgnoreCase) ||
+            question.Contains("auftrag", StringComparison.OrdinalIgnoreCase)))
+            return playerId is { } id && w.Player(id)?.BridgeDayCompleted == true
+                ? "Danke für die Bretter. Das Dorf hat sie für die Brücke eingelagert."
+                : "Am Brückentag legen wir Bretter für Reparaturen zurück. Bring mir vier Bretter. Dafür bekommst du einen Verband.";
+
+        if (question.Contains("kultur", StringComparison.OrdinalIgnoreCase) ||
+            question.Contains("tradition", StringComparison.OrdinalIgnoreCase) || question.Contains("herkunft", StringComparison.OrdinalIgnoreCase))
+            return Peoples.Culture(Peoples.OfResident(npc));
+
         var damage = npc.Memories.Where(m => m.Kind != MemoryKind.WitnessedRepair)
             .OrderByDescending(m => m.Culprit != null).ThenByDescending(m => m.Tick).FirstOrDefault();
         if (damage == null) return "Hier ist nichts Besonderes passiert.";

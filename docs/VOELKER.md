@@ -56,3 +56,16 @@ Die Heimatorte sind Beispiele. Personen dieser Völker können in andere Regione
 ## Erster spielbarer Umfang
 
 Die ersten fünf spielbaren Völker sind Menschen, Katzenmenschen, Elfen, Zwerge und Orks. Der erste Durchlauf prüft dieselben Grundaktionen mit jeder Figur. Dazu gehören Bewegung, Bauen, Dialog, Ausrüstung und Sichtbarkeit auf zwei LAN-Clients. Persistente Charakterdaten erhalten eine stabile Volks-ID. Die 28 Einträge sind ein Inhaltsentwurf und stehen derzeit noch nicht im Spiel zur Auswahl.
+
+
+## Traditionen der ersten fünf spielbaren Völker
+
+| Beispielgemeinschaft | Gemeinsame Praxis | Spielbarer Konflikt für einen späteren Auftrag |
+|---|---|---|
+| Flussstädte der Menschen | Beim Brückentag prüfen die Gemeinden Belag und Pfeiler und teilen die anstehenden Arbeiten auf. | Ein Ort kann Holz liefern, der andere Arbeitskraft. Beide wollen den ersten Markt nach der Reparatur ausrichten. |
+| Auenfamilien der Katzenmenschen | Zum Fährtag wechselt das gastgebende Ufer. Familien geben Ortskundigen den Vortritt bei der Wahl der Anlegestelle. | Nach einem Hochwasser liegen beide bisherigen Anleger trocken. Die Familien suchen einen neuen gemeinsamen Platz. |
+| Wald- und Küstengemeinden der Elfen | Ortskundige markieren Saisonwege und legen bei der jährlichen Beratung Sperrzeiten fest. | Der kürzeste neue Handelsweg führt durch ein geschütztes Äsungsgebiet. |
+| Gebirgsstädte der Zwerge | Ober- und Unterstadt führen gemeinsam ein Quellbuch. Dort stehen Wasserzeiten, Zugänge und Reparaturen. | Eine trockene Quelle zwingt beide Viertel, ihre Entnahme und Versorgung neu abzustimmen. |
+| Hochland- und Flussgemeinden der Orks | Weideverbände und sesshafte Orte öffnen Winterwege gemeinsam und unterhalten Rastplätze. | Zwei Orte brauchen nach frühem Schneefall dieselbe Route für Herden und Getreidetransporte. |
+
+Die Charakterauswahl zeigt einen kurzen Hinweis auf diese Beispielgemeinschaften. Bewohner aller fünf Völker erzählen auf Nachfrage von diesen Traditionen. Der Brückentag ist als erster Auftrag beim Fischer spielbar. Die anderen Orte und Aufträge sind künftige Spielinhalte.

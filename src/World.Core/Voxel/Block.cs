@@ -14,10 +14,23 @@ public static class Block
     public const ushort Planks = 8;
     public const ushort Gravel = 9;
     public const ushort Brace = 10;
+    public const ushort FallenLog = 11;
+    public const ushort Thatch = 12;
+    public const ushort HalfTimber = 13;
+    public const ushort RailX = 14;
+    public const ushort RailZ = 15;
 
     // Items: inventory only, never placed, never in a chunk.
     public const ushort Egg = 200;
     public const ushort Wool = 201;
+    public const ushort WolfPelt = 202;
+    public const ushort DeerHide = 203;
+    public const ushort CrawlerShell = 204;
+    public const ushort RootShard = 205;
+    public const ushort Bandage = 206;
+    public const ushort LeatherVest = 207;
+    public const ushort BoarHide = 208;
+    public const ushort HareFur = 209;
 
     public static bool IsTerrain(ushort b) => b is Stone or Dirt or Grass or Sand or Gravel;
 
@@ -25,13 +38,24 @@ public static class Block
     public static bool IsOpaque(ushort b) => b is not (Air or Water);
 
     /// <summary>Something one can stand on or attach a block to.</summary>
+    public static System.Numerics.Vector3 ShapeSize(ushort block) => block switch
+    {
+        HalfTimber => new(0.5f, 0.5f, 0.5f),
+        RailX => new(1f, 0.5f, 0.5f),
+        RailZ => new(0.5f, 0.5f, 1f),
+        _ => System.Numerics.Vector3.One,
+    };
+
+    public static bool IsHalfTimber(ushort b) => b is HalfTimber or RailX or RailZ;
+
     public static bool IsSolid(ushort b) => b is not (Air or Water or Leaves);
 
     public static string Name(ushort b) => b switch
     {
         Air => "Luft", Stone => "Stein", Dirt => "Erde", Grass => "Gras", Sand => "Sand", Water => "Wasser",
-        Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", Brace => "Stütze",
-        Egg => "Ei", Wool => "Wolle", _ => $"Block {b}",
+        Log => "Stamm", Leaves => "Laub", Planks => "Bretter", Gravel => "Kies", Brace => "Stütze", FallenLog => "Liegender Stamm",
+        HalfTimber => "Halbblock (Holz)", RailX => "Zaunriegel Ost–West", RailZ => "Zaunriegel Nord–Süd",
+        Thatch => "Strohdach", Egg => "Ei", Wool => "Wolle", WolfPelt => "Wolfspelz", DeerHide => "Rehfell", CrawlerShell => "Krabblerpanzer", RootShard => "Wurzelherz", Bandage => "Verband", LeatherVest => "Lederwams", BoarHide => "Wildschweinhaut", HareFur => "Hasenfell", _ => $"Block {b}",
     };
 }
 

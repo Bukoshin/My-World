@@ -2,12 +2,12 @@ using Godot;
 
 namespace UnwrittenRealms.Client;
 
-/// <summary>First-person camera and optional orthographic overview, both following the same player.</summary>
+/// <summary>Orthographic overview and optional first-person camera, both following the same player.</summary>
 public partial class CameraRig : Node3D
 {
     private const float IsoPitchDeg = 35.264f;
     private const float IsoDistance = 200f;
-    private const float EyeHeight = 1.65f;
+    public float EyeHeight { get; set; } = 1.65f;
     private const float MouseSensitivity = 0.0025f;
     private const float StickSpeed = 2.6f;
     private const float PitchLimit = 1.52f;
@@ -17,18 +17,15 @@ public partial class CameraRig : Node3D
     private float _isoYaw = Mathf.Pi / 4;
     private float _egoYaw = -Mathf.Pi / 2;
     private float _egoPitch;
-    private float _size = 48f;
+    private float _size = 27f;
     private float _fov = 75f;
     private double _mouseActiveFor;
-    private bool _pointerReleased;
-    private bool _captureClick;
     private bool _dialogOpen;
 
     public Vector3 Target { get; set; } = new(440, 26, 500);
-    public bool FirstPerson { get; private set; } = true;
+    public bool FirstPerson { get; private set; }
     public float Yaw => FirstPerson ? _egoYaw : _isoYaw;
     public bool MouseActive => _mouseActiveFor > 0;
-    public bool PointerReleased => FirstPerson && _pointerReleased;
     internal float ZoomSize => FirstPerson ? _fov : _size;
 
     public override void _Ready()
@@ -43,7 +40,6 @@ public partial class CameraRig : Node3D
     public void SetFirstPerson(bool enabled)
     {
         FirstPerson = enabled;
-        _pointerReleased = false;
         UpdateProjection();
         UpdatePose();
         UpdateMouseMode();
@@ -56,13 +52,6 @@ public partial class CameraRig : Node3D
         UpdateMouseMode();
     }
 
-    public bool TakeCaptureClick()
-    {
-        var captured = _captureClick;
-        _captureClick = false;
-        return captured;
-    }
-
     public override void _Input(InputEvent e)
     {
         if (_dialogOpen) return;
@@ -72,32 +61,15 @@ public partial class CameraRig : Node3D
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (FirstPerson && e.IsActionPressed("release_pointer"))
-        {
-            _pointerReleased = !_pointerReleased;
-            UpdateMouseMode();
-            GetViewport().SetInputAsHandled();
-            return;
-        }
-
         if (e is InputEventMouseMotion motion)
         {
             _mouseActiveFor = 2.0;
-            if (FirstPerson && !_pointerReleased)
+            if (FirstPerson)
                 Turn(motion.ScreenRelative * MouseSensitivity);
         }
         else if (e is InputEventMouseButton { Pressed: true } mouse)
         {
-            if (FirstPerson && _pointerReleased && mouse.ButtonIndex == MouseButton.Left)
-            {
-                _pointerReleased = false;
-                _captureClick = true;
-                UpdateMouseMode();
-                GetViewport().SetInputAsHandled();
-                return;
-            }
-
-            if (PointerReleased) return;
+            if (!mouse.AltPressed) return;
             var steps = mouse.Factor > 0 ? mouse.Factor : 1f;
             if (mouse.IsActionPressed("zoom_step_in")) ChangeZoom(Mathf.Pow(1.15f, -steps));
             if (mouse.IsActionPressed("zoom_step_out")) ChangeZoom(Mathf.Pow(1.15f, steps));
@@ -115,7 +87,7 @@ public partial class CameraRig : Node3D
     {
         var dt = (float)delta;
         _mouseActiveFor -= delta;
-        if (!_dialogOpen && !PointerReleased)
+        if (!_dialogOpen)
         {
             if (FirstPerson)
             {
@@ -169,7 +141,7 @@ public partial class CameraRig : Node3D
     private void UpdateMouseMode()
     {
         if (DisplayServer.GetName() == "headless") return;
-        Input.MouseMode = FirstPerson && !_dialogOpen && !_pointerReleased
+        Input.MouseMode = FirstPerson && !_dialogOpen
             ? Input.MouseModeEnum.Captured : Input.MouseModeEnum.Visible;
     }
 

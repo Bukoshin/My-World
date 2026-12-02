@@ -5,6 +5,7 @@ namespace World.Core.Sim;
 /// <summary>The starting village of the slice: 24 NPCs west of the bridge, fields and forest on the east bank.</summary>
 public static class ValleySetup
 {
+    public const int FisherId = GameWorld.FirstNpcId + 17;
     public const int StartPlanks = 2;
 
     private static readonly string[] Names =
@@ -18,6 +19,8 @@ public static class ValleySetup
         [(Job.Farmer, 10), (Job.Woodcutter, 3), (Job.Sawyer, 2), (Job.Builder, 2), (Job.Villager, 7)];
 
     public static Point VillageCenter(ValleyGenerator g) => new(g.RiverX(ValleyGenerator.BridgeZ) - 80, ValleyGenerator.BridgeZ);
+
+    public static Point StartingPoint(GameWorld world) => Walkable(world, VillageCenter(world.World.Generator));
 
     /// <summary>Where the fisher lives: on the west bank right next to the bridge, so someone sees what happens there.</summary>
     public static Point FisherHome(ValleyGenerator g) => new(g.BridgeMinX - 3, ValleyGenerator.BridgeZ + 5);
@@ -48,6 +51,7 @@ public static class ValleySetup
                 w.Sim.Npcs.Add(new NpcRecord
                 {
                     Id = id, Name = job == Job.Villager && k == 0 ? "Fischer " + Names[i] : Names[i], Job = job,
+                    People = Peoples.All[i % Peoples.All.Length],
                     X = home.X, Z = home.Z, Home = home, Work = work,
                     Phase = Phase.Rest, Timer = 1 + i * 3, // staggered start
                 });

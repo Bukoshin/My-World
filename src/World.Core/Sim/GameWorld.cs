@@ -22,10 +22,12 @@ public sealed class GameWorld
 
     private readonly Dictionary<BlockPos, (int Structure, ushort Block)> _blueprintIndex = new();
     private readonly List<WorldEvent> _newEvents = new();
+    private readonly HashSet<Point> _treeRoots;
 
     internal GameWorld(VoxelWorld world, SimState sim, Inventories inventories, CommandLog commands, List<WorldEvent> events)
     {
         World = world;
+        _treeRoots = world.Generator.Trees().ToHashSet();
         Sim = sim;
         Inventories = inventories;
         Commands = commands;
@@ -56,6 +58,7 @@ public sealed class GameWorld
 
     /// <summary>Raised after every applied block change (actor, position, old block, new block). The network layer sends deltas from this.</summary>
     public event Action<int, BlockPos, ushort, ushort>? BlockChanged;
+    public event Action<BlockPos, Point, IReadOnlyList<BlockPos>>? TreeFelled;
 
     /// <summary>Events created since the last commit, to be written by it.</summary>
     public IReadOnlyList<WorldEvent> NewEvents => _newEvents;
@@ -66,6 +69,14 @@ public sealed class GameWorld
         var world = new VoxelWorld(new ValleyGenerator(seed));
         var sim = new SimState { RngState = (ulong)seed * 0x9E3779B97F4A7C15ul + 1 };
         var game = new GameWorld(world, sim, new Inventories(), new CommandLog(), new List<WorldEvent>());
+        VillageBuildings.Seed(game);
+        VillageBuildings.SeedFordStation(game);
+        AnimalPen.Seed(game);
+        AnimalPen.SeedShelter(game);
+        CrawlerCave.Seed(game);
+        CrawlerCave.SeedCreature(game);
+        RootStag.Seed(game);
+        Creatures.SeedFieldWildlife(game);
         ValleySetup.Populate(game);
         return game;
     }
@@ -100,14 +111,15 @@ public sealed class GameWorld
 
     public int PlayerHeight(PlayerState player) => player.FeetY ?? StandHeight(new Point(player.X, player.Z));
 
-    public bool TryStepPlayer(int id, Point to)
+    public bool TryStepPlayer(int id, Point to, bool lowProfile = false)
     {
         var player = Player(id) ?? throw new InvalidOperationException($"Unknown player {id}.");
-        if (player.X == to.X && player.Z == to.Z) return true;
         var fromY = PlayerHeight(player);
+        if (player.X == to.X && player.Z == to.Z)
+            return lowProfile || Walkability.CanStandAt(World, to.X, fromY, to.Z);
         var toY = fromY == Walkability.NoGround
             ? StandHeight(to)
-            : Walkability.StepHeight(World, to.X, to.Z, fromY);
+            : Walkability.StepHeight(World, to.X, to.Z, fromY, lowProfile);
         if (toY == Walkability.NoGround) return false;
         (player.X, player.Z, player.FeetY) = (to.X, to.Z, toY);
         return true;
@@ -125,9 +137,97 @@ public sealed class GameWorld
             CommandKind.Mine => TryMine(command.Player, target),
             CommandKind.Place => TryPlace(command.Player, target, command.Block),
             CommandKind.Interact => Creatures.Interact(this, command.Player, command.X),
+            CommandKind.BridgeDayDelivery => DeliverBridgeDay(Player(command.Player)!, command.X),
+            CommandKind.ToggleArmor => ToggleArmor(Player(command.Player)!),
+            CommandKind.UseBandage => UseBandage(Player(command.Player)!),
+            CommandKind.Craft => Craft(command.Player, command.Block),
+            CommandKind.HuntAnimal => Creatures.Hunt(this, command.Player, command.X),
+            CommandKind.HerdAnimal => Creatures.Herd(this, command.Player, command.X),
             CommandKind.LowerGround or CommandKind.RaiseGround or CommandKind.LevelGround => ShapeGround(command, target.Column),
+            CommandKind.LowerArea => ShapeArea(command with { Kind = CommandKind.LowerGround }, target.Column),
+            CommandKind.RaiseArea => ShapeArea(command with { Kind = CommandKind.RaiseGround }, target.Column),
+            CommandKind.LevelArea => ShapeArea(command with { Kind = CommandKind.LevelGround }, target.Column),
             _ => EditError.UnknownCommand,
         };
+    }
+
+    private EditError Craft(int player, ushort output)
+    {
+        var recipe = EditRules.BuildingRecipe(output) ?? (output switch
+        {
+            Block.LeatherVest when Inventories.Count(player, Block.DeerHide) >= 2 => (Input: Block.DeerHide, Used: 2, Made: 1),
+            Block.LeatherVest when Inventories.Count(player, Block.BoarHide) >= 1 => (Input: Block.BoarHide, Used: 1, Made: 1),
+            Block.LeatherVest when Inventories.Count(player, Block.HareFur) >= 3 => (Input: Block.HareFur, Used: 3, Made: 1),
+            Block.LeatherVest => (Input: Block.WolfPelt, Used: 1, Made: 1),
+            Block.Bandage => (Input: Block.Wool, Used: 1, Made: 1),
+            _ => (Input: Block.Air, Used: 0, Made: 0),
+        });
+        if (recipe.Input == Block.Air) return EditError.UnknownRecipe;
+        return Inventories.Craft(player, recipe.Input, recipe.Used, output, recipe.Made)
+            ? EditError.None : EditError.NoItem;
+    }
+
+    private EditError DeliverBridgeDay(PlayerState player, int npcId)
+    {
+        if (npcId != ValleySetup.FisherId || Npc(npcId) is not { } fisher ||
+            fisher.Pos.Chebyshev(new Point(player.X, player.Z)) > 3 ||
+            Math.Abs((long)PlayerHeight(player) - StandHeight(fisher.Pos)) > 2)
+            return EditError.OutOfReach;
+        if (player.BridgeDayCompleted) return EditError.QuestCompleted;
+        if (Inventories.Count(player.Id, Block.Planks) < Village.PlanksPerLog) return EditError.NoItem;
+
+        Inventories.Transfer(player.Id, Stockpile, Block.Planks, Village.PlanksPerLog);
+        Inventories.Add(player.Id, Block.Bandage, 1);
+        player.BridgeDayCompleted = true;
+        return EditError.None;
+    }
+
+    private EditError ToggleArmor(PlayerState player)
+    {
+        if (!player.ArmorEquipped && Inventories.Count(player.Id, Block.LeatherVest) == 0) return EditError.NoItem;
+        player.ArmorEquipped = !player.ArmorEquipped;
+        return EditError.None;
+    }
+
+    private EditError UseBandage(PlayerState player)
+    {
+        if (player.Health >= 100) return EditError.NoInjury;
+        if (player.Health == 0 || Tick < player.NextBandageTick) return EditError.CannotBandage;
+        if (Inventories.Count(player.Id, Block.Bandage) == 0) return EditError.NoItem;
+        Inventories.Add(player.Id, Block.Bandage, -1);
+        player.Health = Math.Min(100, player.Health + 35);
+        player.NextBandageTick = Tick + 6;
+        return EditError.None;
+    }
+
+    private static readonly Point[] BrushNeighbors = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
+
+    private EditError ShapeArea(Command command, Point center)
+    {
+        if (!VoxelWorld.InBounds(center.X, command.Y, center.Z)) return EditError.OutOfWorld;
+        var reference = SurfaceTop(center);
+        var centralEdit = ShapeGround(command, center);
+        if (centralEdit is not (EditError.None or EditError.AlreadyLevel)) return centralEdit;
+
+        var result = centralEdit;
+        foreach (var offset in BrushNeighbors)
+        {
+            var neighbor = new Point(center.X + offset.X, center.Z + offset.Z);
+            if (!VoxelWorld.InBounds(neighbor.X, command.Y, neighbor.Z)) continue;
+            var top = SurfaceTop(neighbor);
+            // Lower ridges and fill depressions without deepening lower shoulders or raising higher ones.
+            if (command.Kind == CommandKind.LowerGround && top.Y < reference.Y ||
+                command.Kind == CommandKind.RaiseGround && top.Y > reference.Y) continue;
+            if (ShapeGround(command, neighbor) == EditError.None) result = EditError.None;
+        }
+        return result;
+    }
+
+    private BlockPos SurfaceTop(Point column)
+    {
+        var top = new BlockPos(column.X, VoxelWorld.SizeY - 1, column.Z);
+        while (top.Y >= 0 && World.GetBlock(top) == Block.Air) top = top with { Y = top.Y - 1 };
+        return top;
     }
 
     private EditError ShapeGround(Command command, Point column)
@@ -137,8 +237,7 @@ public sealed class GameWorld
         if (!EditRules.InReach(feet.X, feet.Y, feet.Z, new BlockPos(column.X, feet.Y, column.Z)))
             return EditError.OutOfReach;
 
-        var top = new BlockPos(column.X, VoxelWorld.SizeY - 1, column.Z);
-        while (top.Y >= 0 && World.GetBlock(top) == Block.Air) top = top with { Y = top.Y - 1 };
+        var top = SurfaceTop(column);
         var surface = World.GetBlock(top);
         if (!EditRules.IsShapeableGround(surface)) return EditError.NoTerrainSurface;
 
@@ -155,13 +254,18 @@ public sealed class GameWorld
         return TryPlace(command.Player, top with { Y = top.Y + 1 }, fill);
     }
 
-    public void Step()
+    public void Step(IReadOnlySet<int>? activePlayers = null)
     {
         Sim.Tick++;
+        CrawlerCave.RecoverPlayers(this, activePlayers);
+        SettlementDefense.Step(this, activePlayers);
         Village.Tick();
         DiscoverDamage();
         Village.Plan();
-        Creatures.Step(this);
+        VillagePopulation.Step(this);
+        Creatures.Step(this, activePlayers);
+        WildlifePopulation.Step(this);
+        LivestockPopulation.Step(this);
     }
 
     // ---- Edits: the only two ways a block changes. ----
@@ -175,8 +279,13 @@ public sealed class GameWorld
         if (!EditRules.InReach(feet.X, feet.Y, feet.Z, p)) return EditError.OutOfReach;
         var exceptPlayer = actor < FirstNpcId ? actor : 0;
         if (AnyActor(a => a.X == p.X && a.Z == p.Z && a.Y - 1 == p.Y, exceptPlayer)) return EditError.Occupied;
+        if (block == Block.Log && (_treeRoots.Contains(p.Column) || Sim.FordGrove.Contains(p.Column)) &&
+            p.Y == World.Generator.SurfaceHeight(p.X, p.Z) + 1 &&
+            Sim.FelledTrees.All(t => t.Trunk != p.Column))
+            return FellTree(actor, feet, p);
+
         World.SetBlock(p.X, p.Y, p.Z, Block.Air);
-        Inventories.Add(actor, block == Block.Brace ? Block.Log : block, 1);
+        Inventories.Add(actor, block is Block.Brace or Block.FallenLog ? Block.Log : block, 1);
         AfterEdit(actor, p, block, Block.Air);
         if (block == Block.Brace || (Block.IsTerrain(block) &&
             World.Generator.SurfaceHeight(p.X, p.Z) - p.Y >= Excavation.MinimumDepth - 1))
@@ -185,16 +294,61 @@ public sealed class GameWorld
         return EditError.None;
     }
 
+    private EditError FellTree(int actor, BlockPos feet, BlockPos root)
+    {
+        var standing = World.Generator.TreeBlocks(root.Column, layered: Sim.FordGrove.Contains(root.Column)).Where(b => World.GetBlock(b.Pos) == b.Block).ToList();
+        var count = standing.Count(b => b.Block == Block.Log);
+        var dx = root.X - feet.X;
+        var dz = root.Z - feet.Z;
+        var preferred = Math.Abs(dx) >= Math.Abs(dz)
+            ? new Point(dx >= 0 ? 1 : -1, 0)
+            : new Point(0, dz >= 0 ? 1 : -1);
+        Point[] directions = [preferred, new(-preferred.Z, preferred.X), new(preferred.Z, -preferred.X), new(-preferred.X, -preferred.Z)];
+        foreach (var direction in directions)
+        {
+            var landing = new List<BlockPos>(count);
+            var lastHeight = root.Y;
+            for (var i = 1; i <= count; i++)
+            {
+                var column = new Point(root.X + direction.X * i, root.Z + direction.Z * i);
+                var height = StandHeight(column);
+                if (height == Walkability.NoGround || Math.Abs(height - lastHeight) > 1 ||
+                    !VoxelWorld.InBounds(column.X, height, column.Z)) break;
+                var p = new BlockPos(column.X, height, column.Z);
+                if (World.GetBlock(p) != Block.Air ||
+                    AnyActor(a => a.Column == column && (a.Y == height || a.Y + 1 == height))) break;
+                landing.Add(p);
+                lastHeight = height;
+            }
+            if (landing.Count != count) continue;
+
+            foreach (var (pos, block) in standing)
+            {
+                World.SetBlock(pos.X, pos.Y, pos.Z, Block.Air);
+                AfterEdit(actor, pos, block, Block.Air);
+            }
+            foreach (var pos in landing)
+            {
+                World.SetBlock(pos.X, pos.Y, pos.Z, Block.FallenLog);
+                AfterEdit(actor, pos, Block.Air, Block.FallenLog);
+            }
+            Sim.FelledTrees.Add(new FelledTree { Trunk = root.Column, Segments = landing });
+            TreeFelled?.Invoke(root, direction, landing);
+            return EditError.None;
+        }
+        return EditError.NoSupport;
+    }
+
     public EditError TryPlace(int actor, BlockPos p, ushort block)
     {
         if (!TryGetFeet(actor, out var feet)) return EditError.UnknownActor;
         if (!VoxelWorld.InBounds(p.X, p.Y, p.Z)) return EditError.OutOfWorld;
         if (!EditRules.IsPlaceable(block)) return EditError.NotPlaceable;
-        var material = block == Block.Brace ? Block.Log : block;
+        var material = EditRules.PlacementMaterial(block);
         if (Inventories.Count(actor, material) <= 0) return EditError.NoItem;
         if (World.GetBlock(p) != Block.Air) return EditError.NotEmpty;
         if (!EditRules.InReach(feet.X, feet.Y, feet.Z, p)) return EditError.OutOfReach;
-        if (block == Block.Brace ? !Excavation.IsAnchored(World, p) : !EditRules.HasSupport(World, p))
+        if (!EditRules.CanSupportPlacement(World, p, block))
             return EditError.NoSupport;
         if (AnyActor(a => a.X == p.X && a.Z == p.Z && (p.Y == a.Y || p.Y == a.Y + 1))) return EditError.Occupied;
         World.SetBlock(p.X, p.Y, p.Z, block);
@@ -230,12 +384,16 @@ public sealed class GameWorld
             var fromY = PlayerHeight(player);
             if (fromY == Walkability.NoGround) continue;
             var settled = Walkability.SettleHeight(World, column.X, column.Z, fromY);
+            if (settled == Walkability.NoGround)
+                settled = Walkability.SettleHeight(World, column.X, column.Z, fromY, lowProfile: true);
             if (settled != Walkability.NoGround) player.FeetY = settled;
         }
     }
 
-    private void AfterEdit(int actor, BlockPos p, ushort before, ushort after)
+    internal void AfterEdit(int actor, BlockPos p, ushort before, ushort after)
     {
+        if (actor > Stockpile && actor < FirstNpcId && after == Block.Air && Block.IsTerrain(before))
+            CrawlerCave.HearExcavation(this, p);
         Nav.UpdateColumn(p.Column);
         foreach (var npc in Sim.Npcs)
         {

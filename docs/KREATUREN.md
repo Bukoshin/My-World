@@ -1,6 +1,6 @@
 # Kreaturen in Unwritten Realms
 
-Dieser Katalog ist eine Inhaltsplanung. Für „Das Tal“ starten wir mit Huhn, Schaf, Reh und Wolf. Grubenkrabbler und der Wurzelhirsch sind spätere erste Kandidaten für Monster und Bosse. Entscheidend ist zunächst, dass wenige Arten einen vollständigen und persistenten Spielablauf tragen.
+Dieser Katalog ist eine Inhaltsplanung. Für „Das Tal“ starten wir mit Huhn, Schaf, Reh und Wolf. Der Grubenkrabbler lebt in der Höhle am Südwesthang. Der Wurzelhirsch von Dornhain ist der erste Boss. Entscheidend ist zunächst, dass wenige Arten einen vollständigen und persistenten Spielablauf tragen.
 
 Weitere 48 Tiere und Regionalvarianten sind in [Tierwelt nach Biomen](BIOME-TIERE.md) nach Wüste, Wald, Taiga, Tundra, Gebirge und Feuchtgebieten geordnet.
 
@@ -26,7 +26,7 @@ Weitere 48 Tiere und Regionalvarianten sind in [Tierwelt nach Biomen](BIOME-TIER
 |---|---|---|
 | Maus | Wald und Scheunen, versteckt sich bei Gefahr | Kleiner Begleiter, Beute für Räuber |
 | Hase | Wiesen und Hecken, flieht im Zickzack | Spurenlesen, behutsame Aufzucht |
-| Reh | Waldrand, äst in der Dämmerung und flieht früh | Jagd, Vertrauen aus Distanz |
+| Reh | Waldrand, äst in der Dämmerung und flieht früh | Im Tal wächst durch Stillstehen in 5–7 Metern Entfernung das Vertrauen. Voll vertraute Rehe bleiben im Revier und dulden die Nähe des vertrauten Spielers. |
 | Wildschwein | Dichtes Unterholz, verteidigt Frischlinge | Jagd, Wegbereiter zur Haltung |
 | Fuchs | Waldrand, jagt Mäuse und prüft ungesicherte Ställe | Wildbeobachtung, Schutz der Höfe |
 | Wolf | Wald und Gebirge, hält im Rudel Abstand zu Feuer | Herdenschutz als Gegenaufgabe, Bindung über Vertrauen |
@@ -41,7 +41,7 @@ Weitere 48 Tiere und Regionalvarianten sind in [Tierwelt nach Biomen](BIOME-TIER
 
 | Kreatur | Lebensraum und Verhalten | Annäherung ohne Kampf |
 |---|---|---|
-| Grubenkrabbler | Minen, folgt Erschütterungen; weicht vor hellem Licht zurück | Ruhige Bewegung und Futter |
+| Grubenkrabbler | Höhle am Südwesthang, folgt Grabgeräuschen und meidet direkte Tageslichtschächte | Vier Hühnereier mit Pausen, wenn er im Dunkeln und ruhig ist |
 | Moorlicht | Moor, lockt Reisende von trockenen Pfaden weg | Ritual an einem sicheren Ufer |
 | Geröllwühler | Geröllhalden, gräbt Gänge und rollt sich bei Gefahr ein | Mineralien anbieten, Rückzug erlauben |
 | Dornläufer | Dickicht, verteidigt sein Nest und warnt mit raschelnden Dornen | Abstand halten und Jungen versorgen |
@@ -54,7 +54,7 @@ Weitere 48 Tiere und Regionalvarianten sind in [Tierwelt nach Biomen](BIOME-TIER
 
 | Boss | Ort und Begegnung | Bindung oder Abkommen |
 |---|---|---|
-| Wurzelhirsch von Dornhain | Uralter Wald. Geweih und Wurzeln verändern Wege; nach Angriffen entstehen sichere Zeitfenster. | Äsungsplätze wiederherstellen und das Revier respektieren |
+| Wurzelhirsch von Dornhain | Östlicher Waldrand. Angekündigte Stampfer treffen später ein größeres Gebiet. Nach Angriffen entstehen sichere Zeitfenster. | Äsungsplätze wiederherstellen und das Revier respektieren |
 | Glutwurm unter der Esse | Vulkanische Höhlen. Wärmezonen und abkühlende Steinflächen bestimmen sichere Wege. | Brutkammer sichern und durch ein Ritual Vertrauen aufbauen |
 | Schieferkoloss | Verlassener Tagebau. Trittfolgen kündigen Steinschlag an; Deckung und Ausweichwege wechseln. | Verschütteten Quelllauf öffnen und über den Zugang verhandeln |
 | Tiefensängerin der Salzkluft | Überflutete Kaverne. Echorufe kündigen Strömungswechsel an und geben Hinweise auf sichere Nischen. | Auf ihren Gesang antworten und einen freiwilligen Pakt schließen |

@@ -5,9 +5,18 @@ public enum CommandKind
     Mine = 0,
     Place = 1,
     Interact = 2, // X is the creature ID.
+    HerdAnimal = 3, // X is the creature ID.
+    HuntAnimal = 4, // X is the creature ID.
+    Craft = 5, // Block is the requested recipe output.
+    UseBandage = 6,
+    ToggleArmor = 7,
+    BridgeDayDelivery = 8, // X is the fisher's NPC ID.
     LowerGround = 10,
     RaiseGround = 11,
     LevelGround = 12,
+    LowerArea = 13,
+    RaiseArea = 14,
+    LevelArea = 15,
 }
 
 /// <summary>A player edit or interaction. Ids increase per player; the network client keeps unacked commands and resends them.</summary>

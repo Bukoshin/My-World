@@ -62,6 +62,235 @@ public class CreatureTests
     }
 
     [Fact]
+    public void DeerTrust_SynchronizesAndContinuesAfterRestart()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var alex = f.Join(1, "Alex");
+        var bea = f.Join(2, "Bea");
+        var w = f.Server.World;
+        var deer = First(w, Species.Deer);
+        var start = AnimalPen.Home(w);
+        (deer.X, deer.Z, deer.Home) = (start.X, start.Z, start);
+        var p = w.Player(1)!;
+        (p.X, p.Z, p.FeetY) = (start.X + 6, start.Z, null);
+
+        for (var i = 0; i < Creatures.DeerTrustInterval * 2; i++) w.Step(new HashSet<int> { 1, 2 });
+        Assert.Equal(50, deer.Bond);
+        Assert.Null(deer.Owner);
+        f.Run(until: () => alex.Creatures.GetValueOrDefault(deer.Id).Bond == 50 &&
+            bea.Creatures.GetValueOrDefault(deer.Id).Bond == 50);
+        f.Store.Commit(w);
+
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        w = f.Server.World;
+        deer = w.Sim.Creatures.Single(c => c.Id == deer.Id);
+        Assert.Equal(50, deer.Bond);
+        Assert.Null(deer.Owner);
+        for (var i = 0; i < Creatures.DeerTrustInterval * 2; i++) w.Step(new HashSet<int> { 1, 2 });
+        Assert.Equal(1, deer.Owner);
+        Assert.Equal(Creatures.MaxBond, deer.Bond);
+        var owner = w.Player(1)!;
+        (owner.X, owner.Z, owner.FeetY) = (deer.X, deer.Z, null);
+        w.Step();
+        Assert.Equal(0, deer.Fleeing);
+    }
+
+    [Fact]
+    public void DeerTrust_DoesNotAccumulateForAnOfflineVisitor()
+    {
+        var w = NewWorld();
+        var deer = First(w, Species.Deer);
+        var at = AnimalPen.Home(w);
+        (deer.X, deer.Z, deer.Home) = (at.X, at.Z, at);
+        w.AddPlayer(1, "Alex", new Point(at.X + 6, at.Z));
+        w.Step(new HashSet<int> { 1 });
+        Assert.Equal(1, deer.TrustSteps);
+        w.Step(new HashSet<int>());
+        Assert.Equal(0, deer.TrustSteps);
+        Assert.Equal(0, deer.Bond);
+    }
+
+    [Fact]
+    public void WolfTrust_LetsOwnerApproachAndLead()
+    {
+        var w = NewWorld();
+        var wolf = First(w, Species.Wolf);
+        var home = AnimalPen.Home(w);
+        (wolf.X, wolf.Z, wolf.Home, wolf.Timer) = (home.X, home.Z, home, Creatures.WolfHungerSteps);
+        var p = w.AddPlayer(1, "Alex", home with { X = home.X + 7 });
+        for (var i = 0; i < 4 * Creatures.DeerTrustInterval; i++) w.Step();
+        Assert.Equal(1, wolf.Owner);
+        Assert.Equal(100, wolf.Bond);
+
+        (p.X, p.Z, p.FeetY) = (wolf.X, wolf.Z, null);
+        Assert.True(w.Apply(new Command(1, 1, CommandKind.HerdAnimal, wolf.Id, 0, 0)).Applied);
+        Assert.True(wolf.Following);
+        var start = wolf.Pos;
+        p.Z -= 3;
+        w.Step();
+        Assert.NotEqual(start, wolf.Pos);
+        Assert.True(w.Apply(new Command(1, 2, CommandKind.HerdAnimal, wolf.Id, 0, 0)).Applied);
+        Assert.False(wolf.Following);
+
+        var sheep = First(w, Species.Sheep);
+        (sheep.X, sheep.Z, sheep.Home) = (wolf.X, wolf.Z, wolf.Pos);
+        (p.X, p.Z) = (home.X + 30, home.Z);
+        for (var i = 0; i < 3; i++) w.Step();
+        Assert.Contains(sheep, w.Sim.Creatures);
+    }
+
+    [Fact]
+    public void LivestockBirthNeedsIntactFenceWalkableGroundAndRoom()
+    {
+        var w = NewWorld();
+        var home = AnimalPen.Home(w);
+        var hens = w.Sim.Creatures.Where(c => c.Species == Species.Chicken).ToArray();
+        foreach (var hen in hens)
+        {
+            (hen.X, hen.Z, hen.Home) = (home.X, home.Z, home);
+            hen.Owner = 1;
+            hen.PenResident = true;
+        }
+
+        var edge = new Point(home.X - 1, home.Z - 4);
+        var fenceY = w.World.Generator.SurfaceHeight(edge.X, edge.Z) + 2;
+        w.World.SetBlock(edge.X, fenceY, edge.Z, Block.Air);
+        w.Sim.Tick = LivestockPopulation.BirthInterval;
+        LivestockPopulation.Step(w);
+        Assert.Equal(4, w.Sim.Creatures.Count(c => c.Species == Species.Chicken));
+
+        w.World.SetBlock(edge.X, fenceY, edge.Z, Block.Planks);
+        var ground = w.StandHeight(home);
+        w.World.SetBlock(home.X, ground, home.Z, Block.Log);
+        w.Nav.UpdateColumn(home);
+        w.Sim.Tick += LivestockPopulation.BirthInterval;
+        LivestockPopulation.Step(w);
+        Assert.Equal(4, w.Sim.Creatures.Count(c => c.Species == Species.Chicken));
+
+        w.World.SetBlock(home.X, ground, home.Z, Block.Air);
+        w.Nav.UpdateColumn(home);
+        for (var i = 0; i < 6; i++)
+        {
+            w.Sim.Tick += LivestockPopulation.BirthInterval;
+            LivestockPopulation.Step(w);
+        }
+        Assert.Equal(8, w.Sim.Creatures.Count(c => c.Species == Species.Chicken));
+    }
+
+    [Fact]
+    public void LivestockOffspringKeepsItsOwnerAndMaturesAfterReload()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var viewer = f.Join(1, "Alex");
+        var guest = f.Join(2, "Bea");
+        var w = f.Server.World;
+        var home = AnimalPen.Home(w);
+        var hens = w.Sim.Creatures.Where(c => c.Species == Species.Chicken).Take(2).ToArray();
+        foreach (var hen in hens)
+        {
+            (hen.X, hen.Z, hen.Home) = (home.X, home.Z, home);
+            hen.Owner = 1;
+            hen.PenResident = true;
+        }
+        hens[1].Owner = 2;
+        w.Sim.Tick = LivestockPopulation.BirthInterval;
+        LivestockPopulation.Step(w);
+        Assert.DoesNotContain(w.Sim.Creatures, c => c.IsJuvenile(w.Tick));
+
+        hens[1].Owner = 1;
+        w.Sim.Tick += LivestockPopulation.BirthInterval;
+        LivestockPopulation.Step(w);
+        var chick = Assert.Single(w.Sim.Creatures, c => c.Species == Species.Chicken && c.IsJuvenile(w.Tick));
+        Assert.Equal(1, chick.Owner);
+        Assert.True(chick.PenResident);
+        f.Run(until: () => viewer.Creatures.GetValueOrDefault(chick.Id).Juvenile &&
+            guest.Creatures.GetValueOrDefault(chick.Id).Juvenile);
+        Assert.Equal(viewer.Creatures[chick.Id], guest.Creatures[chick.Id]);
+        chick.Timer = Creatures.ProduceEvery - 1;
+        w.Step();
+        Assert.Equal(0, chick.Produce);
+        f.Store.Commit(w);
+
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        w = f.Server.World;
+        var saved = w.Sim.Creatures.Single(c => c.Id == chick.Id);
+        Assert.True(saved.IsJuvenile(w.Tick));
+        w.Sim.Tick = saved.BornTick + LivestockPopulation.MaturityAge - 1;
+        w.Step();
+        Assert.False(saved.IsJuvenile(w.Tick));
+        Assert.Equal(1, saved.Produce);
+    }
+
+    [Fact]
+    public void Wildlife_ReproducesInPairsAndExtinctionSurvivesReload()
+    {
+        using var dir = new TempDir();
+        using var store = new SqliteWorldStore(dir.Db);
+        var w = store.LoadOrCreate(42);
+        var site = ValleySetup.StartingPoint(w);
+        var p = w.AddPlayer(1, "Alex", site);
+        foreach (var wolf in w.Sim.Creatures.Where(c => c.Species == Species.Wolf))
+            (wolf.X, wolf.Z, wolf.Home) = (site.X, site.Z, site);
+        w.Sim.Tick = WildlifePopulation.BirthInterval;
+        WildlifePopulation.Step(w);
+        Assert.Equal(3, w.Sim.Creatures.Count(c => c.Species == Species.Wolf));
+
+        var command = 0;
+        foreach (var wolf in w.Sim.Creatures.Where(c => c.Species == Species.Wolf).ToArray())
+        {
+            for (var hit = 0; hit < 3; hit++)
+            {
+                var strike = new Command(1, ++command, CommandKind.HuntAnimal, wolf.Id, 0, 0);
+                p.FeetY = w.StandHeight(site);
+                Assert.True(w.Apply(strike).Applied);
+                Assert.True(w.Apply(strike).Duplicate);
+                w.Sim.Tick += 2;
+            }
+        }
+        Assert.Equal(3, w.Inventories.Count(1, Block.WolfPelt));
+        store.Commit(w);
+        var restored = store.LoadOrCreate(42);
+        restored.Sim.Tick = 2 * WildlifePopulation.BirthInterval;
+        WildlifePopulation.Step(restored);
+        Assert.DoesNotContain(restored.Sim.Creatures, c => c.Species == Species.Wolf);
+    }
+
+    [Fact]
+    public void Wildlife_AJuvenileCannotRepopulateWithOneAdult()
+    {
+        var w = NewWorld();
+        var deer = w.Sim.Creatures.Where(c => c.Species == Species.Deer).ToArray();
+        w.Sim.Creatures.Remove(deer[2]);
+        (deer[1].X, deer[1].Z) = (deer[0].X, deer[0].Z);
+        deer[1].BornTick = 1;
+        w.Sim.Tick = WildlifePopulation.BirthInterval;
+        WildlifePopulation.Step(w);
+        Assert.Equal(2, w.Sim.Creatures.Count(c => c.Species == Species.Deer));
+        w.Sim.Tick += WildlifePopulation.BirthInterval;
+        WildlifePopulation.Step(w);
+        Assert.Equal(3, w.Sim.Creatures.Count(c => c.Species == Species.Deer));
+    }
+
+    [Fact]
+    public void WildBoarWarnsAndChargesAfterBeingHit()
+    {
+        var w = NewWorld();
+        var boar = First(w, Species.Boar);
+        var p = w.AddPlayer(1, "Alex", boar.Pos);
+        var hit = new Command(1, 1, CommandKind.HuntAnimal, boar.Id, 0, 0);
+        Assert.True(w.Apply(hit).Applied);
+        Assert.Equal(CrawlerMood.Windup, boar.Mood);
+        for (var i = 0; i < 4; i++) w.Step();
+        Assert.Equal(80, p.Health);
+        Assert.Equal(CrawlerMood.Recovering, boar.Mood);
+        Assert.True(w.Apply(hit with { Id = 2 }).Applied);
+        w.Step();
+        w.Step();
+        Assert.True(w.Apply(hit with { Id = 3 }).Applied);
+        Assert.Equal(1, w.Inventories.Count(1, Block.BoarHide));
+    }
+
+    [Fact]
     public void HungryWolf_CatchesASheep_AndTheSheepIsGone()
     {
         var w = NewWorld();
@@ -167,7 +396,7 @@ public class CreatureTests
             var hen = w.Sim.Creatures.Single(c => c.Id == henId);
             Assert.Equal(1, hen.Owner);
             Assert.Equal(Creatures.ClaimBond, hen.Bond);
-            Assert.Equal(13, w.Sim.Creatures.Count);
+            Assert.Equal(20, w.Sim.Creatures.Count);
             for (var t = 0; t < 100; t++) w.Step();
             Assert.Equal(hashAfter, StateCodec.Hash(w));
         }
@@ -207,10 +436,293 @@ public class CreatureTests
         var id = alex.Interact(hen.Id);
         f.Run(until: () => alex.Acks.ContainsKey(id) && bea.Creatures.TryGetValue(hen.Id, out var b) && b.Owner == 1);
         Assert.True(alex.Acks[id].Flags.HasFlag(AckFlags.Applied));
-        f.Run(until: () => alex.Inventory.GetValueOrDefault(Block.Egg) == 2);
+        f.Run(until: () => alex.Inventory.GetValueOrDefault(Block.Egg) == 2 && alex.Creatures[hen.Id].Owner == 1);
         Assert.Equal(new CreatureView(Species.Chicken, hen.X, hen.Z, 1, Creatures.ClaimBond, 0), bea.Creatures[hen.Id]);
         Assert.Equal(alex.Creatures[hen.Id], bea.Creatures[hen.Id]);
         Assert.Equal(0, bea.Inventory.GetValueOrDefault(Block.Egg));
+    }
+
+    [Fact]
+    public void Herding_UsesTheEntranceAndPersistsAcrossLanRestart()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var alex = f.Join(1, "Alex");
+        var bea = f.Join(2, "Bea");
+        var w = f.Server.World;
+        Assert.True(AnimalPen.IsIntact(w));
+        var home = AnimalPen.Home(w);
+        var start = new Point(home.X - 3, home.Z - 5);
+        var hen = First(w, Species.Chicken);
+        var player = w.Player(1)!;
+        (hen.X, hen.Z) = (start.X, start.Z);
+        (player.X, player.Z, player.FeetY) = (start.X, start.Z, null);
+
+        var claim = alex.Interact(hen.Id);
+        f.Run(until: () => alex.Acks.ContainsKey(claim));
+        Assert.True(alex.Acks[claim].Flags.HasFlag(AckFlags.Applied));
+        (w.Player(2)!.X, w.Player(2)!.Z, w.Player(2)!.FeetY) = (start.X, start.Z, null);
+        var denied = bea.Herd(hen.Id);
+        f.Run(until: () => bea.Acks.ContainsKey(denied));
+        Assert.Equal(EditError.NotYours, bea.Acks[denied].Error);
+
+        var follow = alex.Herd(hen.Id);
+        f.Run(until: () => alex.Acks.ContainsKey(follow) && bea.Creatures[hen.Id].Following);
+        Assert.True(alex.Acks[follow].Flags.HasFlag(AckFlags.Applied));
+        (player.X, player.Z) = (home.X, home.Z);
+        for (var i = 0; i < 12; i++) w.Step();
+        Assert.True(AnimalPen.Contains(w, hen.Pos));
+        Assert.True(hen.Pos.Chebyshev(home) <= Creatures.InteractReach);
+
+        var settle = alex.Herd(hen.Id);
+        f.Run(until: () => alex.Acks.ContainsKey(settle) && bea.Creatures[hen.Id].PenResident);
+        Assert.True(alex.Acks[settle].Flags.HasFlag(AckFlags.Applied));
+        Assert.False(bea.Creatures[hen.Id].Following);
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        var saved = f.Server.World.Sim.Creatures.Single(c => c.Id == hen.Id);
+        Assert.True(AnimalPen.IsIntact(f.Server.World));
+        Assert.True(saved.PenResident);
+        Assert.Equal(home, saved.Home);
+    }
+
+    [Fact]
+    public void Crawler_WarnsBeforeStrikingAndCanBeDefeatedAfterDodging()
+    {
+        var w = NewWorld();
+        var crawler = First(w, Species.Crawler);
+        var at = crawler.Pos;
+        var p = w.AddPlayer(1, "Alex", at);
+        var y = CrawlerCave.FloorHeight(w.World.Generator);
+        p.FeetY = y;
+        var attack = new Command(1, 1, CommandKind.HuntAnimal, crawler.Id, 0, 0);
+
+        Assert.True(w.Apply(attack).Applied);
+        Assert.Equal(CrawlerMood.Windup, crawler.Mood);
+        Assert.Equal(EditError.HuntCooldown, w.Apply(attack with { Id = 2 }).Error);
+        p.X += 2;
+        for (var i = 0; i < 4; i++) w.Step();
+        Assert.Equal(100, p.Health);
+        Assert.Equal(CrawlerMood.Recovering, crawler.Mood);
+        p.X = at.X;
+        Assert.True(w.Apply(attack with { Id = 3 }).Applied);
+        for (var i = 0; i < 10; i++) w.Step();
+        Assert.Equal(75, p.Health);
+        Assert.True(w.Apply(attack with { Id = 4 }).Applied);
+        for (var i = 0; i < 2; i++) w.Step();
+        var final = attack with { Id = 5 };
+        Assert.True(w.Apply(final).Applied);
+        Assert.True(w.Apply(final).Duplicate);
+        Assert.DoesNotContain(crawler, w.Sim.Creatures);
+        Assert.Equal(1, w.Inventories.Count(1, Block.CrawlerShell));
+    }
+
+    [Fact]
+    public void Crawler_FeedingConsumesOneEggPerAcceptedOfferAndPersistsTrust()
+    {
+        using var dir = new TempDir();
+        int id;
+        using (var store = new SqliteWorldStore(dir.Db))
+        {
+            var w = store.LoadOrCreate(42);
+            var c = First(w, Species.Crawler);
+            id = c.Id;
+            var p = w.AddPlayer(1, "Alex", c.Pos);
+            var other = w.AddPlayer(2, "Bea", c.Pos);
+            var y = CrawlerCave.FloorHeight(w.World.Generator);
+            var offer = new Command(1, 2, CommandKind.Interact, id, 0, 0);
+            Assert.Equal(EditError.OutOfReach, w.Apply(offer with { Id = 1 }).Error);
+            p.FeetY = other.FeetY = y;
+            Assert.Equal(EditError.NoItem, w.Apply(offer).Error);
+            w.Inventories.Add(1, Block.Egg, 4);
+            w.Inventories.Add(2, Block.Egg, 1);
+            c.Timer = 1;
+            Assert.Equal(EditError.CreatureAgitated, w.Apply(offer with { Id = 3 }).Error);
+            c.Timer = 0;
+
+            offer = offer with { Id = 4 };
+            Assert.True(w.Apply(offer).Applied);
+            Assert.True(w.Apply(offer).Duplicate);
+            Assert.Equal(EditError.FeedingCooldown, w.Apply(offer with { Id = 5 }).Error);
+            Assert.Equal(EditError.NotYours, w.Apply(offer with { Player = 2, Id = 1 }).Error);
+            Assert.Equal(3, w.Inventories.Count(1, Block.Egg));
+            Assert.Equal(1, w.Inventories.Count(2, Block.Egg));
+            store.Commit(w);
+        }
+        using var restored = new SqliteWorldStore(dir.Db);
+        var loaded = restored.LoadOrCreate(42);
+        var crawler = First(loaded, Species.Crawler);
+        Assert.Equal(25, crawler.Bond);
+        Assert.Equal(EditError.FeedingCooldown, loaded.Apply(new Command(1, 6, CommandKind.Interact, id, 0, 0)).Error);
+        for (var offerId = 7; offerId <= 9; offerId++)
+        {
+            for (var i = 0; i < CrawlerCave.FeedingInterval; i++) loaded.Step();
+            Assert.True(loaded.Apply(new Command(1, offerId, CommandKind.Interact, id, 0, 0)).Applied);
+        }
+        Assert.Equal(1, crawler.Owner);
+        Assert.Equal(100, crawler.Bond);
+        Assert.Equal(0, loaded.Inventories.Count(1, Block.Egg));
+        Assert.Equal(EditError.AlreadyBonded, loaded.Apply(new Command(1, 10, CommandKind.Interact, id, 0, 0)).Error);
+    }
+
+    [Fact]
+    public void Crawler_FollowsExcavationNoiseAndAvoidsDaylight()
+    {
+        var w = NewWorld();
+        var crawler = First(w, Species.Crawler);
+        var start = crawler.Pos;
+        var y = CrawlerCave.FloorHeight(w.World.Generator);
+        var p = w.AddPlayer(1, "Alex", start with { X = start.X + 2 });
+        p.FeetY = y;
+        var wall = new BlockPos(start.X + 4, y, start.Z);
+        Assert.True(w.Apply(new Command(1, 1, CommandKind.Mine, wall.X, wall.Y, wall.Z)).Applied);
+        w.Step();
+        Assert.Equal(CrawlerMood.Investigating, crawler.Mood);
+        Assert.Equal(start.X + 1, crawler.X);
+        var lit = crawler.Pos;
+        for (var blockY = y + 2; blockY < VoxelWorld.SizeY; blockY++)
+            w.World.SetBlock(lit.X, blockY, lit.Z, Block.Air);
+        w.Step();
+        Assert.Equal(CrawlerMood.AvoidingLight, crawler.Mood);
+        Assert.NotEqual(lit, crawler.Pos);
+        Assert.True(Walkability.CanStandAt(w.World, crawler.X, y, crawler.Z));
+    }
+
+    [Fact]
+    public void Crawler_LanClientsSeeUndergroundHeightAndOneInstanceAfterRestart()
+    {
+        using var f = new NetFixture(stepEvery: 1_000_000);
+        var a = f.Join(1, "Alex");
+        var b = f.Join(2, "Bea");
+        var w = f.Server.World;
+        var crawler = First(w, Species.Crawler);
+        var y = CrawlerCave.FloorHeight(w.World.Generator);
+        foreach (var p in w.Sim.Players)
+            (p.X, p.Z, p.FeetY) = (crawler.X, crawler.Z, y);
+        f.Run(until: () => a.Creatures.ContainsKey(crawler.Id) && b.Creatures.ContainsKey(crawler.Id));
+        Assert.Equal((short)y, a.Creatures[crawler.Id].FeetY);
+        Assert.Equal(a.Creatures[crawler.Id], b.Creatures[crawler.Id]);
+        f.Store.Commit(w);
+        f.CrashAndRestart(stepEvery: 1_000_000);
+        Assert.Equal(crawler.Id, Assert.Single(f.Server.World.Sim.Creatures, c => c.Species == Species.Crawler).Id);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(42)]
+    [InlineData(2026)]
+    public void CrawlerCave_RampCanBeWalkedInBothDirections(int seed)
+    {
+        var w = GameWorld.CreateNew(seed);
+        Assert.True(w.Sim.CrawlerCaveBuilt);
+        var at = CrawlerCave.Entrance(w.World.Generator);
+        var heights = new List<int> { w.StandHeight(at with { Z = at.Z - 1 }) };
+        for (var z = at.Z; z < at.Z + 12; z++)
+        {
+            var height = Walkability.StepHeight(w.World, at.X, z, heights[^1]);
+            Assert.NotEqual(Walkability.NoGround, height);
+            heights.Add(height);
+        }
+        Assert.Equal(8, heights[0] - heights[^1]);
+        Assert.True(Block.IsTerrain(w.World.GetBlock(at.X, heights[^1] + 3, at.Z + 11)));
+        for (var i = heights.Count - 2; i >= 0; i--)
+            Assert.Equal(heights[i], Walkability.StepHeight(w.World, at.X, at.Z + i - 1, heights[i + 1]));
+    }
+
+    [Fact]
+    public void CrawlerCave_OldSavePreservesEditedEntrance()
+    {
+        using var dir = new TempDir();
+        var generator = new ValleyGenerator(42);
+        var entrance = CrawlerCave.Entrance(generator);
+        var y = generator.SurfaceHeight(entrance.X, entrance.Z);
+        using (var store = new SqliteWorldStore(dir.Db))
+        {
+            var old = store.LoadOrCreate(42);
+            var terrain = new VoxelWorld(generator);
+            for (var x = entrance.X - 3; x <= entrance.X + 3; x++)
+            for (var z = entrance.Z; z < entrance.Z + 15; z++)
+            for (var height = y - 10; height <= y + 3; height++)
+                old.World.SetBlock(x, height, z, terrain.GetBlock(x, height, z));
+            old.Sim.CrawlerCaveChecked = false;
+            old.Sim.CrawlerCaveBuilt = false;
+            old.World.SetBlock(entrance.X, y, entrance.Z, Block.Planks);
+            store.Commit(old);
+        }
+
+        using var saved = new SqliteWorldStore(dir.Db);
+        var world = saved.LoadOrCreate(42);
+        Assert.True(world.Sim.CrawlerCaveChecked);
+        Assert.False(world.Sim.CrawlerCaveBuilt);
+        Assert.Equal(Block.Planks, world.World.GetBlock(entrance.X, y, entrance.Z));
+    }
+
+    [Fact]
+    public void PennedSheep_RetreatsUnderTheRoof()
+    {
+        var w = NewWorld();
+        var center = AnimalPen.ShelterCenter(w);
+        var floor = w.World.Generator.SurfaceHeight(center.X, center.Z) + 1;
+        Assert.Equal(floor, w.StandHeight(center));
+        var roof = Enumerable.Range(floor + 2, 8)
+            .First(y => w.World.GetBlock(center.X, y, center.Z) == Block.Thatch);
+        var home = AnimalPen.Home(w);
+        var sheep = First(w, Species.Sheep);
+        var wolf = First(w, Species.Wolf);
+        (sheep.X, sheep.Z, sheep.Home, sheep.PenResident) = (home.X, home.Z, home, true);
+        (wolf.X, wolf.Z, wolf.Home) = (home.X, home.Z, home);
+        for (var i = 0; i < 8; i++) w.Step();
+        Assert.Equal(center, sheep.Pos);
+
+        w.World.SetBlock(center.X, roof, center.Z, Block.Air);
+        Assert.False(AnimalPen.SeekShelter(w, sheep));
+    }
+
+    [Fact]
+    public void OldPen_PreservesAnEditedShelterSiteAcrossReload()
+    {
+        using var dir = new TempDir();
+        var center = AnimalPen.ShelterCenter(NewWorld());
+        var floor = 0;
+        using (var store = new SqliteWorldStore(dir.Db))
+        {
+            var w = store.LoadOrCreate(42);
+            floor = w.StandHeight(center);
+            for (var x = center.X - 2; x <= center.X + 2; x++)
+            for (var z = center.Z - 1; z <= center.Z + 1; z++)
+            for (var y = w.World.Generator.SurfaceHeight(x, z) + 1; y < VoxelWorld.SizeY; y++)
+                if (w.World.GetBlock(x, y, z) is Block.Thatch or Block.Log)
+                    w.World.SetBlock(x, y, z, Block.Air);
+            w.World.SetBlock(center.X, floor, center.Z, Block.Stone);
+            w.Sim.AnimalShelterChecked = false;
+            store.Commit(w);
+        }
+        using var saved = new SqliteWorldStore(dir.Db);
+        var restored = saved.LoadOrCreate(42);
+        Assert.True(restored.Sim.AnimalShelterChecked);
+        Assert.Equal(Block.Stone, restored.World.GetBlock(center.X, floor, center.Z));
+        Assert.All(Enumerable.Range(floor, 8),
+            y => Assert.NotEqual(Block.Thatch, restored.World.GetBlock(center.X, y, center.Z)));
+    }
+
+    [Fact]
+    public void Pen_ProtectsLivestockUntilFenceIsDamaged()
+    {
+        var w = NewWorld();
+        Assert.True(AnimalPen.IsIntact(w));
+        var at = AnimalPen.Home(w);
+        var sheep = First(w, Species.Sheep);
+        var wolf = First(w, Species.Wolf);
+        w.Sim.Creatures.RemoveAll(c => c != sheep && c != wolf);
+        (sheep.X, sheep.Z, sheep.Home, sheep.Fleeing, sheep.PenResident) = (at.X, at.Z, at, 10, true);
+        (wolf.X, wolf.Z, wolf.Home, wolf.Timer) = (at.X, at.Z, at, Creatures.WolfHungerSteps);
+        w.Step();
+        Assert.Contains(sheep, w.Sim.Creatures);
+
+        var fence = new Point(at.X - 1, at.Z - 4);
+        var surface = w.World.Generator.SurfaceHeight(fence.X, fence.Z);
+        w.World.SetBlock(fence.X, surface + 2, fence.Z, Block.Air);
+        Assert.False(AnimalPen.IsIntact(w));
+        w.Step();
+        Assert.DoesNotContain(sheep, w.Sim.Creatures);
     }
 
     /// <summary>A player in a tunnel five blocks under the surface, directly below an animal's column.</summary>

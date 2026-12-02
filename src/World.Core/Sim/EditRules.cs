@@ -5,8 +5,8 @@ namespace World.Core.Sim;
 public enum EditError
 {
     None, UnknownActor, OutOfWorld, NotMineable, NotPlaceable, OutOfReach, NotEmpty, NoSupport, NoItem, Occupied,
-    NoCreature = 10, Wild = 11, NotYours = 12,
-    NoTerrainSurface = 20, AlreadyLevel = 21, UnknownCommand = 22,
+    NoCreature = 10, Wild = 11, NotYours = 12, CreatureAgitated = 13, FeedingCooldown = 14, AlreadyBonded = 15, ProtectedAnimal = 16, HuntCooldown = 17, UnknownRecipe = 18, NoInjury = 19,
+    NoTerrainSurface = 20, AlreadyLevel = 21, UnknownCommand = 22, CannotBandage = 23, QuestCompleted = 24,
 }
 
 /// <summary>
@@ -18,7 +18,7 @@ public static class EditRules
     public const int ReachHorizontal = 8;
     public const int ReachVertical = 6;
 
-    public static bool IsPlaceable(ushort b) => b is Block.Stone or Block.Dirt or Block.Grass or Block.Sand or Block.Log or Block.Planks or Block.Gravel or Block.Brace;
+    public static bool IsPlaceable(ushort b) => b is Block.Stone or Block.Dirt or Block.Grass or Block.Sand or Block.Log or Block.Planks or Block.Gravel or Block.Brace or Block.Thatch or Block.HalfTimber or Block.RailX or Block.RailZ;
 
     public static bool IsShapeableGround(ushort b) => b is Block.Dirt or Block.Grass or Block.Sand or Block.Gravel;
 
@@ -32,7 +32,20 @@ public static class EditRules
     }
 
     /// <summary>A new block must touch a solid block face (no floating blocks).</summary>
-    public static bool HasSupport(VoxelWorld world, BlockPos p) =>
+    public static (ushort Input, int Used, int Made)? BuildingRecipe(ushort output) => output switch
+    {
+        Block.Planks => (Block.Log, 1, Village.PlanksPerLog),
+        Block.HalfTimber or Block.RailX or Block.RailZ => (Block.Planks, 1, 2),
+        Block.Thatch => (Block.Leaves, 2, 1),
+        _ => null,
+    };
+
+    public static ushort PlacementMaterial(ushort block) => block == Block.Brace ? Block.Log : block;
+
+    public static bool CanSupportPlacement(IBlockReader world, BlockPos p, ushort block) =>
+        block == Block.Brace ? Excavation.IsAnchored(world, p) : HasSupport(world, p);
+
+    public static bool HasSupport(IBlockReader world, BlockPos p) =>
         Block.IsSolid(world.GetBlock(p.X + 1, p.Y, p.Z)) || Block.IsSolid(world.GetBlock(p.X - 1, p.Y, p.Z)) ||
         Block.IsSolid(world.GetBlock(p.X, p.Y + 1, p.Z)) || Block.IsSolid(world.GetBlock(p.X, p.Y - 1, p.Z)) ||
         Block.IsSolid(world.GetBlock(p.X, p.Y, p.Z + 1)) || Block.IsSolid(world.GetBlock(p.X, p.Y, p.Z - 1));

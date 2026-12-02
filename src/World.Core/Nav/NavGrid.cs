@@ -8,7 +8,7 @@ public static class Walkability
 
     /// <summary>
     /// Height an actor stands at in this column (one above the top solid block), or <see cref="NoGround"/>.
-    /// Leaves above count as canopy, not as ground: one walks under a tree crown, not on it.
+    /// Leaves and thatch are overhead cover. Navigation checks the headroom below them.
     /// Water or a tree trunk on top makes the column unwalkable. Two air blocks of headroom are required.
     /// </summary>
     public static int StandHeight(IBlockReader world, int x, int z)
@@ -18,37 +18,40 @@ public static class Walkability
         {
             var b = world.GetBlock(x, y, z);
             if (b == Block.Air) { air++; continue; }
-            if (b == Block.Leaves) { air = 0; continue; }
-            if (b is Block.Water or Block.Log or Block.Brace) return NoGround;
+            if (b is Block.Leaves or Block.Thatch) { air = 0; continue; }
+            if (b is Block.Water or Block.Log or Block.Brace or Block.FallenLog || Block.IsHalfTimber(b)) return NoGround;
             return air >= 2 ? y + 1 : NoGround;
         }
         return NoGround;
     }
 
-    public static bool CanStandAt(IBlockReader world, int x, int y, int z) =>
+    public static bool CanStandAt(IBlockReader world, int x, int y, int z, bool lowProfile = false) =>
         y > 0 && VoxelWorld.InBounds(x, y + 1, z) &&
         IsFloor(world.GetBlock(x, y - 1, z)) &&
-        world.GetBlock(x, y, z) == Block.Air && world.GetBlock(x, y + 1, z) == Block.Air;
+        world.GetBlock(x, y, z) == Block.Air && (lowProfile || world.GetBlock(x, y + 1, z) == Block.Air);
 
-    public static int StepHeight(IBlockReader world, int x, int z, int fromY)
+    public static float JumpClearance(IBlockReader world, int x, int y, int z) =>
+        world.GetBlock(x, y + 2, z) == Block.Air ? 0.85f : 0.25f;
+
+    public static int StepHeight(IBlockReader world, int x, int z, int fromY, bool lowProfile = false)
     {
-        if (CanStandAt(world, x, fromY, z)) return fromY;
-        if (CanStandAt(world, x, fromY - 1, z)) return fromY - 1;
-        return CanStandAt(world, x, fromY + 1, z) ? fromY + 1 : NoGround;
+        if (CanStandAt(world, x, fromY, z, lowProfile)) return fromY;
+        if (CanStandAt(world, x, fromY - 1, z, lowProfile)) return fromY - 1;
+        return CanStandAt(world, x, fromY + 1, z, lowProfile) ? fromY + 1 : NoGround;
     }
 
-    public static int SettleHeight(IBlockReader world, int x, int z, int fromY)
+    public static int SettleHeight(IBlockReader world, int x, int z, int fromY, bool lowProfile = false)
     {
-        if (CanStandAt(world, x, fromY + 1, z)) return fromY + 1;
+        if (CanStandAt(world, x, fromY + 1, z, lowProfile)) return fromY + 1;
         for (var y = fromY; y > 0; y--)
         {
-            if (CanStandAt(world, x, y, z)) return y;
+            if (CanStandAt(world, x, y, z, lowProfile)) return y;
             if (world.GetBlock(x, y, z) is not Block.Air) break;
         }
         return NoGround;
     }
 
-    private static bool IsFloor(ushort block) => Block.IsSolid(block) && block is not (Block.Log or Block.Brace);
+    private static bool IsFloor(ushort block) => Block.IsSolid(block) && !Block.IsHalfTimber(block) && block is not (Block.Log or Block.Brace or Block.FallenLog or Block.Thatch);
 }
 
 /// <summary>

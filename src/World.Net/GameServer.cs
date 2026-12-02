@@ -32,15 +32,19 @@ public sealed class GameServer : IDisposable
     private readonly Dictionary<int, Motion> _motion = new();           // by player id, survives reconnects
     private readonly List<(Client Client, Command Cmd)> _edits = new();
     private readonly List<(BlockPos Pos, ushort Block)> _pendingDeltas = new();
+    private readonly List<(BlockPos Trunk, Point Direction, IReadOnlyList<BlockPos> Landing)> _pendingFalls = new();
     private readonly Dictionary<ChunkPos, (int Version, byte[] Data)> _encoded = new();
     private bool _stepped;
 
-    public GameServer(SqliteWorldStore store, int seed, int port = 0, int stepEvery = 10)
+    public GameServer(SqliteWorldStore store, int seed, int port = 0, int stepEvery = 10, int? returnToVillagePlayer = null)
     {
         _store = store;
         StepEvery = stepEvery;
         World = store.LoadOrCreate(seed);
+        if (returnToVillagePlayer is int id && World.Player(id) != null)
+            World.MovePlayer(id, ValleySetup.StartingPoint(World));
         World.BlockChanged += (_, pos, _, after) => _pendingDeltas.Add((pos, after));
+        World.TreeFelled += (trunk, direction, segments) => _pendingFalls.Add((trunk, direction, segments));
 
         var listener = new EventBasedNetListener();
         listener.ConnectionRequestEvent += OnConnectionRequest;
@@ -72,7 +76,8 @@ public sealed class GameServer : IDisposable
         foreach (var (c, cmd) in _edits) World.Apply(cmd);
         var hadEdits = _edits.Count > 0;
         _edits.Clear();
-        if (++TickCount % StepEvery == 0) { World.Step(); _stepped = true; }
+        AdvanceLeaps(hadEdits);
+        if (++TickCount % StepEvery == 0) { World.Step(_clients.Values.Select(c => c.Player).ToHashSet()); _stepped = true; }
 
         if (hadEdits || _stepped || World.Commands.New.Count > 0 || _pendingDeltas.Count > 0)
         {
@@ -123,6 +128,21 @@ public sealed class GameServer : IDisposable
             }
         _pendingDeltas.Clear();
 
+        foreach (var (trunk, direction, segments) in _pendingFalls)
+        {
+            var chunk = ChunkPos.FromWorld(trunk.X, trunk.Y, trunk.Z);
+            _w.Reset(); _w.Put((byte)Msg.TreeFall); _w.Put(World.Tick);
+            _w.Put((short)trunk.X); _w.Put((short)trunk.Y); _w.Put((short)trunk.Z);
+            _w.Put((sbyte)direction.X); _w.Put((sbyte)direction.Z); _w.Put((byte)segments.Count);
+            foreach (var segment in segments)
+            {
+                _w.Put((short)segment.X); _w.Put((short)segment.Y); _w.Put((short)segment.Z);
+            }
+            foreach (var c in _clients.Values.Where(c => c.Sent.Contains(chunk)))
+                c.Peer.Send(_w, Channels.Of(chunk), DeliveryMethod.ReliableOrdered);
+        }
+        _pendingFalls.Clear();
+
         foreach (var c in _clients.Values.Where(c => dirtyInventories.Contains(c.Player)))
             SendInventory(c);
     }
@@ -156,7 +176,7 @@ public sealed class GameServer : IDisposable
     private void OnConnected(NetPeer peer)
     {
         if (peer.Tag is not (int id, string name, People people, byte look) || _clients.Values.Any(o => o.Player == id)) { peer.Disconnect(); return; }
-        var player = World.Player(id) ?? World.AddPlayer(id, name, ValleySetup.Walkable(World, ValleySetup.VillageCenter(World.World.Generator)), people, look);
+        var player = World.Player(id) ?? World.AddPlayer(id, name, ValleySetup.StartingPoint(World), people, look);
         if (!_motion.TryGetValue(id, out var m)) _motion[id] = m = new Motion { X = player.X + 0.5f, Z = player.Z + 0.5f };
         m.AnchorTick = -1;
         var c = new Client(peer, id);
@@ -181,16 +201,23 @@ public sealed class GameServer : IDisposable
         if (r.AvailableBytes < 1) return false;
         switch ((Msg)r.GetByte())
         {
-            case Msg.Position when r.AvailableBytes == 8:
+            case Msg.Position when r.AvailableBytes == 10:
                 float x = r.GetFloat(), z = r.GetFloat();
                 if (!float.IsFinite(x) || !float.IsFinite(z)) return false;
-                MoveTo(c.Player, x, z);
+                var pose = (PlayerPose)r.GetByte();
+                var jump = r.GetByte();
+                if (pose is not (PlayerPose.Standing or PlayerPose.Kneeling or PlayerPose.Sliding)) return false;
+                MoveTo(c.Player, x, z, pose, jump);
+                return true;
+            case Msg.LeapRequest when r.AvailableBytes == 8:
+                StartLeap(c, r.GetFloat(), r.GetFloat());
                 return true;
             case Msg.Edit when r.AvailableBytes == 4 + 1 + 4 + 2 + 4 + 2:
                 var id = r.GetInt();
                 var kind = r.GetByte();
                 if (kind is not ((byte)CommandKind.Mine or (byte)CommandKind.Place
-                    or (byte)CommandKind.Interact or (byte)CommandKind.LowerGround or (byte)CommandKind.RaiseGround or (byte)CommandKind.LevelGround))
+                    or (byte)CommandKind.Interact or (byte)CommandKind.HerdAnimal or (byte)CommandKind.HuntAnimal or (byte)CommandKind.Craft or (byte)CommandKind.UseBandage or (byte)CommandKind.ToggleArmor or (byte)CommandKind.BridgeDayDelivery or (byte)CommandKind.LowerGround or (byte)CommandKind.RaiseGround or (byte)CommandKind.LevelGround
+                    or (byte)CommandKind.LowerArea or (byte)CommandKind.RaiseArea or (byte)CommandKind.LevelArea))
                     return false;
                 _edits.Add((c, new Command(c.Player, id, (CommandKind)kind, r.GetInt(), r.GetShort(), r.GetInt(), r.GetUShort())));
                 return _edits.Count(e => e.Client == c) <= 64; // bounded input queue per tick
@@ -200,7 +227,7 @@ public sealed class GameServer : IDisposable
                 var npc = World.Npc(npcId);
                 var me = World.Player(c.Player)!;
                 if (npc == null || npc.Pos.Chebyshev(new Point(me.X, me.Z)) > 8) return true; // too far away to talk: ignored
-                _w.Reset(); _w.Put((byte)Msg.Answer); _w.Put(npcId); _w.Put(FallbackDialog.Answer(World, npc, question), Protocol.MaxTextLength);
+                _w.Reset(); _w.Put((byte)Msg.Answer); _w.Put(npcId); _w.Put(FallbackDialog.Answer(World, npc, question, c.Player), Protocol.MaxTextLength);
                 c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
                 return true;
             default:
@@ -213,9 +240,10 @@ public sealed class GameServer : IDisposable
     /// measured from where the player stood at the start of this tick; columns without ground
     /// (river, tree trunk) cannot be entered.
     /// </summary>
-    private void MoveTo(int player, float x, float z)
+    private void MoveTo(int player, float x, float z, PlayerPose pose, byte jump)
     {
         var m = _motion[player];
+        if (m.Leap != null) return;
         x = Math.Clamp(x, 0, VoxelWorld.SizeX - 0.01f);
         z = Math.Clamp(z, 0, VoxelWorld.SizeZ - 0.01f);
         if (m.AnchorTick != TickCount)
@@ -227,8 +255,60 @@ public sealed class GameServer : IDisposable
         float dx = x - m.AnchorX, dz = z - m.AnchorZ, d = MathF.Sqrt(dx * dx + dz * dz);
         if (d > maxStep) { x = m.AnchorX + dx / d * maxStep; z = m.AnchorZ + dz / d * maxStep; PositionsClamped++; }
         var column = new Point((int)MathF.Floor(x), (int)MathF.Floor(z));
-        if (!World.TryStepPlayer(player, column)) { PositionsClamped++; return; }
-        (m.X, m.Z) = (x, z);
+        if (!World.TryStepPlayer(player, column, lowProfile: pose != PlayerPose.Standing)) { PositionsClamped++; return; }
+        (m.X, m.Z, m.Pose, m.JumpCm) = (x, z, pose, pose == PlayerPose.Standing ? jump : (byte)0);
+    }
+
+    private void StartLeap(Client c, float dx, float dz)
+    {
+        var m = _motion[c.Player];
+        if (m.Leap != null) return;
+        var player = World.Player(c.Player)!;
+        var leap = m.Pose == PlayerPose.Standing
+            ? Leap.Find(World.World, m.X, World.PlayerHeight(player), m.Z, dx, dz)
+            : null;
+        _w.Reset(); _w.Put((byte)Msg.LeapStart); _w.Put(leap.HasValue);
+        if (leap is { } plan)
+        {
+            m.Leap = plan;
+            m.LeapStarted = TickCount;
+            m.AirY = plan.Y;
+            _w.Put(plan.X); _w.Put((short)plan.Y); _w.Put(plan.Z);
+            _w.Put(plan.EndX); _w.Put((short)plan.EndY); _w.Put(plan.EndZ);
+        }
+        c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+    }
+
+    private void AdvanceLeaps(bool worldChanged)
+    {
+        foreach (var c in _clients.Values)
+        {
+            var m = _motion[c.Player];
+            if (m.Leap is not { } leap) continue;
+            var t = (TickCount - m.LeapStarted) / (TickHz * Leap.Duration);
+            var blocked = worldChanged && !leap.IsClear(World.World);
+            if (t < 1f && !blocked)
+            {
+                (m.X, m.AirY, m.Z) = leap.Sample(t);
+                continue;
+            }
+
+            var target = new Point((int)leap.EndX, (int)leap.EndZ);
+            if (!blocked && Walkability.CanStandAt(World.World, target.X, leap.EndY, target.Z))
+            {
+                var player = World.Player(c.Player)!;
+                (player.X, player.Z, player.FeetY) = (target.X, target.Z, leap.EndY);
+                (m.X, m.Z) = (leap.EndX, leap.EndZ);
+            }
+            else (m.X, m.Z) = (leap.X, leap.Z);
+
+            m.Leap = null;
+            m.JumpCm = 0;
+            m.AnchorTick = -1;
+            var y = World.PlayerHeight(World.Player(c.Player)!);
+            _w.Reset(); _w.Put((byte)Msg.LeapEnd); _w.Put(m.X); _w.Put((short)y); _w.Put(m.Z);
+            c.Peer.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+        }
     }
 
     // ---- World data. ----
@@ -274,7 +354,7 @@ public sealed class GameServer : IDisposable
         var players = _clients.Values.Where(o => o != c).Select(o => o.Player).ToList();
         var npcs = World.Sim.Npcs.Where(n => n.Pos.Chebyshev(here) <= EntityRadius).ToList();
 
-        var unnamed = npcs.Where(n => c.Named.Add(n.Id)).Select(n => (n.Id, Job: (byte)n.Job, n.Name, People: People.Human, Look: (byte)0)) // NPC peoples come later
+        var unnamed = npcs.Where(n => c.Named.Add(n.Id)).Select(n => (n.Id, Job: (byte)n.Job, n.Name, People: Peoples.OfResident(n), Look: (byte)((n.Id - GameWorld.FirstNpcId) % Peoples.Looks)))
             .Concat(players.Where(id => c.Named.Add(id)).Select(id => World.Player(id)!)
                 .Select(p => (p.Id, Job: Protocol.PlayerJob, p.Name, p.People, p.Look))).ToList();
         if (unnamed.Count > 0)
@@ -286,16 +366,45 @@ public sealed class GameServer : IDisposable
 
         _w.Reset(); _w.Put((byte)Msg.Entities); _w.Put(World.Tick);
         _w.Put((byte)players.Count);
-        foreach (var id in players) { var m = _motion[id]; _w.Put(id); _w.Put(m.X); _w.Put(m.Z); _w.Put((short)World.PlayerHeight(World.Player(id)!)); }
+        foreach (var id in players)
+        {
+            var m = _motion[id];
+            var p = World.Player(id)!;
+            var y = m.Leap != null ? (int)MathF.Floor(m.AirY) : World.PlayerHeight(p);
+            _w.Put(id); _w.Put(m.X); _w.Put(m.Z); _w.Put((short)y);
+            _w.Put((byte)m.Pose);
+            var clearance = m.JumpCm == 0 ? 0 : (int)MathF.Round(100 * Walkability.JumpClearance(World.World, p.X, y, p.Z));
+            _w.Put(m.Leap != null ? (byte)MathF.Round((m.AirY - y) * 100f) : (byte)Math.Min(m.JumpCm, clearance));
+        }
         _w.Put((ushort)npcs.Count);
-        foreach (var n in npcs) { _w.Put(n.Id); _w.Put((short)n.X); _w.Put((short)n.Z); }
+        foreach (var n in npcs) { _w.Put(n.Id); _w.Put((short)n.X); _w.Put((short)n.Z); _w.Put(n.IsChild(World.Tick)); }
         var animals = World.Sim.Creatures.Where(a => a.Pos.Chebyshev(here) <= EntityRadius).ToList();
         _w.Put((ushort)animals.Count);
         foreach (var a in animals)
         {
             _w.Put(a.Id); _w.Put((byte)a.Species); _w.Put((short)a.X); _w.Put((short)a.Z);
             _w.Put(a.Owner ?? 0); _w.Put((byte)a.Bond); _w.Put((byte)a.Produce);
+            _w.Put(a.Following); _w.Put(a.PenResident);
+            _w.Put((short)(a.Species == Species.Crawler ? CrawlerCave.FloorHeight(World.World.Generator) : 0));
+            _w.Put((byte)a.Mood);
+            _w.Put(a.IsJuvenile(World.Tick));
         }
+        _w.Put((ushort)World.Sim.Npcs.Count);
+        _w.Put((ushort)World.Sim.Households.Count);
+        _w.Put((ushort)World.Sim.Households.Count(h => h.Home != null));
+        _w.Put((ushort)World.Sim.StoredFood);
+        _w.Put((byte)SettlementGrowth.Rank(World));
+        _w.Put((ushort)SettlementGrowth.FoodCapacity(World));
+        _w.Put((byte)World.Sim.LastRaidStatus);
+        _w.Put((byte)me.Health);
+        _w.Put(me.ArmorEquipped);
+        _w.Put(SettlementGrowth.HasWatchpost(World));
+        var progress = TalProgress.Read(World);
+        _w.Put(progress.BridgeIntact);
+        _w.Put((byte)progress.Crawler);
+        _w.Put((byte)progress.RootStag);
+        _w.Put((short)(World.Sim.FordStation?.X ?? -1));
+        _w.Put((short)(World.Sim.FordStation?.Z ?? -1));
         c.Peer.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 
@@ -330,5 +439,10 @@ public sealed class GameServer : IDisposable
         public float X, Z, AnchorX, AnchorZ;
         public long AnchorTick = -1;
         public int AllowedTicks;
+        public PlayerPose Pose;
+        public byte JumpCm;
+        public Leap? Leap;
+        public float AirY;
+        public long LeapStarted;
     }
 }

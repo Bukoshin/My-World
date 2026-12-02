@@ -1,6 +1,7 @@
 using LiteNetLib;
 using LiteNetLib.Utils;
 using World.Core.Sim;
+using World.Core.Nav;
 using World.Core.Voxel;
 
 namespace World.Net;
@@ -56,8 +57,14 @@ public sealed class ClientSession : IBlockReader, IDisposable
     public long BytesReceived => _net.Statistics.BytesReceived;
 
     public Dictionary<ChunkPos, ushort[]> Chunks { get; } = new();
-    public Dictionary<int, (float X, float Z, short FeetY)> Players { get; } = new();
-    public Dictionary<int, (int X, int Z)> Npcs { get; } = new();
+    public Dictionary<int, (float X, float Z, short FeetY, PlayerPose Pose, byte JumpCm)> Players { get; } = new();
+    public Point? FordStation { get; private set; }
+    public TalProgress Progress { get; private set; }
+    public bool WatchpostActive { get; private set; }
+    public bool ArmorEquipped { get; private set; }
+    public int Health { get; private set; } = 100;
+    public (int Residents, int Families, int Homes, int Food, SettlementRank Rank, int Capacity, RaidStatus Raid) Settlement { get; private set; }
+    public Dictionary<int, (int X, int Z, bool Child)> Npcs { get; } = new();
     public Dictionary<int, (Job Job, string Name)> Names { get; } = new();
     /// <summary>Animals in view, by creature id (own id space, separate from players and NPCs).</summary>
     public Dictionary<int, CreatureView> Creatures { get; } = new();
@@ -73,8 +80,12 @@ public sealed class ClientSession : IBlockReader, IDisposable
     /// <summary>Raised when the server unloads a chunk (out of view) or the view is reset.</summary>
     public event Action<ChunkPos>? ChunkRemoved;
 
+    /// <summary>Committed cue for the visual fall. The settled wood comes from normal chunk data.</summary>
+    public event Action<TreeFallView>? TreeFell;
+
     public void Connect()
     {
+        LastDisconnect = null;
         var hello = new NetDataWriter();
         hello.Put(Protocol.Key, 64);
         hello.Put(PlayerId);
@@ -103,12 +114,22 @@ public sealed class ClientSession : IBlockReader, IDisposable
     public ushort GetBlock(int x, int y, int z) =>
         Chunks.TryGetValue(ChunkPos.FromWorld(x, y, z), out var b) ? b[Protocol.Index(x, y, z)] : Block.Air;
 
+    public event Action<Leap?>? LeapStarted;
+    public event Action<float, int, float>? LeapEnded;
+
+    public void RequestLeap(float x, float z)
+    {
+        if (!Connected) return;
+        _w.Reset(); _w.Put((byte)Msg.LeapRequest); _w.Put(x); _w.Put(z);
+        _server!.Send(_w, Channels.Control, DeliveryMethod.ReliableOrdered);
+    }
+
     /// <summary>Sends the local position (the server limits speed and may keep the old one).</summary>
-    public void Move(float x, float z)
+    public void Move(float x, float z, PlayerPose pose = PlayerPose.Standing, byte jumpCm = 0)
     {
         (X, Z) = (x, z);
         if (!Connected) return;
-        _w.Reset(); _w.Put((byte)Msg.Position); _w.Put(x); _w.Put(z);
+        _w.Reset(); _w.Put((byte)Msg.Position); _w.Put(x); _w.Put(z); _w.Put((byte)pose); _w.Put(jumpCm);
         _server!.Send(_w, Channels.Control, DeliveryMethod.Sequenced);
     }
 
@@ -122,6 +143,18 @@ public sealed class ClientSession : IBlockReader, IDisposable
     }
 
     /// <summary>Claim an ownerless farm animal or collect from an own one; journaled like an edit.</summary>
+    public int DeliverBridgeDay(int fisher) => Edit(CommandKind.BridgeDayDelivery, new BlockPos(fisher, 0, 0));
+
+    public int ToggleArmor() => Edit(CommandKind.ToggleArmor, default);
+
+    public int UseBandage() => Edit(CommandKind.UseBandage, default);
+
+    public int Craft(ushort output) => Edit(CommandKind.Craft, default, output);
+
+    public int Hunt(int creature) => Edit(CommandKind.HuntAnimal, new BlockPos(creature, 0, 0));
+
+    public int Herd(int creature) => Edit(CommandKind.HerdAnimal, new BlockPos(creature, 0, 0));
+
     public int Interact(int creature) => Edit(CommandKind.Interact, new BlockPos(creature, 0, 0));
 
     public void Ask(int npc, string question)
@@ -154,6 +187,15 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 Chunks.Clear(); // the server streams the view again
                 foreach (var c in _unacked.Values) Send(c); // in order, same ids
                 break;
+            case Msg.LeapStart:
+                LeapStarted?.Invoke(r.GetBool()
+                    ? new Leap(r.GetFloat(), r.GetShort(), r.GetFloat(), r.GetFloat(), r.GetShort(), r.GetFloat())
+                    : null);
+                break;
+            case Msg.LeapEnd:
+                (X, FeetY, Z) = (r.GetFloat(), r.GetShort(), r.GetFloat());
+                LeapEnded?.Invoke(X, FeetY, Z);
+                break;
             case Msg.ChunkData:
             {
                 var pos = r.GetChunkPos();
@@ -184,6 +226,17 @@ public sealed class ClientSession : IBlockReader, IDisposable
                 }
                 break;
             }
+            case Msg.TreeFall:
+            {
+                var tick = r.GetLong();
+                var trunk = new BlockPos(r.GetShort(), r.GetShort(), r.GetShort());
+                var direction = new Point(r.GetSByte(), r.GetSByte());
+                var landing = new BlockPos[r.GetByte()];
+                for (var i = 0; i < landing.Length; i++)
+                    landing[i] = new BlockPos(r.GetShort(), r.GetShort(), r.GetShort());
+                TreeFell?.Invoke(new TreeFallView(tick, trunk, direction, landing));
+                break;
+            }
             case Msg.Ack:
             {
                 var id = r.GetInt();
@@ -196,12 +249,20 @@ public sealed class ClientSession : IBlockReader, IDisposable
             {
                 ServerTick = r.GetLong();
                 Players.Clear();
-                for (int i = 0, n = r.GetByte(); i < n; i++) Players[r.GetInt()] = (r.GetFloat(), r.GetFloat(), r.GetShort());
+                for (int i = 0, n = r.GetByte(); i < n; i++) Players[r.GetInt()] = (r.GetFloat(), r.GetFloat(), r.GetShort(), (PlayerPose)r.GetByte(), r.GetByte());
                 Npcs.Clear();
-                for (int i = 0, n = r.GetUShort(); i < n; i++) Npcs[r.GetInt()] = (r.GetShort(), r.GetShort());
+                for (int i = 0, n = r.GetUShort(); i < n; i++) Npcs[r.GetInt()] = (r.GetShort(), r.GetShort(), r.GetBool());
                 Creatures.Clear();
                 for (int i = 0, n = r.GetUShort(); i < n; i++)
-                    Creatures[r.GetInt()] = new CreatureView((Species)r.GetByte(), r.GetShort(), r.GetShort(), r.GetInt(), r.GetByte(), r.GetByte());
+                    Creatures[r.GetInt()] = new CreatureView((Species)r.GetByte(), r.GetShort(), r.GetShort(), r.GetInt(), r.GetByte(), r.GetByte(), r.GetBool(), r.GetBool(), r.GetShort(), (CrawlerMood)r.GetByte(), r.GetBool());
+                Settlement = (r.GetUShort(), r.GetUShort(), r.GetUShort(), r.GetUShort(), (SettlementRank)r.GetByte(), r.GetUShort(), (RaidStatus)r.GetByte());
+                Health = r.GetByte();
+                ArmorEquipped = r.GetBool();
+                WatchpostActive = r.GetBool();
+                Progress = new TalProgress(r.GetBool(), (EncounterState)r.GetByte(), (EncounterState)r.GetByte());
+                var fordX = r.GetShort();
+                var fordZ = r.GetShort();
+                FordStation = fordX >= 0 ? new Point(fordX, fordZ) : null;
                 break;
             }
             case Msg.Names:
@@ -246,4 +307,4 @@ public sealed class ClientSession : IBlockReader, IDisposable
 }
 
 /// <summary>An animal as the server last sent it. Owner 0 means nobody.</summary>
-public readonly record struct CreatureView(Species Species, int X, int Z, int Owner, int Bond, int Produce);
+public readonly record struct CreatureView(Species Species, int X, int Z, int Owner, int Bond, int Produce, bool Following = false, bool PenResident = false, short FeetY = 0, CrawlerMood Mood = CrawlerMood.Resting, bool Juvenile = false);
