@@ -25,3 +25,8 @@
 
 - **Beobachtung:** Eine zweite Claude-Session bearbeitete parallel denselben Worktree; eine Testdatei aenderte sich zwischen Lesen und Testlauf.
 - **Gegenregel:** Vor Commit/Push `ListAgents` und `git status`/Zeitstempel pruefen, Peer-Sessions anschreiben und genau eine Session committen und pushen lassen.
+
+## 2026-12-03 – Auch Referenz-Testsuites binden Netz (R2)
+
+- **Beobachtung:** Der Pflichtbefehl `dotnet test` der R1-Referenz wurde auf dem Host ausgefuehrt, bevor geprueft war, wie die Tests binden. LiteNetLib (`NetManager.Start(port)`) bindet UDP an alle Schnittstellen, auch in den xUnit-NetworkTests. Auf dem Host schlug zudem ein Timing-Test fehl (44/45), isoliert nie.
+- **Gegenregel:** Vor dem ersten Lauf fremder Server- oder Testsuites die Bind-Adressen im Code pruefen (`Start(`, `Bind`, `IPAddress.Any`). Alles mit Netzserver nur ueber `tests/loopback/run.ps1` ausfuehren, auch reine Unit-Test-Projekte.

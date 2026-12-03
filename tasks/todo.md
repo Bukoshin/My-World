@@ -43,6 +43,8 @@ Nicht ausgeführt: Desktop-Export, Gamepad, VR/WebXR, Steam Frame, `crashtest`/L
   - `run.ps1`: clone/checkout/image/r1-build Exit 0; `dotnet test` R1 Exit 0 (45/45); client-unit Exit 0 (4/4); client-integration Exit 0 (1/1); Gesamt Exit 0
   - Wiederholung: 4 von 4 Laeufen gruen
   - Gegenprobe: Integrationstest auf vernetztem Host bricht am Loopback-Schutz ab (Exit 1), kein Serverstart
+  - Unabhaengige Verifikation von `415e3a2` (zweite Session): Build 0, `npm test` 0 (4/4), `diff --check` 0, `run.ps1` frischer Klon 0 (R1 45/45, Client 4/4, Integration 1/1)
+  - Offengelegt: ein frueher R1-`dotnet test` direkt auf dem vernetzten Host (vor der Loopback-Umgebung): Exit 1, 44/45, `Movement_IsSpeedLimited_AndCannotEnterTheRiver` Timeout; isoliert stets gruen. UDP war dabei ca. 1 min an alle Schnittstellen gebunden.
 - [x] Code-Review gegen R1-PROTOKOLL.md, Protocol.cs, ClientSession.cs (Ergebnis in PR #36).
 - [ ] Offen: Laden der Brotli-WASM im Estella-Bundle/Browser ungeprueft; endlose Wiederholung bei dauerhaft abgelehntem Login (1008); Windows-Host-Lauf des Integrationstests bewusst nicht (R1-UDP bindet alle Schnittstellen).
 - [ ] Menschliches Review und R1-Abnahme vor endgueltiger Integration (kein Merge durch Agenten).
