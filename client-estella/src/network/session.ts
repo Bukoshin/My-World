@@ -28,7 +28,7 @@ export class EstellaSession {
     private retryDelay = 250;
     private lastId?: number;
     private readonly pending = new Map<number, Uint8Array<ArrayBuffer>>();
-    private readonly login: Uint8Array;
+    private readonly login: Uint8Array<ArrayBuffer>;
     private readonly decoder: ChunkDecoder;
     private connectionState: ConnectionState = "stopped";
 
@@ -210,7 +210,7 @@ export class EstellaSession {
                     this.npcs.clear();
                     for (const player of message.players) this.players.set(player.id, player);
                     for (const npc of message.npcs) this.npcs.set(npc.id, npc);
-                    if (this.players.has(this.options.player)) this.position = this.players.get(this.options.player)!;
+                    this.position = this.players.get(this.options.player) ?? this.position;
                     break;
                 case 16:
                     for (const item of message.names) this.names.set(item.id, item);

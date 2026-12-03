@@ -9,7 +9,7 @@ export interface Delta extends BlockPosition { block: number }
 const utf8 = new TextEncoder();
 const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
-function stringBytes(value: string, limit: number) {
+function stringBytes(value: string, limit: number): Uint8Array<ArrayBuffer> {
     if (value.length > limit || value !== text.decode(utf8.encode(value))) {
         throw new RangeError("Invalid protocol string");
     }
@@ -27,7 +27,7 @@ function integer(value: number, min: number, max: number) {
 
 const i32 = (value: number) => integer(value, -2147483648, 2147483647);
 
-export function encodeLogin(player: number, name: string) {
+export function encodeLogin(player: number, name: string): Uint8Array<ArrayBuffer> {
     integer(player, 1, 999);
     if (!name.length) throw new RangeError("Missing player name");
     const key = stringBytes("unwritten-realms-slice-1", 64);
@@ -39,7 +39,7 @@ export function encodeLogin(player: number, name: string) {
     return result;
 }
 
-export function encodePosition(x: number, z: number) {
+export function encodePosition(x: number, z: number): Uint8Array<ArrayBuffer> {
     if (!Number.isFinite(Math.fround(x)) || !Number.isFinite(Math.fround(z))) throw new RangeError("Invalid position");
     const view = new DataView(new ArrayBuffer(9));
     view.setUint8(0, 1);
@@ -48,7 +48,7 @@ export function encodePosition(x: number, z: number) {
     return new Uint8Array(view.buffer);
 }
 
-export function encodeEdit(edit: Edit) {
+export function encodeEdit(edit: Edit): Uint8Array<ArrayBuffer> {
     const view = new DataView(new ArrayBuffer(18));
     view.setUint8(0, 2);
     view.setInt32(1, integer(edit.id, 1, 2147483647), true);
@@ -60,7 +60,7 @@ export function encodeEdit(edit: Edit) {
     return new Uint8Array(view.buffer);
 }
 
-export function encodeAsk(npc: number, question: string) {
+export function encodeAsk(npc: number, question: string): Uint8Array<ArrayBuffer> {
     const label = stringBytes(question, 400);
     const result = new Uint8Array(5 + label.length);
     result[0] = 3;

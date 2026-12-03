@@ -62,3 +62,21 @@ bauen und pruefen das Netzwerkmodul. `npm run test:integration` benoetigt Node
 mit nativem WebSocket, die vier R1-Umgebungsvariablen des Orchestrators und den
 Release-Build des gepinnten Servers. R1 bindet UDP an alle Schnittstellen.
 Fuehre den Test in einer Netzumgebung mit ausschliesslich Loopback aus.
+
+Isolierte Loopback-Umgebung (Docker Desktop, Linux-Engine), nach `npm ci` und
+`npm run build`:
+
+```
+.\tests\loopback\run.ps1 -R1Repo <Repo mit dem R1-Commit> -WorkDir <leeres Scratch-Verzeichnis>
+```
+
+Das Skript klont den gepinnten R1-Commit byte-genau in `WorkDir`, baut ihn im
+Container (nur dieser Schritt hat Netz fuer NuGet) und fuehrt danach R1-Tests,
+Client-Unit-Tests und den Integrationstest in einem Container mit
+`--network none` aus (nur `lo`). Es aendert keine Firewall- oder
+Sicherheitseinstellung. Jede Stufe meldet `EXIT <stufe>=<code>`.
+
+Brotli: Unter Node laedt `tests/brotli-node.mjs` dieselbe `pkg.web`-WASM-Glue aus
+der lokalen `.wasm`-Datei, weil Node `file:`-URLs nicht per `fetch` laden kann.
+Im Estella-Build nutzt `createChunkDecoder()` den ESM-Einstieg von `brotli-wasm`;
+das Laden der WASM-Datei im Estella-Bundle ist noch nicht geprueft.

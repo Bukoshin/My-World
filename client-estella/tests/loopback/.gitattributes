@@ -1,0 +1,2 @@
+# in-container.sh runs under /bin/sh in Linux: keep LF regardless of core.autocrlf.
+*.sh text eol=lf

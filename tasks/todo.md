@@ -34,5 +34,15 @@ Nicht ausgeführt: Desktop-Export, Gamepad, VR/WebXR, Steam Frame, `crashtest`/L
 
 - [x] Vertrag, gemeinsame Testvektoren, Protocol.cs und ClientSession.cs am gepinnten R1-Stand geprueft. R2 implementiert WebSocket nur im Estella-Client.
 - [x] TypeScript-Netzwerkschicht mit Chunk-Decoder, Empfangsreihenfolge und Wiederholung offener Edits implementiert.
-- [ ] Pflicht-Builds und vollstaendige Testnachweise erbringen. Fuer Integration den gepinnten Server in einer Umgebung mit ausschliesslich Loopback-Schnittstellen starten.
-- [ ] Claude-Review und R1-Abnahme vor endgueltiger Integration.
+- [x] TS2345 (`session.ts:138`, Login-Paket `Uint8Array<ArrayBufferLike>`) ohne Typecast behoben: Encoder liefern `Uint8Array<ArrayBuffer>`; Non-Null-Assertion entfernt.
+- [x] Brotli unter Node: `brotli-wasm`-ESM-Einstieg laedt WASM per `fetch(file:)`; Tests nutzen `tests/brotli-node.mjs` (gleiche `pkg.web`-Glue, lokale `.wasm`).
+- [x] Isolierte Loopback-Umgebung `client-estella/tests/loopback/` (Docker, `--network none`, nur `lo`); R1 byte-genau geklont, Vektorvergleich unabhaengig von `core.autocrlf`, `*.sh` mit LF.
+- [x] Integrationstest erweitert: zwei Clients, identische Chunks, Reconnect ueber Serverneustart auf denselben Ports mit offenem Edit (Replay genau einmal), Persistenz nach zweitem Neustart, UDP-`netbench`.
+- [x] Pflicht-Builds und Tests (2026-12-03, Windows 11, Node 26.13.1, Docker 29.9.3; Container: .NET SDK 8, Node 24):
+  - `npm run build` Exit 0; `npm test` Exit 0 (4/4)
+  - `run.ps1`: clone/checkout/image/r1-build Exit 0; `dotnet test` R1 Exit 0 (45/45); client-unit Exit 0 (4/4); client-integration Exit 0 (1/1); Gesamt Exit 0
+  - Wiederholung: 4 von 4 Laeufen gruen
+  - Gegenprobe: Integrationstest auf vernetztem Host bricht am Loopback-Schutz ab (Exit 1), kein Serverstart
+- [x] Code-Review gegen R1-PROTOKOLL.md, Protocol.cs, ClientSession.cs (Ergebnis in PR #36).
+- [ ] Offen: Laden der Brotli-WASM im Estella-Bundle/Browser ungeprueft; endlose Wiederholung bei dauerhaft abgelehntem Login (1008); Windows-Host-Lauf des Integrationstests bewusst nicht (R1-UDP bindet alle Schnittstellen).
+- [ ] Menschliches Review und R1-Abnahme vor endgueltiger Integration (kein Merge durch Agenten).

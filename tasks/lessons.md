@@ -10,3 +10,18 @@
 
 - **Beobachtung:** Die Estella-Doku nennt `%LOCALAPPDATA%\Programs\@estellaeditor\…` als MCP-Pfad, 0.122.0 installiert nach `…\Programs\estella-editor\…`; `open_project` heißt dort `root`, nicht `path`; `set_play` erwartet `state: "playing" | "paused" | "stopped"`.
 - **Gegenregel:** Pfade und Argumente aus der installierten Version ablesen (`tools/list`-Schemas, `sdk-types/*.d.ts`, mitgelieferte Vorlagen), nicht aus Webdoku oder Zusammenfassungen übernehmen.
+
+## 2026-12-03 – TS 5.9: `Uint8Array` ist generisch (R2)
+
+- **Beobachtung:** `npm run build` brach mit TS2345 ab: `Uint8Array<ArrayBufferLike>` ist nicht `Uint8Array<ArrayBuffer>` (moeglicher `SharedArrayBuffer`). Ursache war ein Feld `login: Uint8Array` ohne Typargument.
+- **Gegenregel:** Encoder-Rueckgaben und Felder, die an `WebSocket.send` gehen, explizit als `Uint8Array<ArrayBuffer>` typisieren (`new Uint8Array(n)` liefert das bereits). Keine `as`-Casts und keine `!`-Assertions.
+
+## 2026-12-03 – Loopback-Tests: Zeilenenden und Netzisolation (R2)
+
+- **Beobachtung:** Byte-Vergleich von `r1-vectors.json` scheitert, wenn R1 mit `core.autocrlf=true` geklont wird (Blob LF, Arbeitskopie CRLF). Ein mit CRLF ausgechecktes `.sh` laeuft im Linux-Container nicht.
+- **Gegenregel:** Referenzstaende byte-genau klonen (`clone -c core.autocrlf=false`), Textvergleiche zeilenendenneutral, Shell-Skripte per `.gitattributes` auf `eol=lf`. Server, die UDP an alle Schnittstellen binden, nur in `docker run --network none` starten und vorher `lo` als einzige Schnittstelle pruefen.
+
+## 2026-12-03 – Zwei Sessions im selben Worktree (R2)
+
+- **Beobachtung:** Eine zweite Claude-Session bearbeitete parallel denselben Worktree; eine Testdatei aenderte sich zwischen Lesen und Testlauf.
+- **Gegenregel:** Vor Commit/Push `ListAgents` und `git status`/Zeitstempel pruefen, Peer-Sessions anschreiben und genau eine Session committen und pushen lassen.

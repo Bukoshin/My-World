@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { brotliCompressSync } from "node:zlib";
-import { decodeChunk } from "../dist/src/network/chunk.js";
+import { decodeChunk } from "./brotli-node.mjs";
 
 test("Brotli decodes exactly one 65536-byte LE chunk and rejects invalid output", async () => {
     const raw = Buffer.alloc(65536);
