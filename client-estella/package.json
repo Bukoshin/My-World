@@ -2,5 +2,16 @@
   "name": "client-estella",
   "version": "0.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.network.json",
+    "test": "node --test tests/network.test.mjs tests/chunk.test.mjs",
+    "test:integration": "node --test tests/network.integration.mjs"
+  },
+  "dependencies": {
+    "brotli-wasm": "3.0.1"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
 }

@@ -29,3 +29,10 @@ Befunde, Testergebnisse und Entscheidungsvorschlag: [docs/estella/R0-REPORT.md](
 - [ ] Terrain-Layer-Dateien für den Web-Export (Format undokumentiert), Desktop-Template installieren und Desktop-Export prüfen
 
 Nicht ausgeführt: Desktop-Export, Gamepad, VR/WebXR, Steam Frame, `crashtest`/LAN-Messung des Servers, CI für den Estella-Client (verify braucht den Editor).
+
+# R2 Estella-Netzwerkspike (Issue #32)
+
+- [x] Vertrag, gemeinsame Testvektoren, Protocol.cs und ClientSession.cs am gepinnten R1-Stand geprueft. R2 implementiert WebSocket nur im Estella-Client.
+- [x] TypeScript-Netzwerkschicht mit Chunk-Decoder, Empfangsreihenfolge und Wiederholung offener Edits implementiert.
+- [ ] Pflicht-Builds und vollstaendige Testnachweise erbringen. Fuer Integration den gepinnten Server in einer Umgebung mit ausschliesslich Loopback-Schnittstellen starten.
+- [ ] Claude-Review und R1-Abnahme vor endgueltiger Integration.
