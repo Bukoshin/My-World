@@ -1,0 +1,8 @@
+2026-12-04T15:52:24.072983844Z Das Tal: port 7777, world /data/world.db, tick 0. Ctrl+C beendet.
+2026-12-04T15:52:24.078777628Z WebSocket: ws://0.0.0.0:7778/, Browser-Seiten von estella://project und localhost
+2026-12-04T15:52:24.078816379Z Achtung: WebSocket ist im Netz erreichbar. Spieler-Ids werden nicht geprüft (LAN, D-014); nur im eigenen LAN verwenden.
+2026-12-04T15:53:04.393796574Z tick 600: 1 Spieler, Upload 14 kbit/s, Commit 127.9 ms
+2026-12-04T15:53:24.075422600Z tick 1200: 1 Spieler, Upload 26 kbit/s, Commit 46.2 ms
+2026-12-04T17:20:50.976581866Z tick 39600: 1 Spieler, Upload 11 kbit/s, Commit 1585.2 ms
+2026-12-04T17:23:14.076658617Z tick 40200: 1 Spieler, Upload 11 kbit/s, Commit 1372.8 ms
+2026-12-04T17:26:18.211869795Z tick 40800: 2 Spieler, Upload 11 kbit/s, Commit 1837.0 ms

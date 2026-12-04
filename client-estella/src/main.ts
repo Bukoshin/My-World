@@ -6,3 +6,5 @@
 // world state and persistence stay on the .NET server (see docs/estella/R0-REPORT.md);
 // this file only makes sure the gameplay module, and with it those components, loads.
 import 'esengine/gameplay';
+// R2 (issue #32): optional WebSocket link to an R1 server (R1Link on the R1Network entity).
+import './network/link';

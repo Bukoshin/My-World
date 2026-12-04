@@ -1,0 +1,24 @@
+# R2 editor play via MCP attach (editor 0.122.0, allowWrites true), bridge ws://127.0.0.1:17778/
+set_field {"entity": "R1Network", "component": "R1Link", "field": "enabled", "value": true} -> ok
+set_play {"state": "playing"} -> {"playing":true,"ready":true,"worldRevision":4,"paused":false,"error":null,"fps":null,"frameCount":0,"bakes":[],"stage":"running","detail":null}
+step {"frames": 30} -> {"world":"play","frames":30,"dt":0.016666666666666666,"frameCount":35}
+inspect_entity {"entity": "R1Network"} -> {"children":[],"components":{"R1Link":{"enabled":true,"name":"Estella1","player":1,"url":"ws://127.0.0.1:17778/"},"R1Status":{"chunkMessages":0,"chunks":0,"lastError":"","nonAirBlocks":0,"pendingEdits":0,"player":0,"state":"awaiting-welcome","tick":0,"welcomes":0},"SceneOwner":{"persistent":false,"scene":"main"}},"entity":4194313,"name":"R1Network","parent":null}
+step {"frames": 120} -> {"world":"play","frames":120,"dt":0.016666666666666666,"frameCount":175}
+inspect_entity {"entity": "R1Network"} -> {"children":[],"components":{"R1Link":{"enabled":true,"name":"Estella1","player":1,"url":"ws://127.0.0.1:17778/"},"R1Status":{"chunkMessages":0,"chunks":0,"lastError":"","nonAirBlocks":0,"pendingEdits":0,"player":1,"state":"ready","tick":34,"welcomes":1},"SceneOwner":{"persistent":false,"scene":"main"}},"entity":4194313,"name":"R1Network","parent":null}
+get_play_state {} -> {"playing":true,"ready":true,"worldRevision":4,"paused":false,"error":null,"fps":6.7,"frameCount":179,"bakes":[],"stage":"running","detail":null}
+  log 16:52:41 [R2] connecting to ws://127.0.0.1:17778/ as player 1
+  log 16:52:47 [R2] Welcome #1: player 1, lastCommandId 0, tick 34
+  log 16:52:47 [R2] state ready
+get_play_state {} -> {"playing":true,"ready":true,"worldRevision":4,"paused":false,"error":null,"fps":23.9,"frameCount":772,"bakes":[],"stage":"running","detail":null}
+step {"frames": 180} -> {"world":"play","frames":180,"dt":0.016666666666666666,"frameCount":964}
+inspect_entity {"entity": "R1Network"} -> {"children":[],"components":{"R1Link":{"enabled":true,"name":"Estella1","player":1,"url":"ws://127.0.0.1:17778/"},"R1Status":{"chunkMessages":98,"chunks":98,"lastError":"","nonAirBlocks":1581863,"pendingEdits":0,"player":1,"state":"ready","tick":92,"welcomes":1},"SceneOwner":{"persistent":false,"scene":"main"}},"entity":4194313,"name":"R1Network","parent":null}
+step {"frames": 300} -> {"world":"play","frames":300,"dt":0.016666666666666666,"frameCount":1266}
+inspect_entity {"entity": "R1Network"} -> {"children":[],"components":{"R1Link":{"enabled":true,"name":"Estella1","player":1,"url":"ws://127.0.0.1:17778/"},"R1Status":{"chunkMessages":98,"chunks":98,"lastError":"","nonAirBlocks":1581863,"pendingEdits":0,"player":1,"state":"ready","tick":97,"welcomes":1},"SceneOwner":{"persistent":false,"scene":"main"}},"entity":4194313,"name":"R1Network","parent":null}
+  log 16:52:41 [R2] connecting to ws://127.0.0.1:17778/ as player 1
+  log 16:52:47 [R2] Welcome #1: player 1, lastCommandId 0, tick 34
+  log 16:52:47 [R2] state ready
+  log 16:52:48 [R2] chunk 1 (13,0,15): 317 B Brotli -> 31936 solid blocks
+  log 16:52:48 [R2] chunk 50 (15,1,17): 13 B Brotli -> 0 solid blocks
+select {"entity": "R1Network"} -> ok
+step {"frames": 30} -> {"world":"play","frames":30,"dt":0.016666666666666666,"frameCount":1570}
+inspect_entity {"entity": "R1Network"} -> {"children":[],"components":{"R1Link":{"enabled":true,"name":"Estella1","player":1,"url":"ws://127.0.0.1:17778/"},"R1Status":{"chunkMessages":98,"chunks":98,"lastError":"","nonAirBlocks":1581863,"pendingEdits":0,"player":1,"state":"ready","tick":139,"welcomes":1},"SceneOwner":{"persistent":false,"scene":"main"}},"entity":4194313,"name":"R1Network","parent":null}

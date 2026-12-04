@@ -1,0 +1,4 @@
+# R0 acceptance in the running editor via MCP attach, bridge stopped, R1Link.enabled false
+tests/r0-stand.acceptance.json pass - all 6 checks passed (55930 ms)
+tests/r0-walk-block.acceptance.json pass - all 6 checks passed (82633 ms)
+tests/r0-jump.acceptance.json pass - all 6 checks passed (25658 ms)
