@@ -15,5 +15,14 @@
       "colorSpace": "linear",
       "outputTransform": "aces"
     }
+  },
+  "packaging": {
+    "platforms": {
+      "web": {
+        "connect": [
+          "ws://127.0.0.1:17778"
+        ]
+      }
+    }
   }
 }

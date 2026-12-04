@@ -1,0 +1,55 @@
+17:22:48.992 [log.error] Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:PORT/favicon.ico
+17:22:56.773 [console.log] [INFO ] EstellaContext initialized
+17:23:16.922 [console.log] [17:23:16.883] [INFO ] [asset] preloaded 2 asset(s) in 12441ms, up to 2 at a time: mesh 2 (24873ms, slowest 12437ms)
+17:23:16.935 [console.log] [17:23:16.895] [INFO ] [physics] not installed — not declared (features.physics) and scene has no physics components
+17:23:18.382 [console.log] [17:23:18.341] [INFO ] [physics3d] installed (100 units per metre)
+17:23:18.850 [console.info] [R2] connecting to ws://127.0.0.1:17778/ as player 2
+17:23:25.482 [net] Network.webSocketCreated "ws://127.0.0.1:17778/"
+17:23:29.248 [net] Network.webSocketHandshakeResponseReceived 101
+17:23:29.255 [console.info] [ws] open after 8236 ms
+17:23:29.259 [net] Network.webSocketClosed ""
+17:23:29.266 [console.info] [ws] close 1000 'bye' clean=true after 10424 ms
+17:23:29.725 [net] Network.webSocketCreated "ws://127.0.0.1:17778/"
+17:23:32.071 [net] Network.webSocketHandshakeResponseReceived 101
+17:23:32.076 [console.info] [ws] open after 2151 ms
+17:23:41.015 [net] Network.webSocketClosed ""
+17:23:41.029 [console.info] [ws] close 1000 'bye' clean=true after 11239 ms
+17:23:41.554 [net] Network.webSocketCreated "ws://127.0.0.1:17778/"
+17:23:51.571 [net] Network.webSocketFrameError "WebSocket is closed before the connection is established."
+17:23:51.576 [log.warning] WebSocket connection to 'ws://127.0.0.1:17778/' failed: WebSocket is closed before the connection is established. http://127.0.0.1:PORT/scripts.js
+17:23:51.589 [net] Network.webSocketClosed ""
+17:23:51.593 [console.info] [ws] close 1006 '' clean=false after 10359 ms
+17:23:52.594 [net] Network.webSocketCreated "ws://127.0.0.1:17778/"
+17:24:01.406 [net] Network.webSocketHandshakeResponseReceived 101
+17:24:01.409 [console.info] [ws] open after 8813 ms
+17:24:02.760 [net] Network.webSocketClosed ""
+17:24:02.762 [console.info] [ws] close 1000 'bye' clean=true after 10165 ms
+17:24:04.842 [net] Network.webSocketCreated "ws://127.0.0.1:17778/"
+17:24:11.531 [net] Network.webSocketHandshakeResponseReceived 101
+17:24:11.552 [console.info] [ws] open after 6681 ms
+17:24:12.959 [net] frame received #1
+17:24:12.965 [console.info] [ws] message #1
+17:24:12.966 [console.info] [R2] Welcome #1: player 2, lastCommandId 0, tick 4024
+17:24:12.969 [console.info] [R2] state ready
+17:24:14.676 [net] frame received #50
+17:24:14.680 [console.info] [ws] message #50
+17:24:14.841 [net] frame received #100
+17:24:14.843 [console.info] [ws] message #100
+17:24:14.956 [console.info] [R2] chunk 1 (13,0,15): 317 B Brotli -> 31936 solid blocks
+17:24:16.360 [console.info] [R2] chunk 50 (15,1,17): 13 B Brotli -> 0 solid blocks
+17:24:24.112 [net] frame received #150
+17:24:24.115 [console.info] [ws] message #150
+17:24:36.974 [net] frame received #200
+17:24:36.979 [console.info] [ws] message #200
+17:24:48.184 [net] frame received #250
+17:24:48.185 [console.info] [ws] message #250
+17:24:53.059 [net] frame received #300
+17:24:53.065 [console.info] [ws] message #300
+17:25:02.913 [net] frame received #350
+17:25:02.919 [console.info] [ws] message #350
+17:25:08.267 [net] frame received #400
+17:25:08.268 [console.info] [ws] message #400
+17:25:16.583 [net] frame received #450
+17:25:16.584 [console.info] [ws] message #450
+17:25:32.941 [net] frame received #500
+17:25:32.949 [console.info] [ws] message #500

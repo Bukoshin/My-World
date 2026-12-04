@@ -50,3 +50,13 @@
 
 - **Beobachtung:** Ueber Nacht fehlten in der R1-Kopie unter `%TEMP%` Teile von `.git` (Temp-Bereinigung); `estella-bridge.ps1` brach korrekt am HEAD-Check ab.
 - **Gegenregel:** Vor Wiederverwendung eines WorkDirs Integritaet pruefen (HEAD, Build-Ausgabe) oder frisch aufbauen; langlebige Testkopien nicht in `%TEMP%`.
+
+## 2026-12-04 – Estella-MCP: an den laufenden Editor anhaengen (R2)
+
+- **Beobachtung:** Der MCP-Server der Session lief im Modus `--editor` und haette beim naechsten Aufruf einen neuen Editor (ohne Freigabe) gestartet. Der vom Menschen gestartete Editor mit `allowWrites:true` war nur ueber `editor-mcp.mjs --attach` (Instanzdatei `%APPDATA%/@estella/editor/mcp-instances/<pid>.json`) erreichbar.
+- **Gegenregel:** Bei Freigabe pro Prozess erst `/policy` am laufenden Editor pruefen, dann gezielt per `--attach` anbinden; nie einen Aufruf absetzen, der einen Editor startet.
+
+## 2026-12-04 – Netz-Testlaeufe hinterlassen Verbindungen (R2)
+
+- **Beobachtung:** `verify` mit `R1Link.enabled` liess eine unsichtbare Realm mit offener R1-Verbindung zurueck (Spieler 1 dauerhaft belegt, `1 Spieler` im R1-Log). Der Web-Export wurde deshalb mit `login refused` endgueltig abgewiesen. Der Export braucht zudem die erlaubten Server-Origins in den Projekt-Einstellungen (CSP).
+- **Gegenregel:** Nach jedem Netzlauf Serverzustand pruefen (verbundene Spieler, Forwarder-Log mit Zeitstempeln). Netz-Sessions an den Lebenszyklus der Welt binden. Fuer parallele Clients verschiedene Spieler-Ids verwenden. CSP-/Origin-Freigaben eng auf `127.0.0.1:<port>` halten.

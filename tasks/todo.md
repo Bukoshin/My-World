@@ -54,6 +54,13 @@ Nicht ausgeführt: Desktop-Export, Gamepad, VR/WebXR, Steam Frame, `crashtest`/L
   - R0-Szene: Entity `R1Network` mit `R1Link` (aus) und `R1Status`; System `src/network/link.ts` spiegelt die Session.
   - Isolierte Editor-Bruecke `tests/loopback/estella-bridge.ps1`: R1 nur im Docker-Netz `--internal` (keine Default-Route, kein externes DNS), Forwarder veroeffentlicht nur `127.0.0.1:17778`; Origin `estella://project` freigegeben (ohne: 403).
   - Nachweise und Zahlen: PR #36, Abschnitt „Finale Abnahmerunde“.
-- [ ] Offen (Blocker): Laufzeit im echten Estella-Editor (Play mit `R1Link.enabled`), `verify` der R0-Akzeptanztests und `export_game web` nicht ausgefuehrt: der Editor gab dem Agenten nie Schreib-/Play-Werkzeuge (`/policy` blieb `allowWrites:false`), kein Play-Start sichtbar. Statt dessen: gleicher Produktionscode, mit Estellas esbuild gebuendelt, in Chromium gegen R1 ueber die Bruecke.
+- [x] Laufzeit im echten Estella-Editor (2026-12-04, Editor 0.122.0, `allowWrites:true` per `/policy` geprueft, kein neuer Editor-Prozess; eigener MCP-Client im `--attach`-Modus). Nachweise: `docs/estella/r2-final/`.
+  - Bruecke gestartet (`estella-bridge.ps1 -Action start`, WorkDir `.r2-work`): nur `r2-estella-internal`, keine Default-Route, nur `127.0.0.1:17778`.
+  - Play mit `R1Link.enabled` (nur Laufzeit, Szene unveraendert): `R1Status` = `ready`, Welcome 1, Spieler 1, 98 Chunks, 98 Chunk-Nachrichten, 1.581.863 feste Bloecke, `lastError` leer; Forwarder: `Origin: estella://project`.
+  - R0-Akzeptanz `stand`, `walk-block`, `jump`: je 6/6 (vor und nach den Netzlaeufen, `R1Link.enabled` false).
+  - `export_game web` (ohne Debug-Kanal; dafuer `R1Link` kurz an, danach Szene auf Stand zurueck): in Edge 158 Welcome 1 (Spieler 2), `ready`, Brotli-Chunks dekodiert, Frames laufen weiter. Projekt-Einstellung „Allowed server origins“ = `ws://127.0.0.1:17778` (sonst blockiert die CSP des Exports).
+  - Bruecke beendet (`-Action stop`): keine Container, kein Netz, Port frei. `npm test` 10/10.
+- [ ] Offen: Eine verwaiste Editor-Realm (aus dem dritten `verify` mit `R1Link` an) hielt die R1-Verbindung als Spieler 1 offen; R1 lehnt doppelte Spieler-Ids ab (`login refused`), daher Web-Test als Spieler 2. `link.ts` beendet die Session nicht beim Abbau der Welt -> R3: Session an den Welt-Lebenszyklus binden.
+- [ ] Offen: Web-Export unter Last (headless Edge): erste Verbindungen scheitern, weil der Login nicht innerhalb von R1s 5-s-Handshake-Frist bzw. das Welcome nicht innerhalb der 10-s-Client-Frist ankommt; der Client verbindet sich mit Backoff erneut (Erfolg nach 5 Versuchen). Fristen fuer langsame Geraete in R3/R4 pruefen.
 - [ ] Offen: Windows-Host-Lauf des Integrationstests bewusst nicht (R1-UDP bindet alle Schnittstellen).
 - [ ] Menschliches Review und R1-Abnahme vor endgueltiger Integration (kein Merge durch Agenten).
