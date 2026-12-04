@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/embed-brotli-wasm.mjs",
     "build": "tsc -p tsconfig.network.json",
     "test": "node --test tests/network.test.mjs tests/chunk.test.mjs",
     "test:integration": "node --test tests/network.integration.mjs"

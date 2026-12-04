@@ -46,5 +46,14 @@ Nicht ausgeführt: Desktop-Export, Gamepad, VR/WebXR, Steam Frame, `crashtest`/L
   - Unabhaengige Verifikation von `415e3a2` (zweite Session): Build 0, `npm test` 0 (4/4), `diff --check` 0, `run.ps1` frischer Klon 0 (R1 45/45, Client 4/4, Integration 1/1)
   - Offengelegt: ein frueher R1-`dotnet test` direkt auf dem vernetzten Host (vor der Loopback-Umgebung): Exit 1, 44/45, `Movement_IsSpeedLimited_AndCannotEnterTheRiver` Timeout; isoliert stets gruen. UDP war dabei ca. 1 min an alle Schnittstellen gebunden.
 - [x] Code-Review gegen R1-PROTOKOLL.md, Protocol.cs, ClientSession.cs (Ergebnis in PR #36).
-- [ ] Offen: Laden der Brotli-WASM im Estella-Bundle/Browser ungeprueft; endlose Wiederholung bei dauerhaft abgelehntem Login (1008); Windows-Host-Lauf des Integrationstests bewusst nicht (R1-UDP bindet alle Schnittstellen).
+- [x] Finale Abnahmerunde (2026-12-03/04, Claude Code):
+  - Brotli-WASM im Estella-Bundle: Estellas eigenes Skript-Bundle (`.esengine/cache/scripts.mjs`, esbuild 0.27.7) holte die `.wasm` per `new URL(..., import.meta.url)`; in Chromium (Edge 158) 404 -> `CompileError`, 0 Chunks, dazu 35 Reconnects in 15 s. Behoben: `postinstall` erzeugt `src/network/brotli-wasm.generated.ts` (Glue + WASM-Bytes, nicht versioniert, SHA-256-Test gegen das Paket); Ladefehler -> Zustand `failed` statt Reconnect-Sturm.
+  - Login-Fehler: 1003, 1009, 1008 `disconnected` und `login refused` vor dem ersten Welcome endgueltig (`failed`, `failure`); nach einem Welcome bis zu 5 Ablehnungen in Folge (alte Verbindung evtl. noch online). `start()` nach `failed` erlaubt.
+  - Backoff: `stop()`/`start()` setzen ihn auf 250 ms zurueck.
+  - Docker-Basisimages per Index-Digest gepinnt.
+  - R0-Szene: Entity `R1Network` mit `R1Link` (aus) und `R1Status`; System `src/network/link.ts` spiegelt die Session.
+  - Isolierte Editor-Bruecke `tests/loopback/estella-bridge.ps1`: R1 nur im Docker-Netz `--internal` (keine Default-Route, kein externes DNS), Forwarder veroeffentlicht nur `127.0.0.1:17778`; Origin `estella://project` freigegeben (ohne: 403).
+  - Nachweise und Zahlen: PR #36, Abschnitt „Finale Abnahmerunde“.
+- [ ] Offen (Blocker): Laufzeit im echten Estella-Editor (Play mit `R1Link.enabled`), `verify` der R0-Akzeptanztests und `export_game web` nicht ausgefuehrt: der Editor gab dem Agenten nie Schreib-/Play-Werkzeuge (`/policy` blieb `allowWrites:false`), kein Play-Start sichtbar. Statt dessen: gleicher Produktionscode, mit Estellas esbuild gebuendelt, in Chromium gegen R1 ueber die Bruecke.
+- [ ] Offen: Windows-Host-Lauf des Integrationstests bewusst nicht (R1-UDP bindet alle Schnittstellen).
 - [ ] Menschliches Review und R1-Abnahme vor endgueltiger Integration (kein Merge durch Agenten).

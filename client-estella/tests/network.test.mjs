@@ -132,3 +132,130 @@ test("serializes chunk decode, replays pending edits in order and resets on Welc
     await until(() => session.state === "retrying");
     assert.match(session.lastError, /Truncated/);
 });
+
+// Retry timing under node:test mock timers: each retry is a synchronous socketFactory call from a timer.
+function timedSession(t) {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const sockets = [];
+    const session = new EstellaSession({
+        url: "ws://localhost:7778/",
+        player: 7,
+        name: "Vec",
+        socketFactory: () => {
+            const socket = new FakeSocket();
+            sockets.push(socket);
+            return socket;
+        },
+        decodeChunk: async () => new Uint16Array(32768),
+    });
+    t.after(() => session.stop());
+    const flush = async () => { for (let i = 0; i < 5; i++) await setImmediate(); };
+    const welcomeOn = async socket => {
+        socket.onopen();
+        socket.receive(welcome);
+        await flush();
+        assert.equal(session.state, "ready");
+    };
+    const close = (socket, code, reason = "") => socket.onclose({ code, reason });
+    return { session, sockets, welcomeOn, close };
+}
+
+test("a refused first login and protocol violations are permanent, transient closes retry", async t => {
+    const { session, sockets, welcomeOn, close } = timedSession(t);
+    session.start();
+    sockets[0].onopen();
+    close(sockets[0], 1008, "login refused");
+    assert.equal(session.state, "failed");
+    assert.deepEqual(session.failure, { code: 1008, reason: "login refused" });
+    t.mock.timers.tick(60000);
+    assert.equal(sockets.length, 1, "no retry after a permanent failure");
+
+    session.start();
+    assert.equal(sockets.length, 2, "start() after failed connects again");
+    assert.equal(session.failure, undefined);
+    await welcomeOn(sockets[1]);
+    for (const [code, reason, permanent] of [
+        [1006, "", false], [1008, "too slow", false], [1008, "login expected", false], [1000, "bye", false],
+        [1003, "binary only", true], [1009, "message too big", true], [1008, "disconnected", true],
+    ]) {
+        const socket = sockets.at(-1);
+        close(socket, code, reason);
+        assert.equal(session.state, permanent ? "failed" : "retrying", code + " " + reason);
+        if (permanent) session.start();
+        else t.mock.timers.tick(250);
+        assert.notEqual(sockets.at(-1), socket);
+        await welcomeOn(sockets.at(-1));
+    }
+});
+
+test("after a Welcome, login refusals are retried a bounded number of times", async t => {
+    const { session, sockets, welcomeOn, close } = timedSession(t);
+    session.start();
+    await welcomeOn(sockets[0]);
+    close(sockets[0], 1006);
+    // The server may still count the old connection as online: four refusals retry, a Welcome resets.
+    for (const delay of [250, 500, 1000, 2000]) {
+        t.mock.timers.tick(delay);
+        sockets.at(-1).onopen();
+        close(sockets.at(-1), 1008, "login refused");
+        assert.equal(session.state, "retrying");
+    }
+    t.mock.timers.tick(4000);
+    await welcomeOn(sockets.at(-1));
+    close(sockets.at(-1), 1006);
+    for (const delay of [250, 500, 1000, 2000, 4000]) {
+        t.mock.timers.tick(delay);
+        sockets.at(-1).onopen();
+        close(sockets.at(-1), 1008, "login refused");
+    }
+    assert.equal(session.state, "failed", "the fifth refusal in a row is permanent");
+    assert.equal(session.lastError, "login refused");
+    const count = sockets.length;
+    t.mock.timers.tick(60000);
+    assert.equal(sockets.length, count);
+});
+
+test("stop() and start() reset the reconnect backoff", async t => {
+    const { session, sockets, close } = timedSession(t);
+    session.start();
+    for (const delay of [250, 500, 1000, 2000]) {
+        close(sockets.at(-1), 1006);
+        t.mock.timers.tick(delay);
+    }
+    close(sockets.at(-1), 1006);
+    t.mock.timers.tick(3999);
+    const grown = sockets.length;
+    session.stop();
+    assert.equal(session.state, "stopped");
+    t.mock.timers.tick(60000);
+    assert.equal(sockets.length, grown, "stop() cancels the pending retry");
+
+    session.start();
+    close(sockets.at(-1), 1006);
+    t.mock.timers.tick(249);
+    assert.equal(sockets.length, grown + 1);
+    t.mock.timers.tick(1);
+    assert.equal(sockets.length, grown + 2, "first retry after stop/start is 250 ms again");
+});
+
+test("a Brotli WASM that cannot load fails the session instead of reconnecting on every Welcome", async t => {
+    const { BrotliUnavailableError } = await import("../dist/src/network/chunk.js");
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const sockets = [];
+    const session = new EstellaSession({
+        url: "ws://localhost:7778/", player: 7, name: "Vec",
+        socketFactory: () => { const socket = new FakeSocket(); sockets.push(socket); return socket; },
+        decodeChunk: async () => { throw new BrotliUnavailableError(new Error("404")); },
+    });
+    t.after(() => session.stop());
+    session.start();
+    sockets[0].onopen();
+    sockets[0].receive(welcome);
+    sockets[0].receive(chunk);
+    for (let i = 0; i < 10; i++) await setImmediate();
+    assert.equal(session.state, "failed");
+    assert.equal(session.failure.code, 0);
+    assert.match(session.lastError, /Brotli WASM unavailable/);
+    t.mock.timers.tick(60000);
+    assert.equal(sockets.length, 1, "no reconnect storm");
+});

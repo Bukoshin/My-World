@@ -616,6 +616,39 @@
         }
       ],
       "visible": true
+    },
+    {
+      "id": 49289,
+      "name": "R1Network",
+      "parent": null,
+      "children": [],
+      "components": [
+        {
+          "type": "R1Link",
+          "data": {
+            "enabled": false,
+            "url": "ws://127.0.0.1:17778/",
+            "player": 1,
+            "name": "Estella1"
+          }
+        },
+        {
+          "type": "R1Status",
+          "data": {
+            "state": "stopped",
+            "welcomes": 0,
+            "player": 0,
+            "tick": 0,
+            "chunks": 0,
+            "chunkMessages": 0,
+            "nonAirBlocks": 0,
+            "pendingEdits": 0,
+            "lastError": ""
+          }
+        }
+      ],
+      "visible": true,
+      "folder": "World"
     }
   ]
 }

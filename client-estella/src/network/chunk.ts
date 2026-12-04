@@ -1,12 +1,27 @@
 import type { BrotliWasmType } from "brotli-wasm";
+import initBrotli, * as embedded from "./brotli-wasm.generated.js";
 import { CHUNK_BYTES } from "./protocol.js";
 
 export type ChunkDecoder = (compressed: Uint8Array) => Promise<Uint16Array>;
 export type BrotliLoader = () => Promise<BrotliWasmType>;
 
-// Estella/browser: the package's ESM entry initialises the WASM via fetch. Node cannot fetch file: URLs,
-// so tests pass a loader that initialises the same pkg.web glue from the local .wasm bytes.
-const loadBrotli: BrotliLoader = async () => (await import("brotli-wasm")).default;
+/** Brotli could not be loaded at all: retrying the connection cannot fix this, so the session gives up. */
+export class BrotliUnavailableError extends Error {
+    constructor(cause: unknown) {
+        super("Brotli WASM unavailable: " + String(cause));
+        this.name = "BrotliUnavailableError";
+    }
+}
+
+// Default for Estella (play realm, web export), browsers and Node: the .wasm bytes are embedded in the bundle
+// (scripts/embed-brotli-wasm.mjs), because Estella's script bundle ships no .wasm next to scripts.mjs and the
+// package's own entry would fetch one relative to import.meta.url (a 404 there).
+const loadBrotli: BrotliLoader = async () => {
+    const bytes = Uint8Array.from(atob(embedded.BROTLI_WASM_BASE64), c => c.charCodeAt(0));
+    await initBrotli(bytes);
+    const brotli: BrotliWasmType = embedded;
+    return brotli;
+};
 
 export function createChunkDecoder(load: BrotliLoader = loadBrotli): ChunkDecoder {
     let loaded: Promise<BrotliWasmType> | undefined;
@@ -14,7 +29,7 @@ export function createChunkDecoder(load: BrotliLoader = loadBrotli): ChunkDecode
         loaded ??= load();
         const brotli = await loaded.catch(error => {
             loaded = undefined;
-            throw error;
+            throw new BrotliUnavailableError(error);
         });
         const stream = new brotli.DecompressStream();
         try {

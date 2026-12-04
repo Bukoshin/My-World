@@ -1,4 +1,4 @@
-import { decodeChunk } from "./chunk.js";
+import { BrotliUnavailableError, decodeChunk } from "./chunk.js";
 import type { ChunkDecoder } from "./chunk.js";
 import {
     blockIndex, CHUNK_BYTES, chunkKey, chunkOf, decodeServer, encodeAsk, encodeEdit, encodeLogin,
@@ -6,7 +6,13 @@ import {
 } from "./protocol.js";
 import type { BlockPosition, Point, ServerMessage } from "./protocol.js";
 
-export type ConnectionState = "stopped" | "connecting" | "awaiting-welcome" | "ready" | "retrying";
+export type ConnectionState = "stopped" | "connecting" | "awaiting-welcome" | "ready" | "retrying" | "failed";
+
+/**
+ * Why the session gave up. Set with state "failed"; a later start() clears it and tries again.
+ * `code` is the R1 close code, or 0 for a local failure (Brotli WASM could not be loaded).
+ */
+export interface SessionFailure { code: number; reason: string }
 
 interface Options {
     url: string;
@@ -20,12 +26,32 @@ interface Options {
 const MAX_QUEUE_BYTES = 8 * 1024 * 1024;
 const MAX_PENDING_EDITS = 1024;
 const MAX_LOADED_CHUNKS = 256;
+const FIRST_RETRY_MS = 250;
+const MAX_RETRY_MS = 4000;
+// After a Welcome, R1 may still hold the previous connection of this player (a half-open socket is only
+// noticed when its send queue fills), so "already online" can be transient. Five refusals in a row span
+// about 7.75 s of backoff (250 + 500 + 1000 + 2000 + 4000 ms) before the session gives up.
+const MAX_REFUSALS_AFTER_WELCOME = 5;
+
+/**
+ * R1 close frames that retrying cannot fix (R1-PROTOKOLL.md, WebSocketGate.cs, GameServer.cs).
+ * "login refused" covers a wrong key, an invalid id or name, and a player who is already online.
+ */
+function isPermanent(code: number, reason: string, welcomed: boolean, refusals: number) {
+    if (code === 1003 || code === 1009) return true; // binary only / message too big: client bug
+    if (code !== 1008) return false;
+    if (reason === "disconnected") return true;       // ten malformed messages: client bug
+    if (reason !== "login refused") return false;     // "too slow", "login expected": transient
+    return !welcomed || refusals >= MAX_REFUSALS_AFTER_WELCOME;
+}
 
 export class EstellaSession {
     private socket?: WebSocket;
     private retry?: ReturnType<typeof setTimeout>;
     private welcomeTimeout?: ReturnType<typeof setTimeout>;
-    private retryDelay = 250;
+    private retryDelay = FIRST_RETRY_MS;
+    private welcomed = false;
+    private refusals = 0;
     private lastId?: number;
     private readonly pending = new Map<number, Uint8Array<ArrayBuffer>>();
     private readonly login: Uint8Array<ArrayBuffer>;
@@ -35,6 +61,7 @@ export class EstellaSession {
     get state() { return this.connectionState; }
     get pendingCount() { return this.pending.size; }
     lastError?: string;
+    failure?: SessionFailure;
     tick = 0n;
     position: Point = { x: 0, z: 0 };
     readonly chunks = new Map<string, Uint16Array>();
@@ -51,16 +78,27 @@ export class EstellaSession {
         this.decoder = options.decodeChunk ?? decodeChunk;
     }
 
+    /** Connects, or after "failed" tries again. Each start begins with a fresh backoff. */
     start() {
-        if (this.state === "stopped") this.connect();
+        if (this.state !== "stopped" && this.state !== "failed") return;
+        this.retryDelay = FIRST_RETRY_MS;
+        this.welcomed = false;
+        this.refusals = 0;
+        this.failure = undefined;
+        this.connect();
     }
 
     stop() {
+        this.halt("stopped");
+    }
+
+    private halt(state: "stopped" | "failed") {
         clearTimeout(this.retry);
         clearTimeout(this.welcomeTimeout);
         const socket = this.socket;
         this.socket = undefined;
-        this.connectionState = "stopped";
+        this.connectionState = state;
+        this.retryDelay = FIRST_RETRY_MS;
         socket?.close();
     }
 
@@ -105,7 +143,24 @@ export class EstellaSession {
         this.lastError = reason;
         this.connectionState = "retrying";
         this.retry = setTimeout(() => this.connect(), this.retryDelay);
-        this.retryDelay = Math.min(this.retryDelay * 2, 4000);
+        this.retryDelay = Math.min(this.retryDelay * 2, MAX_RETRY_MS);
+    }
+
+    private closed(socket: WebSocket, code: number, reason: string) {
+        if (this.socket !== socket) return;
+        if (code === 1008 && reason === "login refused") this.refusals++;
+        if (!isPermanent(code, reason, this.welcomed, this.refusals)) {
+            this.drop(socket, reason || "R1 socket closed (" + code + ")");
+            return;
+        }
+        this.fail(socket, code, reason || "R1 socket closed (" + code + ")");
+    }
+
+    private fail(socket: WebSocket, code: number, reason: string) {
+        if (this.socket !== socket) return;
+        this.lastError = reason;
+        this.failure = { code, reason };
+        this.halt("failed");
     }
 
     private drop(socket: WebSocket, reason: string) {
@@ -137,7 +192,7 @@ export class EstellaSession {
             this.connectionState = "awaiting-welcome";
             this.send(this.login);
         };
-        socket.onclose = (event) => this.drop(socket, event.reason || "R1 socket closed (" + event.code + ")");
+        socket.onclose = (event) => this.closed(socket, event.code, event.reason);
         socket.onerror = () => this.drop(socket, "R1 WebSocket error");
         socket.onmessage = ({ data }) => {
             if (this.socket !== socket) return;
@@ -150,7 +205,12 @@ export class EstellaSession {
             queuedMessages++;
             queue = queue.then(async () => {
                 if (this.socket === socket) await this.receive(socket, new Uint8Array(data));
-            }).catch(error => this.drop(socket, String(error))).finally(() => {
+            }).catch(error => {
+                // A decoder that cannot load fails on every reconnect (each Welcome resets the backoff), so
+                // retrying would only hammer the server; give up instead (R2 acceptance, Chromium run A).
+                if (error instanceof BrotliUnavailableError) this.fail(socket, 0, error.message);
+                else this.drop(socket, String(error));
+            }).finally(() => {
                 queuedBytes -= data.byteLength;
                 queuedMessages--;
             });
@@ -171,7 +231,9 @@ export class EstellaSession {
             this.names.clear();
             this.inventory.clear();
             clearTimeout(this.welcomeTimeout);
-            this.retryDelay = 250;
+            this.retryDelay = FIRST_RETRY_MS;
+            this.welcomed = true;
+            this.refusals = 0;
             this.connectionState = "ready";
             for (const edit of this.pending.values()) {
                 this.send(edit);

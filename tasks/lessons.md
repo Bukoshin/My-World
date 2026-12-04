@@ -30,3 +30,23 @@
 
 - **Beobachtung:** Der Pflichtbefehl `dotnet test` der R1-Referenz wurde auf dem Host ausgefuehrt, bevor geprueft war, wie die Tests binden. LiteNetLib (`NetManager.Start(port)`) bindet UDP an alle Schnittstellen, auch in den xUnit-NetworkTests. Auf dem Host schlug zudem ein Timing-Test fehl (44/45), isoliert nie.
 - **Gegenregel:** Vor dem ersten Lauf fremder Server- oder Testsuites die Bind-Adressen im Code pruefen (`Start(`, `Bind`, `IPAddress.Any`). Alles mit Netzserver nur ueber `tests/loopback/run.ps1` ausfuehren, auch reine Unit-Test-Projekte.
+
+## 2026-12-04 – WASM-Pakete in Estella-Skripten (R2)
+
+- **Beobachtung:** `brotli-wasm` war unter Node gruen, im Estella-Bundle aber kaputt: Estella buendelt `src/` mit esbuild zu einer `scripts.mjs` und kopiert keine `.wasm` daneben; die Glue laedt per `new URL("…wasm", import.meta.url)` -> 404. Der Decoder-Fehler fuehrte ausserdem zu einem Reconnect-Sturm, weil jedes Welcome den Backoff zuruecksetzte.
+- **Gegenregel:** Browser-Abhaengigkeiten im echten Bundle-Rezept pruefen (Estellas esbuild, gleiche Optionen, echtes Chromium, Estella-Layout ohne Zusatzdateien), nicht nur unter Node. WASM einbetten oder ueber das Asset-System laden. Lokale, nicht behebbare Fehler nie als voruebergehend behandeln.
+
+## 2026-12-04 – Estella-MCP-Freigabe und Bestaetigungen pruefen (R2)
+
+- **Beobachtung:** Die Schreib-/Play-Freigabe gilt pro Editor-Prozess (`mcp:setAllowWrites`, Abfrage `GET /policy`). Ein `/mcp`-Reconnect startet einen neuen Editor mit `allowWrites:false`. Mehrere Bestaetigungen („freigegeben“, „Play laeuft“) zeigten sich nie im Editor (`/policy` false, `get_play_state.playing` false); der Agent beendete einmal den Turn ohne Rueckmeldung.
+- **Gegenregel:** Jede Bestaetigung sofort am System pruefen (`/policy`, `get_play_state`, Logs) und Abweichungen offen melden; nicht warten oder still abbrechen, sondern mit Lesewerkzeugen und Ersatznachweisen weiterarbeiten und den Rest als Blocker dokumentieren.
+
+## 2026-12-04 – Origin der Estella-Play-Realm (R2)
+
+- **Beobachtung:** Die Play-Realm laeuft unter `estella://project/.esengine/play/play.html` und sendet `Origin: estella://project`; R1 erlaubt ohne `--ws-origin` nur localhost-http(s) -> 403.
+- **Gegenregel:** Fuer Browser-Clients den tatsaechlichen Origin ermitteln (Forwarder-Log, Upgrade-Probe) und gezielt freigeben, nie `--ws-bind`/Origin pauschal oeffnen.
+
+## 2026-12-04 – Scratch-Verzeichnisse sind fluechtig (R2)
+
+- **Beobachtung:** Ueber Nacht fehlten in der R1-Kopie unter `%TEMP%` Teile von `.git` (Temp-Bereinigung); `estella-bridge.ps1` brach korrekt am HEAD-Check ab.
+- **Gegenregel:** Vor Wiederverwendung eines WorkDirs Integritaet pruefen (HEAD, Build-Ausgabe) oder frisch aufbauen; langlebige Testkopien nicht in `%TEMP%`.
