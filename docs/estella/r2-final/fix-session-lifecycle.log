@@ -1,0 +1,24 @@
+# link.ts as Plugin with cleanup(): forwarder log (UTC) after the fix, bridge restarted 22:00:39Z
+# #1/#3/#5 = old realm still running the previous bundle (no cleanup); reconnects on its own
+# #2 = Play as player 3 with the fix, closed at Stop (22:01:08), not reopened
+# #4 = verify r0-stand with R1Link on (player 3) with the fix, closed at the end of verify, not reopened
+2026-12-04T22:00:39.693135092Z forwarding :7778 -> r2-r1:7778
+2026-12-04T22:00:43.621726949Z #1 GET / HTTP/1.1 | Origin: estella://project
+2026-12-04T22:01:00.098133031Z #2 GET / HTTP/1.1 | Origin: estella://project
+2026-12-04T22:01:08.696464336Z #2 closed
+2026-12-04T22:01:08.701736466Z #1 closed
+2026-12-04T22:01:08.971720408Z #3 GET / HTTP/1.1 | Origin: estella://project
+2026-12-04T22:01:20.509507846Z #4 GET / HTTP/1.1 | Origin: estella://project
+2026-12-04T22:01:25.383543328Z #4 closed
+2026-12-04T22:01:25.414240890Z #3 closed
+2026-12-04T22:01:25.672179197Z #5 GET / HTTP/1.1 | Origin: estella://project
+
+# R2 status during Play (inspect_entity R1Network):
+set_play {"playing":true,"ready":true,"worldRevision":11,"paused":false,"error":null,"fps":null,"frameCount":0,"bakes":[],"stage":"running","detail":null}
+inspect_entity {"children":[],"components":{"R1Link":{"enabled":true,"name":"Estella1","player":3,"url":"ws://127.0.0.1:17778/"},"R1Status":{"chunkMessages":0,"chunks":0,"lastError":"","nonAirBlocks":0,"pendingEdits":0,"player":0,"state":"connecting","tick":0,"welcomes":0},"SceneOwner":{"persistent":false,"scene":"main"}},"entity":4194313,"name":"R1Network","parent":null}
+inspect_entity {"children":[],"components":{"R1Link":{"enabled":true,"name":"Estella1","player":3,"url":"ws://127.0.0.1:17778/"},"R1Status":{"chunkMessages":0,"chunks":0,"lastError":"","nonAirBlocks":0,"pendingEdits":0,"player":3,"state":"ready","tick":45,"welcomes":1},"SceneOwner":{"persistent":false,"scene":"main"}},"entity":4194313,"name":"R1Network","parent":null}
+set_play {"playing":false,"ready":false,"worldRevision":11,"paused":false,"error":null,"fps":null,"frameCount":0,"bakes":[],"stage":null,"detail":null}
+
+# R1:
+2026-12-04T22:01:10.612441857Z tick 600: 1 Spieler, Upload 50 kbit/s, Commit 50.2 ms
+2026-12-04T22:01:40.559716787Z tick 1200: 1 Spieler, Upload 47 kbit/s, Commit 13.0 ms

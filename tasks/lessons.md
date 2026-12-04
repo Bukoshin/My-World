@@ -59,4 +59,5 @@
 ## 2026-12-04 – Netz-Testlaeufe hinterlassen Verbindungen (R2)
 
 - **Beobachtung:** `verify` mit `R1Link.enabled` liess eine unsichtbare Realm mit offener R1-Verbindung zurueck (Spieler 1 dauerhaft belegt, `1 Spieler` im R1-Log). Der Web-Export wurde deshalb mit `login refused` endgueltig abgewiesen. Der Export braucht zudem die erlaubten Server-Origins in den Projekt-Einstellungen (CSP).
-- **Gegenregel:** Nach jedem Netzlauf Serverzustand pruefen (verbundene Spieler, Forwarder-Log mit Zeitstempeln). Netz-Sessions an den Lebenszyklus der Welt binden. Fuer parallele Clients verschiedene Spieler-Ids verwenden. CSP-/Origin-Freigaben eng auf `127.0.0.1:<port>` halten.
+- **Ursache:** Modulzustand (`links`-Map) ueberlebt das App-Ende, weil der Editor die Play-Realm wiederverwendet; ein System allein bemerkt das Quit nicht. Behoben ueber `Plugin.cleanup()`.
+- **Gegenregel:** Ressourcen ausserhalb der ECS-Welt (Sockets, Timer) ueber `Plugin.cleanup()` an die App binden. Nach jedem Netzlauf Serverzustand pruefen (verbundene Spieler, Forwarder-Log mit Zeitstempeln). Netz-Sessions an den Lebenszyklus der Welt binden. Fuer parallele Clients verschiedene Spieler-Ids verwenden. CSP-/Origin-Freigaben eng auf `127.0.0.1:<port>` halten.
